@@ -48,7 +48,7 @@
 
                                         <StackPanel>
                                             <TextBlock Text="{Binding BanInfo.Name}" Classes="header5" />
-                                            <TextBlock Text="{Binding IpAddressText}" IsVisible="{Binding IsIpBanned}" />
+                                            <TextBlock Text="Забанен по IP" IsVisible="{Binding IsIpBanned}" />
                                             <TextBlock Text="{Binding UnbanDateText}" />
                                         </StackPanel>
                                     </DockPanel>

@@ -251,7 +251,7 @@
                                         Margin="0,0,5,0"
                                         VerticalAlignment="Center"
                                         Width="25" />
-                                    <TextBlock
+                                    <SelectableTextBlock
                                         Grid.Column="1"
                                         Foreground="White"
                                         Text="{Binding Message}"

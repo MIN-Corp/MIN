@@ -277,7 +277,7 @@
                                                                 </MenuItem.Icon>
                                                             </MenuItem>
 
-                                                            <Separator />
+                                                            <Separator IsVisible="{Binding CanKick}" />
 
                                                             <MenuItem Classes="danger"
                                                                       Header="Кикнуть участника"

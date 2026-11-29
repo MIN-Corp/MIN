@@ -34,12 +34,6 @@ public partial class BannedParticipantCardViewModel : ObservableObject
     public partial bool IsIpBanned { get; set; }
 
     /// <summary>
-    /// Текст IP-адреса бана
-    /// </summary>
-    [ObservableProperty]
-    public partial string IpAddressText { get; set; } = string.Empty;
-
-    /// <summary>
     /// Событие по нажатию на кнопку изменения даты разбана
     /// </summary>
     public Action<BannedParticipantCardViewModel>? OnEditClicked { get; set; }
@@ -65,7 +59,6 @@ public partial class BannedParticipantCardViewModel : ObservableObject
         BanInfo = banInfo;
         Reason = banInfo.Reason;
         IsIpBanned = banInfo.IsIpBanned;
-        IpAddressText = banInfo.IpAddress is { } ip ? $"IP: {ip}" : "";
         UnbanDateText = banInfo.FormatUnbanDate();
     }
 
