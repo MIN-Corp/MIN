@@ -140,5 +140,9 @@
       <DependentUpon>BannedParticipantsModal.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Views\Modals\PortOccupiedModal.axaml.cs">
+      <DependentUpon>PortOccupiedModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

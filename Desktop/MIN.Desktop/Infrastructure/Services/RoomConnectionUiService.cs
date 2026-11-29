@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -7,6 +8,9 @@ using MIN.Core.Events.Events;
 using MIN.Core.Handlers.Contracts.Constants;
 using MIN.Core.Services.Contracts.Exceptions;
 using MIN.Core.Services.Contracts.Models;
+using MIN.Core.Transport.Contracts.Enum;
+using MIN.Core.Transport.Contracts.Extensions;
+using MIN.Core.Transport.Contracts.Helpers;
 using MIN.Desktop.Contracts.Constants;
 using MIN.Desktop.Contracts.Enums;
 using MIN.Desktop.Contracts.Interfaces;
@@ -39,7 +43,28 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
     {
         try
         {
+            var preferredPort = args.NetworkOptions.PrefferredPort;
+
+            PortOccupiedViewModel? choice = null;
+
+            if (!PortProvider.IsPortFree(preferredPort, TransportType.Tcp))
+            {
+                choice = await dialogService.ShowDialogAsync<PortOccupiedViewModel>(x =>
+                    x.BuildNotificationMessage(preferredPort));
+
+                if (choice == null || (choice != null && choice.Choice == PortOccupiedChoice.Cancel))
+                {
+                    throw new OperationCanceledException();
+                }
+            }
+
             var room = await featureCollection.Core.Lifecycle.StartHostingAsync(args.RoomInfo, args.NetworkOptions, password: args.Password, cancellationToken);
+            var actualPort = room.ConnectionAddresses.FirstOrDefault()?.GetPort();
+            if (preferredPort != actualPort && choice?.Choice != PortOccupiedChoice.UseNextFree)
+            {
+                InAppNotifier.Info($"Порт {preferredPort} занят — комната работает на порту {actualPort}");
+            }
+
             args.RoomInfo.HasPassword = room.HasPassword;
             await featureCollection.Chat.ChatRoomService.ManageDiscoveryOutOfSettings(args.RoomInfo,
                 room.ConnectionAddresses, args.NetworkOptions, cancellationToken: cancellationToken);
@@ -56,7 +81,7 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
             return new RoomHostResult
             {
                 Failure = HostFailure.Cancelled,
-                ErrorMessage = "Создание комнаты было отменено"
+                ErrorMessage = "Хостинг комнаты был отменён"
             };
         }
         catch (Exception ex)
