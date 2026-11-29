@@ -140,6 +140,7 @@
                     <Button
                         Classes="secondary"
                         Command="{Binding OpenLogsCommand}"
+                        IsVisible="{Binding IsDebug}"
                         VerticalAlignment="Center">
                         Открыть логи
                     </Button>
