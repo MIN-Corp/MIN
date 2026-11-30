@@ -1,10 +1,12 @@
 using MIN.Core.Entities.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Handlers.Contracts.Base;
 using MIN.Core.Handlers.Contracts.Models;
 using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Messaging;
 using MIN.FileTransfer.Services.Contracts.Interfaces;
@@ -17,15 +19,21 @@ namespace MIN.FileTransfer.Handlers;
 internal sealed class FileMetadataHandler : BaseHandler
 {
     private readonly IFileTransferService fileTransferService;
+    private readonly IFileQuotaService fileQuotaService;
+    private readonly IRoomStore roomStore;
     private readonly IEventBus eventBus;
     private readonly IMessageRouter messageRouter;
 
     public FileMetadataHandler(IFileTransferService fileTransferService,
+        IFileQuotaService fileQuotaService,
+        IRoomStore roomStore,
         IEventBus eventBus,
         IMessageRouter messageRouter,
         ILoggerProvider logger) : base(logger)
     {
         this.fileTransferService = fileTransferService;
+        this.fileQuotaService = fileQuotaService;
+        this.roomStore = roomStore;
         this.eventBus = eventBus;
         this.messageRouter = messageRouter;
     }
@@ -53,13 +61,29 @@ internal sealed class FileMetadataHandler : BaseHandler
 
         var roomId = context.RoomContext.RoomId;
 
+        if (context.Role == Role.Host && !metadata.AsDownloaded)
+        {
+            var limits = (roomStore.TryGetRoom(roomId, out var room) ? room.Limits : null) ?? new RoomLimits();
+
+            if (!fileQuotaService.TryCheckFileAllowed(roomId, metadata.FileSize, limits, out var quotaError))
+            {
+                LogWarning($"Отклонил метаданные файла {metadata.FileName}: {quotaError}");
+                return HandlerResult.WithErrorHandled(quotaError!);
+            }
+
+            if (limits.MaxActiveTransfers > 0
+                && fileTransferService.GetActiveTransfers().Count(x => x.RoomId == roomId) >= limits.MaxActiveTransfers)
+            {
+                return HandlerResult.WithErrorHandled($"В комнате достигнут лимит одновременных передач файлов ({limits.MaxActiveTransfers})");
+            }
+        }
+
         var isHosting = context.Role == Role.Host;
         var isSelf = message.SenderId == context.SelfId;
         var hasAccess = isSelf || message.RecipientId == context.SelfId || message.IsPublic;
         var isHostDownload = !isHosting
             || metadata.AsDownloaded
             || (isHosting && isSelf);
-
 
         if (hasAccess && isHostDownload)
         {

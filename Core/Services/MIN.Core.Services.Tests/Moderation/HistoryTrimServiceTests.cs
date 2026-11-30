@@ -119,16 +119,21 @@ public class HistoryTrimServiceTests : IDisposable
     public async Task TrimShouldSkipNonTrimmableMessages()
     {
         // Arrange
-        var context = rooms.Factory.GetOrCreateContext(roomId);
-        AddTextMessages(context, 3);
-        context.Messages.AddMessage(new SystemTextMessage { Content = "системное" });
+        var roomContext = rooms.Factory.GetOrCreateContext(roomId);
+        var addedIds = AddTextMessages(roomContext, 3);
+        var systemMessage = new SystemTextMessage { Content = "системное" };
+        roomContext.Messages.AddMessage(systemMessage);
 
         // Act
         await service.TrimIfNeededAsync(roomId);
 
         // Assert
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == addedIds[0]),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Once);
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == systemMessage.Id),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
         router.Verify(r => r.RouteAsync(It.IsAny<MessageDeleteMessage>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
-            It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
+            It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Once);
     }
 
     /// <summary>
@@ -138,6 +143,7 @@ public class HistoryTrimServiceTests : IDisposable
     public async Task TrimShouldNotRouteWhenNotHosting()
     {
         // Arrange
+        registry.UnregisterServerConnection(roomId);
         registry.RegisterClientConnection(roomId, Guid.NewGuid());
         AddTextMessages(rooms.Factory.GetOrCreateContext(roomId), 5);
 

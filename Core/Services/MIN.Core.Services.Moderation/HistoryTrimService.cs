@@ -18,7 +18,8 @@ public sealed class HistoryTrimService : IHistoryTrimService
     /// <remarks>
     /// Расширяется по мере появления лимитов в других модулях (файлы, сессии)
     /// </remarks>
-    private readonly static List<MessageTypeTag> trimmableTypes = [MessageTypeTag.ChatTextMessage];
+    private readonly static List<MessageTypeTag> trimmableTypes =
+        [MessageTypeTag.ChatTextMessage, MessageTypeTag.FileMetadata];
 
     private readonly IRoomStore roomStore;
     private readonly IRoomFactory roomFactory;

@@ -19,6 +19,7 @@ public sealed class FileMonitorService : IHostedService
     private readonly IRoomConnectionRegistry registry;
     private readonly INetworkErrorHandler errorHandler;
     private readonly IFileTransferService fileTransferService;
+    private readonly IFileStorageService fileStorageService;
     private readonly ILoggerProvider logger;
 
     int IHostedService.Priority => 0;
@@ -30,12 +31,14 @@ public sealed class FileMonitorService : IHostedService
         IRoomConnectionRegistry registry,
         INetworkErrorHandler errorHandler,
         IFileTransferService fileTransferService,
+        IFileStorageService fileStorageService,
         ILoggerProvider logger)
     {
         this.eventBus = eventBus;
         this.registry = registry;
         this.errorHandler = errorHandler;
         this.fileTransferService = fileTransferService;
+        this.fileStorageService = fileStorageService;
         this.logger = logger;
     }
 
@@ -110,6 +113,14 @@ public sealed class FileMonitorService : IHostedService
             }, cancellationToken);
 
             fileTransferService.RemoveTransfer(transfer.TransferId);
+        }
+
+        if (registry.IsHosting(eventMessage.RoomId)
+            && fileTransferService.TryGetFileMetadata(eventMessage.MessageId, out var metadataInfo)
+            && metadataInfo.IsStoredOnServer)
+        {
+            logger.Log($"Удаляю файл {metadataInfo.FileName} из хранилища комнаты {eventMessage.RoomId}");
+            await fileStorageService.DeleteFileAsync(eventMessage.RoomId, metadataInfo.FileName, cancellationToken);
         }
     }
 

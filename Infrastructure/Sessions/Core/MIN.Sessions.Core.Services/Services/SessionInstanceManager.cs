@@ -35,6 +35,9 @@ public class SessionInstanceManager : ISessionInstanceManager
         this.logger = logger;
     }
 
+    int ISessionInstanceManager.GetServerInstancesCount(Guid roomId)
+        => instances.Keys.Count(x => x.RoomId == roomId && x.Role == SessionInstanceRole.Server);
+
     async Task<ISessionInstance?> ISessionInstanceManager.StartAsync(Session session, SessionInstanceContext context, CancellationToken ct)
     {
         if (instances.ContainsKey(context))
