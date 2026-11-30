@@ -1,5 +1,6 @@
 ﻿using System.Buffers;
 using System.Threading.Channels;
+using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Models.SubRooms;
@@ -38,6 +39,11 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
     private bool isActive;
     private bool withSound;
 
+    private int frameIntervalMs;
+    private int maxFrameHeight;
+    private int targetBitrateKbps;
+    private int fps;
+
     private readonly object viewersGate = new();
     private readonly HashSet<Guid> viewers = [];
 
@@ -65,7 +71,7 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
     /// <inheritdoc />
     public event EventHandler<ScreenFrame>? FramePreview;
 
-    void IScreenDemoTransmitter.Begin(SubRoomContext subRoomContext, ScreenSourceInfo source, bool withSound)
+    void IScreenDemoTransmitter.Begin(SubRoomContext subRoomContext, ScreenSourceInfo source, bool withSound, RoomScreenDemoQuality quality)
     {
         if (isActive)
         {
@@ -81,6 +87,9 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
         lastHeight = 0;
         forceKeyframe = true;
         this.withSound = withSound;
+
+        (fps, maxFrameHeight, targetBitrateKbps) = ScreenDemoQualityProfile.Get(quality);
+        frameIntervalMs = 1000 / Math.Max(fps, 1);
 
         lock (viewersGate)
         {
@@ -109,7 +118,7 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
         _ = AudioSendPumpAsync(sendCts.Token);
 
         screenCaptureService.FrameCaptured += OnFrameCaptured;
-        screenCaptureService.Start(source);
+        screenCaptureService.Start(source, fps);
 
         // Звук не захватываем сразу: начнём, когда придёт первый зритель
         if (withSound)
@@ -331,8 +340,8 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
 
         try
         {
-            // Троттлинг до ScreenDemoConstants.Fps
-            if (frame.TimestampMs - lastFrameTimestamp < ScreenDemoConstants.FrameIntervalMs)
+            // Троттлинг до fps из профиля качества
+            if (frame.TimestampMs - lastFrameTimestamp < frameIntervalMs)
             {
                 return;
             }
@@ -343,7 +352,7 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
                 return;
             }
 
-            scaled = ScreenFrameScaler.Downscale(frame, ScreenDemoConstants.MaxFrameHeight);
+            scaled = ScreenFrameScaler.Downscale(frame, maxFrameHeight);
 
             if (scaled.Width != lastWidth || scaled.Height != lastHeight)
             {
@@ -355,7 +364,7 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
 
             if (forceKeyframe)
             {
-                codec.Configure(scaled.Width, scaled.Height, ScreenDemoConstants.TargetBitrateKbps);
+                codec.Configure(scaled.Width, scaled.Height, targetBitrateKbps, fps);
                 forceKeyframe = false;
             }
 

@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using MIN.Common.Mvc.Extensions;
 using MIN.Core.Events.Contracts.Interfaces;
-using MIN.Core.Events.Services;
 using MIN.Core.Handlers.Contracts;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts;
@@ -25,35 +24,9 @@ public sealed class SessionHandlerTestFactory : IDisposable
     private readonly TestRoomFactory rooms = new();
 
     /// <summary>
-    /// Логгер
-    /// </summary>
-    public TestLoggerProvider Logger { get; } = new();
-
-    /// <summary>
-    /// Шина событий
-    /// </summary>
-    public InMemoryEventBus EventBus { get; }
-
-    /// <summary>
     /// Хранилище комнат
     /// </summary>
     public IRoomStore RoomStore { get; }
-
-    /// <summary>
-    /// Тестовый identity
-    /// </summary>
-    public TestIdentityService Identity { get; } = new();
-
-    /// <summary>
-    /// Мок отправителя сообщений
-    /// </summary>
-    public Mock<IMessageSender> MessageSender { get; } = new();
-
-    /// <summary>
-    /// Мок маршрутизатора
-    /// </summary>
-    public Mock<IMessageRouter> Router { get; } = new();
-
     /// <summary>
     /// Мок сканера сессий
     /// </summary>
@@ -69,16 +42,15 @@ public sealed class SessionHandlerTestFactory : IDisposable
     /// </summary>
     public SessionHandlerTestFactory()
     {
-        EventBus = new InMemoryEventBus(Logger);
         RoomStore = new RoomStore(rooms.Factory);
 
         var services = new ServiceCollection();
-        services.AddSingleton<ILoggerProvider>(Logger);
-        services.AddSingleton<IEventBus>(EventBus);
         services.AddSingleton(RoomStore);
-        services.AddSingleton<IIdentityService>(Identity);
-        services.AddSingleton(MessageSender.Object);
-        services.AddSingleton(Router.Object);
+        services.AddSingleton(new Mock<ILoggerProvider>().Object);
+        services.AddSingleton(new Mock<IEventBus>().Object);
+        services.AddSingleton(new Mock<IIdentityService>().Object);
+        services.AddSingleton(new Mock<IMessageSender>().Object);
+        services.AddSingleton(new Mock<IMessageRouter>().Object);
         services.AddSingleton(SessionScanner.Object);
         services.AddSingleton(InstanceManager.Object);
         services.RegisterMultipleInterfacesAssignableFromAnchor<IMessageHandler, ISessionsHandlerAnchor>(ServiceLifetime.Singleton);

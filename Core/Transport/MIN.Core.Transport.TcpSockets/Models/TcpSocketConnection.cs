@@ -1,4 +1,5 @@
 ﻿using System.Net.Sockets;
+using MIN.Core.Transport.Contracts.Constants;
 using MIN.Core.Transport.Contracts.Enum;
 using MIN.Core.Transport.Contracts.Models;
 using MIN.Helpers.Contracts.Interfaces;
@@ -100,7 +101,10 @@ internal sealed class TcpSocketConnection : BaseConnection, IAsyncDisposable
             bytesRead += read;
         }
         var length = BitConverter.ToInt32(lengthBuf);
-
+        if (length is < 0 or > TransportConstants.MaximumFrameSizeBytes)
+        {
+            throw new InvalidDataException($"Размер кадра {length} превышает допустимый {TransportConstants.MaximumFrameSizeBytes}");
+        }
         var data = new byte[length];
         bytesRead = 0;
         while (bytesRead < length)

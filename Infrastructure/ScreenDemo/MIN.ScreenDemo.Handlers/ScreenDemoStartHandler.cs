@@ -1,11 +1,13 @@
 ﻿using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Extensions;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Handlers.Contracts.Base;
 using MIN.Core.Handlers.Contracts.Models;
 using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Enums;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.ScreenDemo.Events;
 using MIN.ScreenDemo.Messaging;
@@ -19,6 +21,7 @@ internal sealed class ScreenDemoStartHandler : BaseHandler
     private readonly IMessageSender messageSender;
     private readonly IMessageRouter messageRouter;
     private readonly IScreenDemoStateService screenDemoStateService;
+    private readonly IRoomStore roomStore;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ScreenDemoStartHandler"/>
@@ -26,11 +29,13 @@ internal sealed class ScreenDemoStartHandler : BaseHandler
     public ScreenDemoStartHandler(IMessageSender messageSender,
         IMessageRouter messageRouter,
         IScreenDemoStateService screenDemoStateService,
+        IRoomStore roomStore,
         ILoggerProvider logger) : base(logger)
     {
         this.messageSender = messageSender;
         this.messageRouter = messageRouter;
         this.screenDemoStateService = screenDemoStateService;
+        this.roomStore = roomStore;
     }
 
     public override IEnumerable<MessageTypeTag> HandledTypes => [MessageTypeTag.ScreenDemoStartRequest];
@@ -47,7 +52,14 @@ internal sealed class ScreenDemoStartHandler : BaseHandler
             return HandlerResult.Failure("Получил сообщение от неизвестного отправителя", stopPropagation: false, critical: true);
         }
 
-        // Демонстрация возможна только во время звонка (как в Discord)
+        var limits = (roomStore.TryGetRoom(context.RoomContext.RoomId, out var room) ? room.Limits : null) ?? new RoomLimits();
+
+        if (!limits.ScreenDemoAllowed)
+        {
+            return HandlerResult.WithErrorHandled("Хост запретил демонстрацию экрана в этой комнате");
+        }
+
+        // Демонстрация возможна только во время звонка
         var voiceSubRoom = context.RoomContext.SubRooms.GetRoomSubRooms()
             .FirstOrDefault(x => x.Purpose == SubRoomPurpose.Voice && x.IsActive);
 

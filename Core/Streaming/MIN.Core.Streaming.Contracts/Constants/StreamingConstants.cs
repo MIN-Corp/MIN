@@ -27,4 +27,11 @@ public class StreamingConstants
     /// Размер пакета подтверждения (маркер + StreamId + chunkIndex)
     /// </summary>
     public const int ChunkAckSize = 1 + 16 + 4;
+
+    /// <summary>
+    /// Максимальное объявленное число пакетов потока (~537 МБ при 16 КБ чанк).
+    /// Защита от аллокации буфера по произвольному значению Total из заголовка
+    /// </summary>
+    /// <remarks>Файлы по умолчанию ограничены 100 МБ (~6.4К чанков) — запас пятикратный</remarks>
+    public const int MaximumStreamChunks = 32_768;
 }

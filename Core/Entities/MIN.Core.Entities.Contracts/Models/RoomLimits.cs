@@ -12,6 +12,11 @@ namespace MIN.Core.Entities.Contracts.Models;
 public sealed record RoomLimits
 {
     /// <summary>
+    /// Максимальное число попыток подключения с одного IP в минуту
+    /// </summary>
+    public int MaxJoinsPerMinute { get; set; }
+
+    /// <summary>
     /// Медленный режим: минимальный интервал между отправкой сообщений одним участником, в секундах
     /// </summary>
     public int SlowModeSeconds { get; set; }

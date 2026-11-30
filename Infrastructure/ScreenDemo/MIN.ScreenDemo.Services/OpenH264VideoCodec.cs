@@ -41,17 +41,15 @@ public class OpenH264VideoCodec : IScreenVideoCodec
 
     ScreenVideoCodecKind IScreenVideoCodec.Kind => ScreenVideoCodecKind.H264;
 
-    void IScreenVideoCodec.Configure(int width, int height, int targetBitrateKbps)
+    void IScreenVideoCodec.Configure(int width, int height, int targetBitrateKbps, int fps)
     {
         lock (encoderGate)
         {
-            // Пересоздание энкодера гарантирует ключевой (IDR) кадр на следующем Encode
-            // и подхватывает новый размер при изменении размера окна. Вызывается транмиттером
-            // на первом кадре, при входе зрителя, при изменении размера и раз в KeyframeIntervalFrames
-            encoder.Initialize(width, height, targetBitrateKbps * 1000, ScreenDemoConstants.Fps, ConfigType.CameraCaptureAdvanced);
+            encoder.Initialize(width, height, targetBitrateKbps * 1000, fps, ConfigType.CameraCaptureAdvanced);
 
-            // Периодические IDR на стороне кодека — восстановление зрителя после потерь
-            encoder.SetOption(ENCODER_OPTION.ENCODER_OPTION_IDR_INTERVAL, ScreenDemoConstants.KeyframeIntervalFrames);
+            // Периодические IDR на стороне кодека — восстановление зрителя после потерь.
+            // Ключевой кадр примерно раз в 2 секунды при любой частоте кадров
+            encoder.SetOption(ENCODER_OPTION.ENCODER_OPTION_IDR_INTERVAL, 2 * fps);
         }
     }
 

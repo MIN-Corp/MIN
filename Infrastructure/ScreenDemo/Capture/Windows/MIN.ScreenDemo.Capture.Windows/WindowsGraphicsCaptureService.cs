@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 using MIN.ScreenDemo.Capture.Windows.Interop;
-using MIN.ScreenDemo.Services.Contracts.Constants;
 using MIN.ScreenDemo.Services.Contracts.Interfaces;
 using MIN.ScreenDemo.Services.Contracts.Models;
 using Vortice.Direct3D;
@@ -35,6 +34,7 @@ public class WindowsGraphicsCaptureService : IScreenCaptureService
     private SizeInt32 poolSize;
     private long lastFrameTimestamp;
     private volatile bool isStarted;
+    private int frameIntervalMs;
 
     private Thread? ownerThread;
     private BlockingCollection<Action>? ownerQueue;
@@ -51,12 +51,14 @@ public class WindowsGraphicsCaptureService : IScreenCaptureService
     }
 
     /// <inheritdoc />
-    public void Start(ScreenSourceInfo source)
+    public void Start(ScreenSourceInfo source, int fps)
     {
         if (isStarted)
         {
             return;
         }
+
+        frameIntervalMs = 1000 / Math.Max(fps, 1);
 
         if (!GraphicsCaptureSession.IsSupported())
         {
@@ -247,10 +249,10 @@ public class WindowsGraphicsCaptureService : IScreenCaptureService
                 return;
             }
 
-            // Троттлинг до ScreenDemoConstants.Fps
+            // Троттлинг до fps из профиля качества
             var now = Environment.TickCount64;
 
-            if (now - lastFrameTimestamp < ScreenDemoConstants.FrameIntervalMs)
+            if (now - lastFrameTimestamp < frameIntervalMs)
             {
                 return;
             }

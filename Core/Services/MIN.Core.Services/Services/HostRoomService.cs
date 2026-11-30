@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using MIN.Common.Core.Extensions;
+﻿using MIN.Common.Core.Extensions;
 using MIN.Core.Cryptography.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Enums;
@@ -39,6 +38,7 @@ internal sealed class HostRoomService
     private readonly IIdentityService identityService;
     private readonly IMessageRouter messageRouter;
     private readonly ISlowModeService slowModeService;
+    private readonly IJoinFloodService joinFloodService;
     private readonly ILoggerProvider logger;
     private readonly PingService pingService;
 
@@ -57,6 +57,7 @@ internal sealed class HostRoomService
         IIdentityService identityService,
         IMessageRouter messageRouter,
         ISlowModeService slowModeService,
+        IJoinFloodService joinFloodService,
         ILoggerProvider logger,
         PingService pingService)
     {
@@ -70,13 +71,14 @@ internal sealed class HostRoomService
         this.identityService = identityService;
         this.messageRouter = messageRouter;
         this.slowModeService = slowModeService;
+        this.joinFloodService = joinFloodService;
         this.logger = logger;
         this.pingService = pingService;
     }
 
     public bool TryResolveRoom(ConnectionStateChangedEventArgs e, out Guid roomId)
     {
-        if (e.ServerConnectionId is Guid serverConnectionId)
+        if (e.ServerConnectionId is { } serverConnectionId)
         {
             return registry.TryGetRoomIdByServerConnectionId(serverConnectionId, out roomId);
         }
@@ -367,7 +369,7 @@ internal sealed class HostRoomService
 
                 await messageRouter.RouteAsync(new ParticipantLeftMessage
                 {
-                    Participant = leavingParticipant!.ToParticipantInfo(),
+                    Participant = leavingParticipant.ToParticipantInfo(),
                     Reason = reason,
                 }, roomId, hostParticipantId, CancellationToken.None);
             }
@@ -452,6 +454,7 @@ internal sealed class HostRoomService
         roomStore.Remove(roomId);
         roomFactory.DestroyContext(roomId);
         slowModeService.ClearRoom(roomId);
+        joinFloodService.ClearRoom(roomId);
         await eventBus.PublishAsync(new RoomWentOfflineEvent() { RoomId = roomId });
         await eventBus.PublishAsync(new RoomDestroyedEvent() { RoomId = roomId });
     }

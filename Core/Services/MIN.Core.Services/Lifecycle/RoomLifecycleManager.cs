@@ -50,6 +50,7 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
         IVersionProvider versionProvider,
         IEventBus eventBus,
         ISlowModeService slowModeService,
+        IJoinFloodService joinFloodService,
         ILoggerProvider logger)
     {
         this.transport = transport;
@@ -62,7 +63,7 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
             messageSender, identityService, encryptor, passwordHasher, registry, versionProvider, eventBus, logger, pingService);
 
         hostService = new HostRoomService(roomFactory, hostHandshake, transport, roomStore, eventBus, passwordHasher,
-            registry, identityService, messageRouter, slowModeService, logger, pingService);
+            registry, identityService, messageRouter, slowModeService, joinFloodService, logger, pingService);
 
         SubscribeToEvents();
     }
