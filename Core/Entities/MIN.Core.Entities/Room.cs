@@ -40,6 +40,9 @@ public class Room : IRoomData
     /// <inheritdoc />
     public bool HasPassword { get; set; }
 
+    /// <inheritdoc />
+    public RoomLimits? Limits { get; set; } = new();
+
     /// <summary>
     /// Список адресов для подключения
     /// </summary>
@@ -101,6 +104,7 @@ public class Room : IRoomData
         IsOnline = roomData.IsOnline;
         CreatedAt = roomData.CreatedAt;
         HasPassword = roomData.HasPassword;
+        Limits = roomData.Limits is null ? null : roomData.Limits with { };
     }
 
     /// <summary>
@@ -122,5 +126,6 @@ public class Room : IRoomData
         TotalMessageCount = TotalMessageCount,
         ConnectionAddresses = ConnectionAddresses.ToList(),
         LocalRoomSettings = LocalRoomSettings with { },
+        Limits = Limits is null ? null : Limits with { },
     };
 }

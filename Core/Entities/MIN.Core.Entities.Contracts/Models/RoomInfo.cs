@@ -40,6 +40,9 @@ public record RoomInfo : IRoomData
     /// <inheritdoc />
     public bool HasPassword { get; set; }
 
+    /// <inheritdoc />
+    public RoomLimits? Limits { get; set; } = new();
+
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="RoomInfo"/>
     /// </summary>
@@ -56,6 +59,7 @@ public record RoomInfo : IRoomData
         IsOnline = room.IsOnline;
         CreatedAt = room.CreatedAt;
         HasPassword = room.HasPassword;
+        Limits = room.Limits;
     }
 
     /// <summary>

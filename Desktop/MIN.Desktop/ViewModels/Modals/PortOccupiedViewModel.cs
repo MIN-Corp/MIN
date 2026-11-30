@@ -19,14 +19,14 @@ public partial class PortOccupiedViewModel : ModalViewModelBase
     /// <summary>
     /// Выбор действия
     /// </summary>
-    public PortOccupiedChoice Choice { get; set; } = PortOccupiedChoice.Cancel;
+    public PortOccupiedChoice Choice { get; private set; } = PortOccupiedChoice.Cancel;
 
     /// <summary>
     /// Построить текст уведомления из порта
     /// </summary>
     public void BuildNotificationMessage(ushort preferredPort)
     {
-        Notification = $"Порт {preferredPort} занят другой комнатой, или другим приложением." +
+        Notification = $"Порт {preferredPort} занят другой комнатой, или другим приложением. " +
                      $"Хотите выбрать {preferredPort}+1 (следующий) порт? Если да, вам стоит предупредить всех участников.";
     }
 

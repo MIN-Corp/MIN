@@ -13,6 +13,7 @@ using MIN.Core.Messaging.RoomRelated.ParticipantRelated;
 using MIN.Core.Protocol.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Constants;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Core.Services.Contracts.Interfaces.Moderation;
 using MIN.Core.Stores.Contracts.Exceptions;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
@@ -37,6 +38,7 @@ internal sealed class HostRoomService
     private readonly IRoomConnectionRegistry registry;
     private readonly IIdentityService identityService;
     private readonly IMessageRouter messageRouter;
+    private readonly ISlowModeService slowModeService;
     private readonly ILoggerProvider logger;
     private readonly PingService pingService;
 
@@ -54,6 +56,7 @@ internal sealed class HostRoomService
         IRoomConnectionRegistry registry,
         IIdentityService identityService,
         IMessageRouter messageRouter,
+        ISlowModeService slowModeService,
         ILoggerProvider logger,
         PingService pingService)
     {
@@ -66,6 +69,7 @@ internal sealed class HostRoomService
         this.registry = registry;
         this.identityService = identityService;
         this.messageRouter = messageRouter;
+        this.slowModeService = slowModeService;
         this.logger = logger;
         this.pingService = pingService;
     }
@@ -241,6 +245,7 @@ internal sealed class HostRoomService
         var room = new Room(roomInfo)
         {
             ConnectionAddresses = [],
+            Limits = roomInfo.Limits ?? new RoomLimits(),
             LocalRoomSettings = { NetworkOptions = networkOptions }
         };
 
@@ -446,6 +451,7 @@ internal sealed class HostRoomService
         registry.UnregisterServerConnection(roomId);
         roomStore.Remove(roomId);
         roomFactory.DestroyContext(roomId);
+        slowModeService.ClearRoom(roomId);
         await eventBus.PublishAsync(new RoomWentOfflineEvent() { RoomId = roomId });
         await eventBus.PublishAsync(new RoomDestroyedEvent() { RoomId = roomId });
     }

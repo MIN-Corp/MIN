@@ -45,11 +45,9 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
         {
             var preferredPort = args.NetworkOptions.PrefferredPort;
 
-            PortOccupiedViewModel? choice = null;
-
             if (!PortProvider.IsPortFree(preferredPort, TransportType.Tcp))
             {
-                choice = await dialogService.ShowDialogAsync<PortOccupiedViewModel>(x =>
+                var choice = await dialogService.ShowDialogAsync<PortOccupiedViewModel>(x =>
                     x.BuildNotificationMessage(preferredPort));
 
                 if (choice == null || (choice != null && choice.Choice == PortOccupiedChoice.Cancel))
@@ -60,7 +58,7 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
 
             var room = await featureCollection.Core.Lifecycle.StartHostingAsync(args.RoomInfo, args.NetworkOptions, password: args.Password, cancellationToken);
             var actualPort = room.ConnectionAddresses.FirstOrDefault()?.GetPort();
-            if (preferredPort != actualPort && choice?.Choice != PortOccupiedChoice.UseNextFree)
+            if (actualPort > 0 && preferredPort != actualPort)
             {
                 InAppNotifier.Info($"Порт {preferredPort} занят — комната работает на порту {actualPort}");
             }

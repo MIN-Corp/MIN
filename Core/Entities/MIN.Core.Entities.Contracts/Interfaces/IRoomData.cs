@@ -61,4 +61,9 @@ public interface IRoomData
     /// Защищена ли комната паролем
     /// </summary>
     bool HasPassword { get; }
+
+    /// <summary>
+    /// Ограничения комнаты, устанавливаемые хостом (null, если неизвестны)
+    /// </summary>
+    RoomLimits? Limits { get; set; }
 }

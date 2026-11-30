@@ -5,7 +5,7 @@ using MIN.Desktop.Views.Base;
 namespace MIN.Desktop.Views.Modals;
 
 /// <summary>
-/// Всплывающее окно ввода пароля комнаты
+/// Всплывающее окно выбора действия при занятости порта при хостинге комнаты
 /// </summary>
 [ModalForViewModel(typeof(PortOccupiedViewModel))]
 public partial class PortOccupiedModal : ModalViewBase
