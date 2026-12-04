@@ -13,7 +13,7 @@ public static class ScreenDemoQualityProfile
     public static (int Fps, int MaxFrameHeight, int TargetBitrateKbps) Get(RoomScreenDemoQuality quality)
         => quality switch
         {
-            RoomScreenDemoQuality.Low => (15, 480, 1_200),
+            RoomScreenDemoQuality.Low => (15, 720, 1_200),
             RoomScreenDemoQuality.High => (30, 1440, 6_000),
             _ => (30, 1080, 3_000),
         };

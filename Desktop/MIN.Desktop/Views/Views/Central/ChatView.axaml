@@ -94,7 +94,14 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
 
-                                    <Separator />
+                                    <Separator>
+                                        <Separator.IsVisible>
+                                            <MultiBinding Converter="{StaticResource OrMultiConverter}">
+                                                <Binding Path="IsHost" />
+                                                <Binding Path="CallsAllowed" />
+                                            </MultiBinding>
+                                        </Separator.IsVisible>
+                                    </Separator>
 
                                     <MenuItem Classes="danger"
                                             Header="Очистить историю сообщений"

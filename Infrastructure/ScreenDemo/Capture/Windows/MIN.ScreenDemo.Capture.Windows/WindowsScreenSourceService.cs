@@ -18,8 +18,7 @@ public class WindowsScreenSourceService : IScreenSourceService
     {
         var sources = new List<ScreenSourceInfo>();
 
-        // ===== Мониторы =====
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hMonitor, _, ref _, _) =>
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hMonitor, _, _, _) =>
         {
             var info = new Monitorinfo { cbSize = Marshal.SizeOf<Monitorinfo>() };
 
@@ -38,7 +37,6 @@ public class WindowsScreenSourceService : IScreenSourceService
             return true;
         }, IntPtr.Zero);
 
-        // ===== Окна =====
         EnumWindows((hWnd, lParam) =>
         {
             if (!IsWindowVisible(hWnd) || IsIconic(hWnd))
@@ -53,13 +51,11 @@ public class WindowsScreenSourceService : IScreenSourceService
                 return true;
             }
 
-            // Скрываем "cloaked" окна UWP (невидимые, но формально видимые)
             if (DwmGetWindowAttribute(hWnd, DwmwaCloaked, out var cloaked, sizeof(int)) == 0 && cloaked != 0)
             {
                 return true;
             }
 
-            // Скрываем служебные tool-окна
             var exStyle = GetWindowLongPtr(hWnd, GwlExstyle).ToInt64();
 
             if ((exStyle & WsExToolwindow) != 0)
@@ -81,7 +77,7 @@ public class WindowsScreenSourceService : IScreenSourceService
         return sources;
     }
 
-    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref Rect lprcMonitor, IntPtr dwData);
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, Rect lprcMonitor, IntPtr dwData);
     private delegate bool WindowEnumProc(IntPtr hWnd, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
