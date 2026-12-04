@@ -4,11 +4,12 @@
              x:Class="MIN.Desktop.App"
              RequestedThemeVariant="Dark">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
-             
+
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="/TemplatedControls/CustomTitleBar.axaml" />
+                <ResourceInclude Source="/TemplatedControls/InputCard.axaml" />
                 <ResourceInclude Source="/Contracts/Styles/Windows/CustomWindows.axaml" />
                 <ResourceInclude Source="/Contracts/Schemes/FontScheme.axaml"/>
                 <ResourceInclude Source="/Contracts/Schemes/ColorScheme.axaml"/>

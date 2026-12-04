@@ -318,12 +318,6 @@ public partial class CreateRoomViewModel : ModalViewModelBase
 
         Room.Name = Name;
 
-        if (CollegePcNameParser.TryParseComputerName(Environment.MachineName, out var roomNumber, out var computerNumber))
-        {
-            Room.Cabinet = roomNumber.ToString();
-            Room.PcNumber = computerNumber;
-        }
-
         Room.MaximumParticipants = RoomMaxPlayers;
 
         NetworkOptions = new NetworkOptions

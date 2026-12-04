@@ -272,9 +272,20 @@
                             </DockPanel>
                         </Border>
 
-                        <TextBlock Classes="info"
-                                   IsVisible="{Binding IsSlowModeActive}"
-                                   Text="{Binding SlowModeRemaining, StringFormat='Медленный режим: {0:m\\:ss} сек'}" />
+                        <StackPanel Orientation="Horizontal"
+                                    IsVisible="{Binding IsSlowModeActive}">
+                            <Svg Width="16" Path="/Assets/Icons/timer.svg" />
+                            <TextBlock Padding="4,0,0,4"
+                                       Classes="info"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding SlowModeRemaining, StringFormat='Медленный режим: {0:m\\:ss} сек'}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="caption"
+                                   HorizontalAlignment="Right"
+                                   Classes.danger="{Binding IsMessageLengthExceeded}"
+                                   IsVisible="{Binding IsMessageLengthCounterVisible}"
+                                   Text="{Binding MessageLengthCounter}" />
 
                         <DockPanel HorizontalSpacing="8" >
                             <Button

@@ -35,6 +35,8 @@
     <Style Selector="TabItem.room-tab">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="FontWeight" Value="700" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,0,8,0" />

@@ -14,7 +14,6 @@ using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Transport.Contracts.Extensions;
 using MIN.Core.Transport.Contracts.Interfaces;
-using MIN.Desktop.Contracts.Constants;
 using MIN.Desktop.Contracts.Enums;
 using MIN.Desktop.Contracts.Interfaces;
 using MIN.Desktop.Infrastructure.Extensions;
@@ -90,12 +89,6 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
     public string ReconnectButtonText => ChosenConnectAddress is null
         ? "Подключиться"
         : $"Подключиться · {ChosenConnectAddress.Address}";
-
-    /// <summary>
-    /// Кабинет
-    /// </summary>
-    [ObservableProperty]
-    public partial string Classroom { get; set; } = string.Empty;
 
     /// <summary>
     /// Информация о кол-ве участников
@@ -243,7 +236,6 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
         RenderConnectionAddresses();
 
-        Classroom = string.IsNullOrEmpty(room.Cabinet) ? DesktopConstants.UndefinedPcName : room.Cabinet;
         ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
 
         UpdateLimitsInfo(room.Limits);
@@ -400,10 +392,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
     /// <summary>
     /// Обновить пинг
     /// </summary>
-    public void UpdatePing(int pingMs)
-    {
-        Ping = pingMs;
-    }
+    public void UpdatePing(int pingMs) => Ping = pingMs;
 
     /// <summary>
     /// Открыть чёрный список участников
@@ -491,7 +480,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
     }
 
-     /// <summary>
+    /// <summary>
     /// Обновить строки лимитов комнаты
     /// </summary>
     private void UpdateLimitsInfo(RoomLimits? limits)
@@ -499,19 +488,21 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         var effectiveLimits = limits ?? new RoomLimits();
 
         SlowModeInfo = effectiveLimits.SlowModeSeconds > 0
-            ? $"{effectiveLimits.SlowModeSeconds} сек между сообщениями"
+            ? $"{effectiveLimits.SlowModeSeconds} сек"
             : "Отключён";
         MessageLengthInfo = FormatLimit(effectiveLimits.MaxMessageLength, symbolWord: "символов");
         HistoryInfo = effectiveLimits.MaxHistoryMessages > 0
             ? $"{effectiveLimits.MaxHistoryMessages} последних сообщений"
             : "Без ограничения";
-        FilesInfo = $"размер файла {FormatLimitBytes(effectiveLimits.MaxFileSizeBytes)}"
-            + $", хранилище {FormatLimitBytes(effectiveLimits.MaxTotalStorageBytes)}"
-            + $", файлов {FormatLimit(effectiveLimits.MaxFileCount, "шт")}"
-            + $", передач {FormatLimit(effectiveLimits.MaxActiveTransfers, "шт")}";
+        FilesInfo = $"Размер файла {FormatLimitBytes(effectiveLimits.MaxFileSizeBytes)}"
+            + Environment.NewLine + $"Хранилище {FormatLimitBytes(effectiveLimits.MaxTotalStorageBytes)}"
+            + Environment.NewLine + $"Файлов {FormatLimit(effectiveLimits.MaxFileCount, "шт")}"
+            + Environment.NewLine + $"Передач {FormatLimit(effectiveLimits.MaxActiveTransfers, "шт")}";
         SessionsInfo = FormatLimit(effectiveLimits.MaxActiveSessions, "шт");
         FeaturesInfo = $"Звонки: {(effectiveLimits.CallsAllowed ? "разрешены" : "запрещены")}"
-            + $", демонстрация: {(effectiveLimits.ScreenDemoAllowed ? $"разрешена ({QualityName(effectiveLimits.ScreenDemoQuality)})" : "запрещена")}";
+            + Environment.NewLine + $"Демонстрация: {(effectiveLimits.ScreenDemoAllowed
+                ? $"разрешена ({QualityName(effectiveLimits.ScreenDemoQuality)})"
+                : "запрещена")}";
     }
 
     /// <summary>
@@ -531,17 +522,14 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
     /// </summary>
     private static string QualityName(RoomScreenDemoQuality quality) => quality switch
     {
-        RoomScreenDemoQuality.Low => "низкое",
-        RoomScreenDemoQuality.High => "высокое",
-        _ => "среднее",
+        RoomScreenDemoQuality.Low => "низкое качество",
+        RoomScreenDemoQuality.High => "высокое качество",
+        _ => "среднее качество",
     };
 
     /// <summary>
     /// Закрыть страницу
     /// </summary>
     [RelayCommand]
-    private void CloseAsync()
-    {
-        CloseView(this);
-    }
+    private void CloseAsync() => CloseView(this);
 }

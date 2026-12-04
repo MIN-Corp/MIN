@@ -144,5 +144,9 @@
       <DependentUpon>PortOccupiedModal.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="TemplatedControls\InputCard.axaml.cs">
+      <DependentUpon>InputCard.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

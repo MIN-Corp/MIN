@@ -46,7 +46,7 @@
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
     </Style>
-        
+
     <Style Selector="TextBlock.header3, SelectableTextBlock.header3">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeH3}"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -72,6 +72,10 @@
     <Style Selector="TextBlock.info, SelectableTextBlock.info">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeInfo}"/>
         <Setter Property="Opacity" Value="0.7"/>
+    </Style>
+
+    <Style Selector="TextBlock.danger, SelectableTextBlock.danger">
+        <Setter Property="Foreground" Value="{DynamicResource TextDanger}" />
     </Style>
 
     <Style Selector="TextBlock.caption, SelectableTextBlock.caption">

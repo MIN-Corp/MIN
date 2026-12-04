@@ -111,6 +111,30 @@ public partial class ChatViewModel
     {
         ValidateAllProperties();
         SendMessageCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(MessageLengthCounter));
+        OnPropertyChanged(nameof(IsMessageLengthExceeded));
+    }
+
+    /// <summary>
+    /// Счётчик длины сообщения вида «символов / максимум»
+    /// </summary>
+    public string MessageLengthCounter => $"{SendingMessage.Length} / {MaxMessageLength}";
+
+    /// <summary>
+    /// Превышает ли набираемое сообщение лимит длины
+    /// </summary>
+    public bool IsMessageLengthExceeded => SendingMessage.Length > MaxMessageLength;
+
+    /// <summary>
+    /// Показывать ли счётчик длины
+    /// </summary>
+    public bool IsMessageLengthCounterVisible => SendingMessage.Length > 0;
+
+    partial void OnSendingMessageChanged(string value)
+    {
+        OnPropertyChanged(nameof(MessageLengthCounter));
+        OnPropertyChanged(nameof(IsMessageLengthExceeded));
+        OnPropertyChanged(nameof(IsMessageLengthCounterVisible));
     }
 
     private void InitializeNotifications()

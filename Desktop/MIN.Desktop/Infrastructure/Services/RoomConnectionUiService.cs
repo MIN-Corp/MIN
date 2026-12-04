@@ -126,7 +126,7 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
                 }
 
                 if (eventMessage.NeedToDisconnect
-                    && eventMessage.ErrorMessage?.Contains(RoomPasswordConstants.WrongPasswordMessage) == true)
+                    && eventMessage.ErrorMessage.Contains(RoomPasswordConstants.WrongPasswordMessage) == true)
                 {
                     passwordRejected = true;
                 }
@@ -205,9 +205,6 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
             var choiceDialog = await dialogService.ShowDialogAsync<RoomMismatchViewModel>(vm =>
             {
                 vm.ActualRoom = ex.ActualRoom;
-                vm.Cabinet = string.IsNullOrEmpty(ex.ActualRoom.Cabinet)
-                    ? DesktopConstants.UndefinedPcName
-                    : ex.ActualRoom.Cabinet;
                 vm.IsReconnect = ex.ExistedBefore;
                 vm.IsActualRoomOpen = chatViewsRegistry.TryGet(ex.ActualRoom.Id, out _);
             });

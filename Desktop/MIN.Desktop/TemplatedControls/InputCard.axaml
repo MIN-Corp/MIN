@@ -1,0 +1,43 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:MIN.Desktop.TemplatedControls"
+        xmlns:converters="using:MIN.Desktop.Infrastructure.Converters">
+
+    <Design.PreviewWith>
+        <StackPanel Width="320" Spacing="8">
+            <controls:InputCard Header="Имя комнаты" IconPath="/Assets/Icons/tag.svg" Info="Описание свойства">
+                <TextBox Text="Привет" />
+            </controls:InputCard>
+            <controls:InputCard Header="Без иконки" />
+        </StackPanel>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controls:InputCard}" TargetType="controls:InputCard">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Classes="card">
+                    <StackPanel Classes="form">
+                        <StackPanel Orientation="Horizontal"
+                            IsVisible="{Binding Header, RelativeSource={RelativeSource TemplatedParent},
+                                Converter={converters:NonEqualityConverter}, ConverterParameter=''}">
+                            <Svg
+                                Width="24"
+                                Path="{TemplateBinding IconPath}"
+                                IsVisible="{Binding IconPath, RelativeSource={RelativeSource TemplatedParent},
+                                    Converter={converters:NonEqualityConverter}, ConverterParameter={x:Null}}" />
+                            <TextBlock VerticalAlignment="Center" Padding="8,0" Classes="header5"
+                                       Text="{TemplateBinding Header}" />
+                        </StackPanel>
+
+                        <ContentPresenter Margin="0,2,0,0" Content="{TemplateBinding Content}" />
+
+                        <TextBlock Classes="info" MaxWidth="300"
+                            Text="{TemplateBinding Info}"
+                            IsVisible="{Binding Info, RelativeSource={RelativeSource TemplatedParent},
+                                Converter={converters:NonEqualityConverter}, ConverterParameter={x:Null}}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>
