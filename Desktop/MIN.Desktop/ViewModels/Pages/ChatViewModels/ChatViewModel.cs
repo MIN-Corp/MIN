@@ -242,6 +242,8 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         chatSideBarViewModel.IsOnline = IsOnline;
         IsAvailableForNetwork = IsOnline || IsHost;
         RoomId = room.Id;
+
+        ApplyRoomLimits(room.Limits);
         SubscribeToEvents(featureCollection.Core.EventBus);
 
         await UpdateChatFlow();

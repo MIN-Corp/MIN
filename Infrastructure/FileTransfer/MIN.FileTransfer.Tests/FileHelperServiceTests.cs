@@ -45,7 +45,7 @@ public class FileHelperServiceTests
     public void GetMimeTypeShouldMapExtensions(string fileName, string expected)
     {
         // Act
-        var result = ((FileHelperService)service).GetMimeType(fileName);
+        var result = service.GetMimeType(fileName);
 
         // Assert
         result.Should().Be(expected);

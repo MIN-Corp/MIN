@@ -80,10 +80,15 @@
                                             <Svg Path="/Assets/Icons/edit.svg" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                     <MenuItem IsVisible="{Binding !IsVoiceChatActive}"
-                                            IsEnabled="{Binding IsAvailableForNetwork}"
-                                            Header="Начать звонок"
-                                            Command="{Binding StartVoiceCallClickCommand}">
+                                    <MenuItem Header="Начать звонок"
+                                              IsEnabled="{Binding IsAvailableForNetwork}"
+                                              Command="{Binding StartVoiceCallClickCommand}">
+                                        <MenuItem.IsVisible>
+                                            <MultiBinding Converter="{StaticResource AndMultiConverter}">
+                                                <Binding Path="!IsVoiceChatActive" />
+                                                <Binding Path="CallsAllowed" />
+                                            </MultiBinding>
+                                        </MenuItem.IsVisible>
                                         <MenuItem.Icon>
                                             <Svg Path="/Assets/Icons/phone-call.svg" />
                                         </MenuItem.Icon>
@@ -259,6 +264,10 @@
                                 </TextBlock>
                             </DockPanel>
                         </Border>
+
+                        <TextBlock Classes="info"
+                                   IsVisible="{Binding IsSlowModeActive}"
+                                   Text="{Binding SlowModeRemaining, StringFormat='Медленный режим: {0:m\\:ss} сек'}" />
 
                         <DockPanel HorizontalSpacing="8" >
                             <Button
@@ -710,6 +719,7 @@
                                             <MultiBinding Converter="{StaticResource AndMultiConverter}">
                                                 <Binding Path="IsInVoiceChat" />
                                                 <Binding Path="CanShareScreen" />
+                                                <Binding Path="ScreenDemoAllowed" />
                                             </MultiBinding>
                                         </StackPanel.IsVisible>
 
@@ -737,6 +747,7 @@
                                             <MultiBinding Converter="{StaticResource AndMultiConverter}">
                                                 <Binding Path="!IsInVoiceChat" />
                                                 <Binding Path="IsAvailableForNetwork" />
+                                                <Binding Path="CallsAllowed" />
                                             </MultiBinding>
                                         </Button.IsVisible>
                                         <Svg Path="/Assets/Icons/phone.svg" />

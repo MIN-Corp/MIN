@@ -104,6 +104,42 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
     public partial string ParticipantsInfo { get; set; } = string.Empty;
 
     /// <summary>
+    /// Строка медленного режима
+    /// </summary>
+    [ObservableProperty]
+    public partial string SlowModeInfo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Строка лимита длины сообщений
+    /// </summary>
+    [ObservableProperty]
+    public partial string MessageLengthInfo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Строка лимита истории
+    /// </summary>
+    [ObservableProperty]
+    public partial string HistoryInfo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Строка лимитов файлов
+    /// </summary>
+    [ObservableProperty]
+    public partial string FilesInfo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Строка лимита сессий
+    /// </summary>
+    [ObservableProperty]
+    public partial string SessionsInfo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Строка разрешённых функций
+    /// </summary>
+    [ObservableProperty]
+    public partial string FeaturesInfo { get; set; } = string.Empty;
+
+    /// <summary>
     /// Пинг
     /// </summary>
     [ObservableProperty]
@@ -209,6 +245,8 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
         Classroom = string.IsNullOrEmpty(room.Cabinet) ? DesktopConstants.UndefinedPcName : room.Cabinet;
         ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
+
+        UpdateLimitsInfo(room.Limits);
     }
 
     #region ConnectionAddresses
@@ -452,6 +490,51 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
         ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
     }
+
+     /// <summary>
+    /// Обновить строки лимитов комнаты
+    /// </summary>
+    private void UpdateLimitsInfo(RoomLimits? limits)
+    {
+        var effectiveLimits = limits ?? new RoomLimits();
+
+        SlowModeInfo = effectiveLimits.SlowModeSeconds > 0
+            ? $"{effectiveLimits.SlowModeSeconds} сек между сообщениями"
+            : "Отключён";
+        MessageLengthInfo = FormatLimit(effectiveLimits.MaxMessageLength, symbolWord: "символов");
+        HistoryInfo = effectiveLimits.MaxHistoryMessages > 0
+            ? $"{effectiveLimits.MaxHistoryMessages} последних сообщений"
+            : "Без ограничения";
+        FilesInfo = $"размер файла {FormatLimitBytes(effectiveLimits.MaxFileSizeBytes)}"
+            + $", хранилище {FormatLimitBytes(effectiveLimits.MaxTotalStorageBytes)}"
+            + $", файлов {FormatLimit(effectiveLimits.MaxFileCount, "шт")}"
+            + $", передач {FormatLimit(effectiveLimits.MaxActiveTransfers, "шт")}";
+        SessionsInfo = FormatLimit(effectiveLimits.MaxActiveSessions, "шт");
+        FeaturesInfo = $"Звонки: {(effectiveLimits.CallsAllowed ? "разрешены" : "запрещены")}"
+            + $", демонстрация: {(effectiveLimits.ScreenDemoAllowed ? $"разрешена ({QualityName(effectiveLimits.ScreenDemoQuality)})" : "запрещена")}";
+    }
+
+    /// <summary>
+    /// Форматировать числовой лимит
+    /// </summary>
+    private static string FormatLimit(int value, string symbolWord)
+        => value > 0 ? $"{value} {symbolWord}" : "без ограничения";
+
+    /// <summary>
+    /// Форматировать размер в байтах
+    /// </summary>
+    private static string FormatLimitBytes(long bytes)
+        => bytes > 0 ? $"{bytes / (1024 * 1024)} МБ" : "без ограничения";
+
+    /// <summary>
+    /// Русское название качества демонстрации
+    /// </summary>
+    private static string QualityName(RoomScreenDemoQuality quality) => quality switch
+    {
+        RoomScreenDemoQuality.Low => "низкое",
+        RoomScreenDemoQuality.High => "высокое",
+        _ => "среднее",
+    };
 
     /// <summary>
     /// Закрыть страницу

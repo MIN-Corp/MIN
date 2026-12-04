@@ -31,6 +31,7 @@ namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
 public partial class ChatViewModel
 {
     private Timer? typingTimer;
+    private readonly DispatcherTimer slowModeTimer = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, Dispatcher.UIThread);
     private bool isParentWindowActive = true;
     private bool isParentWindowClosed = true;
     private int? activeVoiceChatSubroomId;
@@ -179,6 +180,7 @@ public partial class ChatViewModel
         typingTimer = new Timer { Interval = 3000 };
         typingTimer.Elapsed += (_, _) => OnTypingTimerStop();
         callTimer.Tick += OnCallTimerTick;
+        slowModeTimer.Tick += OnSlowModeTimerTick;
     }
 
     private void OnTypingTimerStop()
@@ -193,6 +195,22 @@ public partial class ChatViewModel
     private OnlineStatus GetRestingStatus() => isParentWindowActive
             ? OnlineStatus.Online
             : OnlineStatus.Offline;
+
+    /// <summary>
+    /// Тик обратного отсчёта медленного режима
+    /// </summary>
+    private void OnSlowModeTimerTick(object? sender, EventArgs e)
+    {
+        SlowModeRemaining = SlowModeRemaining - TimeSpan.FromSeconds(1);
+
+        if (SlowModeRemaining > TimeSpan.Zero)
+        {
+            return;
+        }
+
+        SlowModeRemaining = TimeSpan.Zero;
+        slowModeTimer.Stop();
+    }
 
     #endregion
 
@@ -491,7 +509,8 @@ public partial class ChatViewModel
                     room.ConnectionAddresses, editFormResult.NetworkOptions, room.LocalRoomSettings.NetworkOptions, updatingRoomCts.Token);
 
                 if (editFormResult.Room.Name != room.Name
-                    || editFormResult.Room.MaximumParticipants != room.MaximumParticipants)
+                    || editFormResult.Room.MaximumParticipants != room.MaximumParticipants
+                    || editFormResult.Room.Limits != room.Limits)
                 {
                     await featureCollection.Chat.ChatRoomService.SendUpdatedRoomInfoAsync(editFormResult.Room, room.ConnectionAddresses, updatingRoomCts.Token);
                 }

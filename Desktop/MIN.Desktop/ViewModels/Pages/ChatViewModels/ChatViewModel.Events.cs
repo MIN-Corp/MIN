@@ -342,6 +342,7 @@ public partial class ChatViewModel
             RoomName = eventMessage.RoomInfo.Name;
         }
 
+        ApplyRoomLimits(eventMessage.RoomInfo.Limits);
         chatSideBarViewModel.UpdateStats(room);
     }
 

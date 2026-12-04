@@ -70,6 +70,35 @@ public partial class ChatViewModel
     public partial int MaxMessageLength { get; set; } = DesktopConstants.MaximumAvailableTextMessageSize;
 
     /// <summary>
+    /// Разрешены ли звонки в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CallsAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Разрешена ли демонстрация экрана в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ScreenDemoAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Остаток медленного режима (пока больше нуля — отправка запрещена)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendMessageCommand))]
+    public partial TimeSpan SlowModeRemaining { get; set; }
+
+    /// <summary>
+    /// Идёт ли медленный режим прямо сейчас
+    /// </summary>
+    public bool IsSlowModeActive => SlowModeRemaining > TimeSpan.Zero;
+
+    partial void OnSlowModeRemainingChanged(TimeSpan value)
+    {
+        OnPropertyChanged(nameof(IsSlowModeActive));
+    }
+
+    /// <summary>
     /// Отправляемое сообщение в textBox
     /// </summary>
     [ObservableProperty]
@@ -292,7 +321,9 @@ public partial class ChatViewModel
     }
 
     private bool IsMessageValid()
-        => (!string.IsNullOrWhiteSpace(SendingMessage) || SomeFilesAttached) && (SendingMessage.Length <= MaxMessageLength);
+        => (!string.IsNullOrWhiteSpace(SendingMessage) || SomeFilesAttached)
+           && SendingMessage.Length <= MaxMessageLength
+           && SlowModeRemaining <= TimeSpan.Zero;
 
     private async Task SendSelfStatusChangedMessage(OnlineStatus newStatus)
     {
@@ -355,6 +386,8 @@ public partial class ChatViewModel
                     replyToPreviewId,
                     roomCts.Token
                 );
+
+                TryConsumeSlowMode();
             }
 
             var lastFile = AttachedFiles.LastOrDefault();
@@ -375,7 +408,7 @@ public partial class ChatViewModel
                         else
                         {
                             await using var fileStream = File.OpenRead(fileAttachment.File.FilePath);
-                            using var bitmap = Bitmap.DecodeToWidth(fileStream, 1);
+                            using var bitmap = new Bitmap(fileStream);
                         }
                     }
                     catch (Exception ex)
@@ -406,6 +439,35 @@ public partial class ChatViewModel
         {
             InAppNotifier.Error($"Не удалось отправить сообщение: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Занять слот медленного режима после успешной отправки сообщения
+    /// </summary>
+    private void TryConsumeSlowMode()
+    {
+        var slowModeSeconds = room.Limits?.SlowModeSeconds ?? 0;
+        if (slowModeSeconds <= 0)
+        {
+            return;
+        }
+
+        SlowModeRemaining = TimeSpan.FromSeconds(slowModeSeconds);
+        slowModeTimer.Start();
+    }
+
+    /// <summary>
+    /// Применить лимиты комнаты к локальному UI
+    /// </summary>
+    private void ApplyRoomLimits(RoomLimits? limits)
+    {
+        var effectiveLimits = limits ?? new RoomLimits();
+
+        CallsAllowed = effectiveLimits.CallsAllowed;
+        ScreenDemoAllowed = effectiveLimits.ScreenDemoAllowed;
+        MaxMessageLength = effectiveLimits.MaxMessageLength > 0
+            ? effectiveLimits.MaxMessageLength
+            : DesktopConstants.MaximumAvailableTextMessageSize;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
