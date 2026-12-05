@@ -20,7 +20,6 @@ using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Cards;
 using MIN.Desktop.ViewModels.Modals;
 using MIN.Desktop.Views;
-using MIN.Sessions.Core.Services.Contracts.Enums;
 using Timer = System.Timers.Timer;
 
 namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
@@ -265,10 +264,6 @@ public partial class ChatViewModel
                 return;
             }
 
-            if (choosingForm.SelectedSession!.Kind == SessionKind.Process)
-            {
-                InAppNotifier.Info($"Сессия \"{choosingForm.SelectedSession!.Name}\" запускается, это может занять некоторое время");
-            }
             await SendSessionStartMessage(choosingForm.SelectedSession!);
         }
     }

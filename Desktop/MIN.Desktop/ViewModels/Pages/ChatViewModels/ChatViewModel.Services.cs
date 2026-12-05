@@ -598,7 +598,7 @@ public partial class ChatViewModel
                 break;
             case RoomMismatchChoice.Replace:
                 connectionId = reconnectResult.RoomIdentityMismatchException.ConnectionId;
-                await Disconnect(asForget: true);
+                await Disconnect(asForget: true, navigateAway: false);
                 await discoveryViewModel.OnRoomJoin(endpoint, reconnectResult.RoomIdentityMismatchException.ActualRoom.Id,
                     requiresPassword: reconnectResult.RoomIdentityMismatchException.ActualRoom.HasPassword);
                 break;

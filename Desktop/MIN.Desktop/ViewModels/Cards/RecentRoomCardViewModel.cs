@@ -56,10 +56,15 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
     public partial int MissedMessagesCount { get; set; }
 
     /// <summary>
-    /// Время получения последнего сообщенния
+    /// Время получения последнего сообщения
     /// </summary>
     [ObservableProperty]
     public partial DateTime LastMessageReceivedAt { get; set; }
+
+    /// <summary>
+    /// Комната получила новое сообщение (карточку нужно поднять наверх)
+    /// </summary>
+    public event Action? LastActivityChanged;
 
     /// <summary>
     /// Выбрана ли карточка
@@ -191,6 +196,9 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
         LastMessageReceivedAt = DateTime.Now;
         LastMessageContent = eventMessage.DescribableMessage.GetDescription();
         lastMessageId = eventMessage.MessageId;
+
+        LastActivityChanged?.Invoke();
+
         return Task.CompletedTask;
     }
 

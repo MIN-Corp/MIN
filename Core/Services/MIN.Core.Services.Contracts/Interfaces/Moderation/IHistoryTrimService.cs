@@ -14,5 +14,9 @@ public interface IHistoryTrimService
     /// </remarks>
     /// <param name="roomId">Идентификатор комнаты</param>
     /// <param name="cancellationToken">Токен отмены</param>
-    Task TrimIfNeededAsync(Guid roomId, CancellationToken cancellationToken = default);
+    ///  /// <param name="protectedMessageId">
+    /// Идентификатор только что добавленного сообщения — оно не подлежит удалению
+    /// в этом вызове (иначе удаление уйдёт клиентам раньше самого сообщения)
+    /// </param>
+    Task TrimIfNeededAsync(Guid roomId, Guid? protectedMessageId = null, CancellationToken cancellationToken = default);
 }

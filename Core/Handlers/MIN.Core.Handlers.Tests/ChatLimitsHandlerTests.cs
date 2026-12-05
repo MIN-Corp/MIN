@@ -69,7 +69,7 @@ public class ChatLimitsHandlerTests : IDisposable
         result.IsSuccess.Should().BeTrue();
         result.ErrorMessage.Should().Contain("5");
         roomContext.Messages.GetMessageCount().Should().Be(0);
-        factory.HistoryTrim.Verify(t => t.TrimIfNeededAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        factory.HistoryTrim.Verify(t => t.TrimIfNeededAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
@@ -138,7 +138,7 @@ public class ChatLimitsHandlerTests : IDisposable
         await handler.HandleAsync(message, TestMessageContext.Create(roomContext, selfId, Guid.NewGuid(), Role.Host));
 
         // Assert
-        factory.HistoryTrim.Verify(t => t.TrimIfNeededAsync(roomId, It.IsAny<CancellationToken>()), Times.Once);
+        factory.HistoryTrim.Verify(t => t.TrimIfNeededAsync(roomId, message.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>

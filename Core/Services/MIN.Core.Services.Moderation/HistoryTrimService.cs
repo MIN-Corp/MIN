@@ -46,7 +46,7 @@ public sealed class HistoryTrimService : IHistoryTrimService
         this.logger = logger;
     }
 
-    async Task IHistoryTrimService.TrimIfNeededAsync(Guid roomId, CancellationToken cancellationToken)
+    async Task IHistoryTrimService.TrimIfNeededAsync(Guid roomId, Guid? protectedMessageId, CancellationToken cancellationToken)
     {
         if (!registry.IsHosting(roomId) || !roomStore.TryGetRoom(roomId, out var room))
         {
@@ -73,7 +73,7 @@ public sealed class HistoryTrimService : IHistoryTrimService
 
         // Хранилище хранит сообщения в хронологическом порядке: первые — самые старые
         var oldestTrimmable = context.Messages.GetHistory()
-            .Where(m => trimmableTypes.Contains(m.TypeTag))
+            .Where(m => trimmableTypes.Contains(m.TypeTag) && m.Id != protectedMessageId)
             .Take(excessCount)
             .ToList();
 

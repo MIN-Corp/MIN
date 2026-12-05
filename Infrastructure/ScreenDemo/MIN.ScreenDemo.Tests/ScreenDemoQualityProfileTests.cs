@@ -21,7 +21,7 @@ public class ScreenDemoQualityProfileTests
 
         // Assert
         profile.Fps.Should().Be(15);
-        profile.MaxFrameHeight.Should().Be(480);
+        profile.MaxFrameHeight.Should().Be(720);
         profile.TargetBitrateKbps.Should().Be(1_200);
     }
 

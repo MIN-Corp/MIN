@@ -66,7 +66,7 @@ internal sealed class ChatTextHandler : BaseHandler
 
         if (context.Role == Role.Host)
         {
-            await historyTrimService.TrimIfNeededAsync(roomId, context.CancellationToken);
+            await historyTrimService.TrimIfNeededAsync(roomId, chatTextMessage.Id, context.CancellationToken);
         }
 
         if (message.SenderId == context.SelfId || message.RecipientId == context.SelfId || message.IsPublic)

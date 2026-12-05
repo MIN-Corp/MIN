@@ -48,7 +48,7 @@
                     CornerRadius="{DynamicResource CornerRadiusDefault}"
                     Padding="{DynamicResource PaddingButton}">
                     <ContentPresenter
-                        Name="PART_ContentPresenter"
+                        Name="HeaderPresenter"
                         Content="{TemplateBinding Header}"
                         ContentTemplate="{TemplateBinding HeaderTemplate}"
                         HorizontalAlignment="Center"

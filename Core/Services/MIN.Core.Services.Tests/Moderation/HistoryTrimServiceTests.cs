@@ -50,8 +50,16 @@ public class HistoryTrimServiceTests : IDisposable
         registry.RegisterServerConnection(roomId, null);
     }
 
-    /// <inheritdoc />
-    public void Dispose() => rooms.Dispose();
+    /// <summary>
+    /// Добавить системные сообщения (не подлежащие скашиванию)
+    /// </summary>
+    private static void AddSystemMessages(RoomContext context, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            context.Messages.AddMessage(new SystemTextMessage { Content = $"системное {i}" });
+        }
+    }
 
     /// <summary>
     /// При превышении лимита самые старые сообщения уходят на удаление
@@ -155,6 +163,76 @@ public class HistoryTrimServiceTests : IDisposable
             It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
     }
 
+     /// <summary>
+    /// Только что добавленное сообщение не удаляет само себя: когда лимит заполнен
+    /// неудаляемыми системными сообщениями, новое текстовое сообщение выживает
+    /// </summary>
+    [Fact]
+    public async Task TrimShouldNotDeleteJustAddedMessage()
+    {
+        // Arrange
+        roomStore.GetRoom(roomId).Limits = new RoomLimits { MaxHistoryMessages = 5 };
+        var roomContext = rooms.Factory.GetOrCreateContext(roomId);
+        AddSystemMessages(roomContext, 5);
+        var addedIds = AddTextMessages(roomContext, 1);
+
+        // Act
+        await service.TrimIfNeededAsync(roomId, addedIds[0]);
+
+        // Assert
+        router.Verify(r => r.RouteAsync(It.IsAny<MessageDeleteMessage>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Следующее сообщение вытесняет предыдущее текстовое:
+    /// только что добавленное защищено, удаляется самое старое из остальных
+    /// </summary>
+    [Fact]
+    public async Task TrimShouldDeletePreviousMessageInsteadOfJustAdded()
+    {
+        // Arrange
+        roomStore.GetRoom(roomId).Limits = new RoomLimits { MaxHistoryMessages = 5 };
+        var roomContext = rooms.Factory.GetOrCreateContext(roomId);
+        AddSystemMessages(roomContext, 5);
+        var firstIds = AddTextMessages(roomContext, 1);
+        var secondIds = AddTextMessages(roomContext, 1);
+
+        // Act
+        await service.TrimIfNeededAsync(roomId, secondIds[0]);
+
+        // Assert
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == firstIds[0]),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Once);
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == secondIds[0]),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
+        router.Verify(r => r.RouteAsync(It.IsAny<MessageDeleteMessage>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Exactly(1));
+    }
+
+    /// <summary>
+    /// Защищённое сообщение пропускается при выборе кандидатов на удаление,
+    /// даже если оно самое старое среди текстовых
+    /// </summary>
+    [Fact]
+    public async Task TrimShouldSkipProtectedIdAmongCandidates()
+    {
+        // Arrange — лимит 3 из конструктора; 4 текста → избыток 1
+        var roomContext = rooms.Factory.GetOrCreateContext(roomId);
+        var addedIds = AddTextMessages(roomContext, 4);
+
+        // Act
+        await service.TrimIfNeededAsync(roomId, addedIds[0]);
+
+        // Assert
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == addedIds[1]),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Once);
+        router.Verify(r => r.RouteAsync(It.Is<MessageDeleteMessage>(m => m.MessageIdToDelete == addedIds[0]),
+            roomId, identity.SelfParticipant.Id, It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Never);
+        router.Verify(r => r.RouteAsync(It.IsAny<MessageDeleteMessage>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<CancellationToken>(), It.IsAny<IEnumerable<Guid>?>()), Times.Exactly(1));
+    }
+
     /// <summary>
     /// Добавить текстовые сообщения фиктивного типа
     /// </summary>
@@ -183,4 +261,7 @@ public class HistoryTrimServiceTests : IDisposable
         /// <inheritdoc />
         public override MessageTypeTag TypeTag => MessageTypeTag.ChatTextMessage;
     }
+
+    /// <inheritdoc />
+    public void Dispose() => rooms.Dispose();
 }

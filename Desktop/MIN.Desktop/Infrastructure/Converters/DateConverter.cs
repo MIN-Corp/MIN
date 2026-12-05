@@ -27,6 +27,11 @@ internal sealed class DateConverter : Converter<DateConverter>
     private const float DaysInYear = 365.2425f;
     private const float MeanDaysInMonth = DaysInYear / 12f;
 
+    /// <summary>
+    /// Культура форматирования дат
+    /// </summary>
+    private readonly static CultureInfo russianCulture = CultureInfo.GetCultureInfo("ru-RU");
+
     public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var mode = parameter is DateMode dm ? dm : DateMode.Relative;
@@ -52,20 +57,17 @@ internal sealed class DateConverter : Converter<DateConverter>
         };
     }
 
-    private string FormatShort(DateTime date, TimeSpan delta)
-    {
-        return delta switch
+    private static string FormatShort(DateTime date, TimeSpan delta) =>
+        delta switch
         {
-            { TotalDays: < 1 } => $"{date:t}",
-            { TotalDays: < 2 } => $"{date.DayOfWeek}",
-            { TotalDays: < MeanDaysInMonth } => $"{date:d}",
-            _ => $"{date:D}"
+            { TotalDays: < 1 } => date.ToString("t", russianCulture),
+            { TotalDays: < 2 } => date.ToString("dddd", russianCulture),
+            { TotalDays: < MeanDaysInMonth } => date.ToString("M", russianCulture),
+            _ => date.ToString("d", russianCulture),
         };
-    }
 
-    private string FormatRelative(TimeSpan delta)
-    {
-        return delta switch
+    private static string FormatRelative(TimeSpan delta) =>
+        delta switch
         {
             { TotalSeconds: < 1 } => "сейчас",
             { TotalSeconds: < 2 } => "секунду назад",
@@ -81,5 +83,4 @@ internal sealed class DateConverter : Converter<DateConverter>
             { TotalDays: < DaysInYear * 2 } => "год назад",
             _ => $"{(int)(delta.TotalDays / DaysInYear)} лет назад"
         };
-    }
 }

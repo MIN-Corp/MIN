@@ -296,7 +296,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         }
     }
 
-    private async Task Disconnect(bool asForget)
+    private async Task Disconnect(bool asForget, bool navigateAway = true)
     {
         ClearTypingStatus();
 
@@ -307,7 +307,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
 
         await CleanUpServicesAsync(asForget);
 
-        if (asForget)
+        if (asForget && navigateAway)
         {
             ChangeView(discoveryViewModel);
         }
