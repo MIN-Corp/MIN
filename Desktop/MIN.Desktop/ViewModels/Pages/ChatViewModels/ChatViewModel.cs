@@ -242,6 +242,8 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         chatSideBarViewModel.IsOnline = IsOnline;
         IsAvailableForNetwork = IsOnline || IsHost;
         RoomId = room.Id;
+
+        ApplyRoomLimits(room.Limits);
         SubscribeToEvents(featureCollection.Core.EventBus);
 
         await UpdateChatFlow();
@@ -294,7 +296,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         }
     }
 
-    private async Task Disconnect(bool asForget)
+    private async Task Disconnect(bool asForget, bool navigateAway = true)
     {
         ClearTypingStatus();
 
@@ -305,7 +307,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
 
         await CleanUpServicesAsync(asForget);
 
-        if (asForget)
+        if (asForget && navigateAway)
         {
             ChangeView(discoveryViewModel);
         }

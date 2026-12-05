@@ -14,11 +14,11 @@ public interface IScreenVideoCodec : IDisposable
     ScreenVideoCodecKind Kind { get; }
 
     /// <summary>
-    /// Настроить кодек под размер кадра и битрейт.
+    /// Настроить кодек под размер кадра, битрейт и частоту кадров.
     /// Вызывается перед началом кодирования и повторно при изменении размера кадра
     /// (например, при изменении размера захваченного окна)
     /// </summary>
-    void Configure(int width, int height, int targetBitrateKbps);
+    void Configure(int width, int height, int targetBitrateKbps, int fps);
 
     /// <summary>
     /// Закодировать кадр в байты (Annex-B)

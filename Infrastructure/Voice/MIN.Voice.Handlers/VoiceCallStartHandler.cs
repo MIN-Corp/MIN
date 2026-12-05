@@ -1,11 +1,13 @@
 ﻿using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Extensions;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Handlers.Contracts.Base;
 using MIN.Core.Handlers.Contracts.Models;
 using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Enums;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Voice.Events;
 using MIN.Voice.Messaging;
@@ -16,16 +18,19 @@ internal sealed class VoiceCallStartHandler : BaseHandler
 {
     private readonly IMessageSender messageSender;
     private readonly IMessageRouter messageRouter;
+    private readonly IRoomStore roomStore;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallStartHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallStartHandler"/>
     /// </summary>
     public VoiceCallStartHandler(IMessageSender messageSender,
         IMessageRouter messageRouter,
+        IRoomStore roomStore,
         ILoggerProvider logger) : base(logger)
     {
         this.messageSender = messageSender;
         this.messageRouter = messageRouter;
+        this.roomStore = roomStore;
     }
 
     public override IEnumerable<MessageTypeTag> HandledTypes => [MessageTypeTag.VoiceCallStartRequest];
@@ -42,14 +47,21 @@ internal sealed class VoiceCallStartHandler : BaseHandler
             return HandlerResult.Failure("Получил сообщение от неизвестного отправителя", stopPropagation: false, critical: true);
         }
 
-        var senderParicipantInfo = sender!.ToParticipantInfo();
-        var subRoomInfo = context.RoomContext.SubRooms.HostSubRoom(senderParicipantInfo, SubRoomPurpose.Voice);
+        var limits = (roomStore.TryGetRoom(context.RoomContext.RoomId, out var room) ? room.Limits : null) ?? new RoomLimits();
+
+        if (!limits.CallsAllowed)
+        {
+            return HandlerResult.WithErrorHandled("Хост запретил звонки в этой комнате");
+        }
+
+        var senderParticipantInfo = sender!.ToParticipantInfo();
+        var subRoomInfo = context.RoomContext.SubRooms.HostSubRoom(senderParticipantInfo, SubRoomPurpose.Voice);
         var subRoomId = subRoomInfo.Id;
 
         var voiceCallStartedMessage = new VoiceCallStartedMessage()
         {
             SubRoomId = subRoomId,
-            Sender = senderParicipantInfo,
+            Sender = senderParticipantInfo,
             SenderId = message.SenderId,
         };
 

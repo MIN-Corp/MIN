@@ -1,8 +1,10 @@
 ﻿using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Models.SubRooms;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Models.Enums;
@@ -20,6 +22,7 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
     private readonly IScreenDemoStateService screenDemoStateService;
     private readonly IScreenDemoPlaybackService screenDemoPlaybackService;
     private readonly IScreenDemoTransmitter screenDemoTransmitter;
+    private readonly IRoomStore roomStore;
     private readonly IMessageRouter messageRouter;
     private readonly IIdentityService identityService;
     private readonly ILoggerProvider logger;
@@ -36,6 +39,7 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
     public ChatScreenDemoService(IScreenDemoStateService screenDemoStateService,
         IScreenDemoPlaybackService screenDemoPlaybackService,
         IScreenDemoTransmitter screenDemoTransmitter,
+        IRoomStore roomStore,
         IMessageRouter messageRouter,
         IEventBus eventBus,
         IIdentityService identityService,
@@ -44,6 +48,7 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
         this.screenDemoStateService = screenDemoStateService;
         this.screenDemoPlaybackService = screenDemoPlaybackService;
         this.screenDemoTransmitter = screenDemoTransmitter;
+        this.roomStore = roomStore;
         this.messageRouter = messageRouter;
         this.identityService = identityService;
         this.logger = logger;
@@ -105,10 +110,15 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
         if (e.SharerId == selfId)
         {
             // Подтверждена моя демонстрация — начинаю захват и локальный предпросмотр
-            if (pendingSources.Remove(e.RoomId, out var pending))
+            if (!pendingSources.Remove(e.RoomId, out var pending))
             {
-                screenDemoTransmitter.Begin(new SubRoomContext(e.RoomId, e.SubRoomId), pending.Source, pending.WithSound);
+                return Task.CompletedTask;
             }
+
+            var limits = roomStore.TryGetRoom(e.RoomId, out var room) ? room.Limits : null;
+
+            screenDemoTransmitter.Begin(new SubRoomContext(e.RoomId, e.SubRoomId), pending.Source, pending.WithSound,
+                limits?.ScreenDemoQuality ?? RoomScreenDemoQuality.Medium);
         }
         else
         {

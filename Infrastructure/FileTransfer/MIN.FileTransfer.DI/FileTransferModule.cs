@@ -25,6 +25,7 @@ public class FileTransferModule : Module
         services.RegisterAsImplementedInterfaces<FileTransferService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<FileHelperService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<FileStorageService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<FileQuotaService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<FileTransferFeatureCollection>(ServiceLifetime.Singleton);
     }
 }

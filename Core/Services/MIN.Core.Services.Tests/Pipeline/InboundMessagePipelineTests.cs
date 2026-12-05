@@ -5,9 +5,12 @@ using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Services;
 using MIN.Core.Headers.Contracts.Enums;
+using MIN.Core.Headers.Contracts.Interfaces;
 using MIN.Core.Headers.Services;
 using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Pipeline;
+using MIN.Core.Services.Tests.Helpers;
+using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Models;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Streaming;
@@ -15,11 +18,9 @@ using MIN.Core.Streaming.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Events;
 using MIN.Tests.Common;
 using Moq;
-using MIN.Core.Stores.Contracts.Registries.Interfaces;
-using MIN.Core.Headers.Contracts.Interfaces;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Pipeline;
 
 /// <summary>
 /// Сквозные тесты <see cref="InboundMessagePipeline"/>: провод -> расшифровка -> сборка -> диспетчер

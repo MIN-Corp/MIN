@@ -103,6 +103,11 @@ public sealed class HandlerTestFactory : IDisposable
     private IBanService BanService { get; }
 
     /// <summary>
+    /// Мок сервиса скашивания истории
+    /// </summary>
+    public Mock<IHistoryTrimService> HistoryTrim { get; } = new();
+
+    /// <summary>
     /// Мок хешера паролей комнат
     /// </summary>
     public Mock<IPasswordHasher> PasswordHasher { get; } = new();
@@ -133,7 +138,10 @@ public sealed class HandlerTestFactory : IDisposable
         services.AddSingleton(Persistence.Object);
         services.AddSingleton(NetworkErrorHandler.Object);
         services.AddSingleton(BanService);
+        services.AddSingleton(HistoryTrim.Object);
         services.AddSingleton(PasswordHasher.Object);
+        services.AddSingleton<ISlowModeService>(new SlowModeService());
+        services.AddSingleton<IJoinFloodService>(new JoinFloodService());
         services.RegisterMultipleInterfacesAssignableFromAnchor<IMessageHandler, ICoreHandlerAnchor>(ServiceLifetime.Singleton);
         services.RegisterMultipleInterfacesAssignableFromAnchor<IMessageHandler, IChatHandlerAnchor>(ServiceLifetime.Singleton);
         provider = services.BuildServiceProvider();

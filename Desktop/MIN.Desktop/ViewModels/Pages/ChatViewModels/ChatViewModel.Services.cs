@@ -70,6 +70,35 @@ public partial class ChatViewModel
     public partial int MaxMessageLength { get; set; } = DesktopConstants.MaximumAvailableTextMessageSize;
 
     /// <summary>
+    /// Разрешены ли звонки в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CallsAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Разрешена ли демонстрация экрана в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ScreenDemoAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Остаток медленного режима (пока больше нуля — отправка запрещена)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendMessageCommand))]
+    public partial TimeSpan SlowModeRemaining { get; set; }
+
+    /// <summary>
+    /// Идёт ли медленный режим прямо сейчас
+    /// </summary>
+    public bool IsSlowModeActive => SlowModeRemaining > TimeSpan.Zero;
+
+    partial void OnSlowModeRemainingChanged(TimeSpan value)
+    {
+        OnPropertyChanged(nameof(IsSlowModeActive));
+    }
+
+    /// <summary>
     /// Отправляемое сообщение в textBox
     /// </summary>
     [ObservableProperty]
@@ -82,6 +111,30 @@ public partial class ChatViewModel
     {
         ValidateAllProperties();
         SendMessageCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(MessageLengthCounter));
+        OnPropertyChanged(nameof(IsMessageLengthExceeded));
+    }
+
+    /// <summary>
+    /// Счётчик длины сообщения вида «символов / максимум»
+    /// </summary>
+    public string MessageLengthCounter => $"{SendingMessage.Length} / {MaxMessageLength}";
+
+    /// <summary>
+    /// Превышает ли набираемое сообщение лимит длины
+    /// </summary>
+    public bool IsMessageLengthExceeded => SendingMessage.Length > MaxMessageLength;
+
+    /// <summary>
+    /// Показывать ли счётчик длины
+    /// </summary>
+    public bool IsMessageLengthCounterVisible => SendingMessage.Length > 0;
+
+    partial void OnSendingMessageChanged(string value)
+    {
+        OnPropertyChanged(nameof(MessageLengthCounter));
+        OnPropertyChanged(nameof(IsMessageLengthExceeded));
+        OnPropertyChanged(nameof(IsMessageLengthCounterVisible));
     }
 
     private void InitializeNotifications()
@@ -292,7 +345,9 @@ public partial class ChatViewModel
     }
 
     private bool IsMessageValid()
-        => (!string.IsNullOrWhiteSpace(SendingMessage) || SomeFilesAttached) && (SendingMessage.Length <= MaxMessageLength);
+        => (!string.IsNullOrWhiteSpace(SendingMessage) || SomeFilesAttached)
+           && SendingMessage.Length <= MaxMessageLength
+           && SlowModeRemaining <= TimeSpan.Zero;
 
     private async Task SendSelfStatusChangedMessage(OnlineStatus newStatus)
     {
@@ -355,6 +410,8 @@ public partial class ChatViewModel
                     replyToPreviewId,
                     roomCts.Token
                 );
+
+                TryConsumeSlowMode();
             }
 
             var lastFile = AttachedFiles.LastOrDefault();
@@ -375,7 +432,7 @@ public partial class ChatViewModel
                         else
                         {
                             await using var fileStream = File.OpenRead(fileAttachment.File.FilePath);
-                            using var bitmap = Bitmap.DecodeToWidth(fileStream, 1);
+                            using var bitmap = new Bitmap(fileStream);
                         }
                     }
                     catch (Exception ex)
@@ -406,6 +463,35 @@ public partial class ChatViewModel
         {
             InAppNotifier.Error($"Не удалось отправить сообщение: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Занять слот медленного режима после успешной отправки сообщения
+    /// </summary>
+    private void TryConsumeSlowMode()
+    {
+        var slowModeSeconds = room.Limits?.SlowModeSeconds ?? 0;
+        if (slowModeSeconds <= 0)
+        {
+            return;
+        }
+
+        SlowModeRemaining = TimeSpan.FromSeconds(slowModeSeconds);
+        slowModeTimer.Start();
+    }
+
+    /// <summary>
+    /// Применить лимиты комнаты к локальному UI
+    /// </summary>
+    private void ApplyRoomLimits(RoomLimits? limits)
+    {
+        var effectiveLimits = limits ?? new RoomLimits();
+
+        CallsAllowed = effectiveLimits.CallsAllowed;
+        ScreenDemoAllowed = effectiveLimits.ScreenDemoAllowed;
+        MaxMessageLength = effectiveLimits.MaxMessageLength > 0
+            ? effectiveLimits.MaxMessageLength
+            : DesktopConstants.MaximumAvailableTextMessageSize;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -512,7 +598,7 @@ public partial class ChatViewModel
                 break;
             case RoomMismatchChoice.Replace:
                 connectionId = reconnectResult.RoomIdentityMismatchException.ConnectionId;
-                await Disconnect(asForget: true);
+                await Disconnect(asForget: true, navigateAway: false);
                 await discoveryViewModel.OnRoomJoin(endpoint, reconnectResult.RoomIdentityMismatchException.ActualRoom.Id,
                     requiresPassword: reconnectResult.RoomIdentityMismatchException.ActualRoom.HasPassword);
                 break;

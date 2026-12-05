@@ -4,10 +4,15 @@ using MIN.Sessions.Core.Transport.Contracts.Models;
 namespace MIN.Sessions.Core.Services.Contracts.Interfaces;
 
 /// <summary>
-/// Менедер экземпляров сессии (программа или туннель)
+/// Менеджер экземпляров сессии (программа или туннель)
 /// </summary>
 public interface ISessionInstanceManager
 {
+    /// <summary>
+    /// Получить количество активных серверных экземпляров сессий в комнате
+    /// </summary>
+    int GetServerInstancesCount(Guid roomId);
+
     /// <summary>
     /// Запустить экземпляр сессии
     /// </summary>

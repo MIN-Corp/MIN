@@ -6,6 +6,7 @@ using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Enums;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Sessions.Core.Messaging.OutOfSubRoom;
 using MIN.Sessions.Core.Services.Contracts.Enums;
@@ -21,17 +22,20 @@ internal sealed class SessionHostHandler : BaseHandler
     private readonly IMessageRouter messageRouter;
     private readonly ISessionScanner sessionScanner;
     private readonly ISessionInstanceManager sessionInstanceManager;
+    private readonly IRoomStore roomStore;
 
     public SessionHostHandler(IMessageSender messageSender,
         IMessageRouter messageRouter,
         ISessionScanner sessionScanner,
         ISessionInstanceManager sessionInstanceManager,
+        IRoomStore roomStore,
         ILoggerProvider logger) : base(logger)
     {
         this.messageSender = messageSender;
         this.messageRouter = messageRouter;
         this.sessionScanner = sessionScanner;
         this.sessionInstanceManager = sessionInstanceManager;
+        this.roomStore = roomStore;
     }
 
     public override IEnumerable<MessageTypeTag> HandledTypes => [MessageTypeTag.SessionHostRequest];
@@ -52,8 +56,16 @@ internal sealed class SessionHostHandler : BaseHandler
             return HandlerResult.Failure("Получил сообщение от неизвестного отправителя", stopPropagation: false, critical: true);
         }
 
-        var senderParicipantInfo = sender!.ToParticipantInfo();
+        var senderParticipantInfo = sender!.ToParticipantInfo();
         var roomId = context.RoomContext.RoomId;
+
+        var maxSessions = (roomStore.TryGetRoom(roomId, out var room) ? room.Limits : null)?.MaxActiveSessions ?? 0;
+
+        if (maxSessions > 0
+            && sessionInstanceManager.GetServerInstancesCount(roomId) >= maxSessions)
+        {
+            return HandlerResult.WithErrorHandled($"В комнате достигнут лимит активных сессий ({maxSessions})");
+        }
 
         var session = sessionScanner.GetSessionById(sessionHostRequestMessage.SessionId);
 
@@ -76,7 +88,7 @@ internal sealed class SessionHostHandler : BaseHandler
         }
 
         if (sessionHostRequestMessage.SubRoomId != null
-            && !context.RoomContext.SubRooms.ActivateSubRoom(sessionHostRequestMessage.SubRoomId.Value, senderParicipantInfo))
+            && !context.RoomContext.SubRooms.ActivateSubRoom(sessionHostRequestMessage.SubRoomId.Value, senderParticipantInfo))
         {
             return HandlerResult.WithErrorHandled("Хост не смог создать подкомнату");
         }
@@ -86,7 +98,7 @@ internal sealed class SessionHostHandler : BaseHandler
 
         if (subRoomId == null)
         {
-            var subRoomInfo = context.RoomContext.SubRooms.HostSubRoom(senderParicipantInfo,
+            var subRoomInfo = context.RoomContext.SubRooms.HostSubRoom(senderParticipantInfo,
                 SubRoomPurpose.Activity, session.MaximumParticipants, includeCreator: session.Kind != SessionKind.PortTunnel);
             isHosted = true;
             subRoomId = subRoomInfo.Id;
@@ -112,14 +124,14 @@ internal sealed class SessionHostHandler : BaseHandler
                 SubRoomId = subRoomId.Value,
                 CurrentParticipantAmount = session.Kind == SessionKind.PortTunnel ? 0 : 1,
                 Session = session,
-                Sender = senderParicipantInfo,
+                Sender = senderParticipantInfo,
                 SenderId = message.SenderId,
                 ThumbnailData = sessionScanner.LoadThumbnail(session.SessionId)
             };
 
             if (session.Kind != SessionKind.PortTunnel)
             {
-                instance.NotifyParticipantJoined(senderParicipantInfo);
+                instance.NotifyParticipantJoined(senderParticipantInfo);
             }
 
             await messageRouter.RouteAsync(hostReadyMessage, roomId, message.SenderId, context.CancellationToken).ConfigureAwait(false);
@@ -140,7 +152,7 @@ internal sealed class SessionHostHandler : BaseHandler
             }
             else
             {
-                // sending him ready as he didnt received by sender filtering
+                // sending him ready as he didn't receive by sender filtering
                 await messageSender.SendAsync(hostReadyMessage, roomId, context.ConnectionId, context.CancellationToken).ConfigureAwait(false);
 
                 return HandlerResult.WithResponse(new SessionJoinResponseMessage()

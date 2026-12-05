@@ -1,16 +1,19 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:MIN.Desktop.ViewModels.Modals"
+        xmlns:designer="using:MIN.Desktop.Contracts.Designer"
         xmlns:controls="using:MIN.Desktop.TemplatedControls"
         xmlns:behaviors="using:MIN.Desktop.Infrastructure.Behaviors.Focus"
         xmlns:converters="using:MIN.Desktop.Infrastructure.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:MIN.Desktop.Contracts.Models"
         mc:Ignorable="d"
-        d:DesignWidth="350"
-        MinWidth="350"
-        CanResize="False"
-        SizeToContent="WidthAndHeight"
+        d:DesignWidth="400"
+        MinWidth="400"
+        MaxWidth="400"
+        MinHeight="500"
+        MaxHeight="650"
         x:Class="MIN.Desktop.Views.Modals.CreateRoomModal"
         x:DataType="vm:CreateRoomViewModel"
         Title="{Binding Title,
@@ -18,182 +21,250 @@
             ConverterParameter=30}">
 
     <Design.DataContext>
-        <vm:CreateRoomViewModel/>
+        <designer:DesignerCreateRoomViewModel/>
     </Design.DataContext>
 
-    <DockPanel>
-        <controls:CustomTitleBar CanMinimize="False" CanMaximize="False" />
+    <Grid RowDefinitions="Auto, *, Auto">
+        <controls:CustomTitleBar Grid.Row="0" CanMinimize="False" CanMaximize="False" />
 
-        <StackPanel>
-            <StackPanel Classes="form" Margin="24">
-                <Border Classes="card">
-                      <StackPanel Classes="form">
-                        <TextBlock Text="Имя комнаты" />
-                        <TextBox
-                            MaxLength="120"
-                            MaxWidth="400"
-                            Text="{Binding Name, Converter={converters:TrimConverter}}"
-                            PlaceholderText="Введите имя...">
-                            <Interaction.Behaviors>
-                                <behaviors:FocusOnViewShowBehavior />
-                            </Interaction.Behaviors>
-                        </TextBox>
-                    </StackPanel>
-                </Border>
+        <Grid.Styles>
+            <Style Selector="ToggleSwitch">
+                <Setter Property="Margin" Value="8,0,0,0" />
+            </Style>
+        </Grid.Styles>
 
-                <Border Classes="card">
-                     <StackPanel Classes="form">
-                        <TextBlock Text="Количество участников" />
-                        <TextBox
-                            MaxLength="120"
-                            MaxWidth="400"
-                            Text="{Binding RoomMaxPlayers, Converter={converters:IntToStringConverter}}"
-                            PlaceholderText="Введите количество участников...">
-                        </TextBox>
-                    </StackPanel>
-                </Border>
-
-                <Border Classes="card">
+        <Border Grid.Row="1" Classes="secondary" Margin="12">
+            <TabControl Classes="room-tabs" VerticalAlignment="Stretch">
+                <TabItem Classes="room-tab" Header="Общее">
                     <StackPanel Classes="form">
-                        <TextBlock Text="Пароль комнаты" />
-                        <TextBox
-                            MaxLength="120"
-                            MaxWidth="400"
-                            PasswordChar="•"
-                            Text="{Binding Password, Converter={converters:TrimConverter}}"
-                            PlaceholderText="Без пароля..." />
-                        <TextBlock MaxWidth="300.0" Classes="info" IsVisible="{Binding HasExistingPassword}">
-                            Настоящий пароль скрыт. Сотрите содержимое, чтобы убрать пароль,
-                            или введите новый, чтобы заменить его
-                        </TextBlock>
+                        <controls:InputCard Header="Имя комнаты" IconPath="/Assets/Icons/tag.svg"
+                                            Info="Отображается в списке комнат, в заголовке чата и в уведомлениях">
+                            <TextBox
+                                MaxLength="120"
+                                MaxWidth="400"
+                                Text="{Binding Name, Converter={converters:TrimConverter}}"
+                                PlaceholderText="Введите имя...">
+                                <Interaction.Behaviors>
+                                    <behaviors:FocusOnViewShowBehavior />
+                                </Interaction.Behaviors>
+                            </TextBox>
+                        </controls:InputCard>
+
+                        <controls:InputCard Header="Количество участников" IconPath="/Assets/Icons/users-three.svg"
+                                            Info="Сколько людей может одновременно находиться в комнате (от 1 до 256)">
+                            <TextBox
+                                MaxLength="120"
+                                MaxWidth="400"
+                                Text="{Binding RoomMaxPlayers, Converter={converters:IntToStringConverter}}"
+                                PlaceholderText="Введите количество участников..." />
+                        </controls:InputCard>
+
+                        <controls:InputCard Header="Пароль комнаты" IconPath="/Assets/Icons/lock.svg"
+                                            Info="Оставьте пустым для свободного входа; смена пароля применяется сразу">
+                            <StackPanel>
+                                <TextBox
+                                    MaxLength="120"
+                                    MaxWidth="400"
+                                    PasswordChar="•"
+                                    Text="{Binding Password, Converter={converters:TrimConverter}}"
+                                    PlaceholderText="Без пароля..." />
+                                <TextBlock MaxWidth="300.0" Classes="info" IsVisible="{Binding HasExistingPassword}">
+                                    Настоящий пароль скрыт. Сотрите содержимое, чтобы убрать пароль,
+                                    или введите новый, чтобы заменить его
+                                </TextBlock>
+                            </StackPanel>
+                        </controls:InputCard>
                     </StackPanel>
-                </Border>
+                </TabItem>
 
-                <Border Classes="card">
-                    <Expander Classes="main" Header="Настройка сети" IsExpanded="False">
-                        <StackPanel Margin="0,8,0,0" Classes="form">
-                            <!-- Preferred port -->
+                <TabItem Classes="room-tab" Header="Сеть">
+                    <ScrollViewer Classes="main">
+                        <StackPanel Classes="form">
+                            <controls:InputCard Header="Порт" IconPath="/Assets/Icons/connect.svg"
+                                Info="Порт комнаты. По умолчанию 5550. При смене порта он обновиться только после следующего хостинга">
+                                <TextBox Text="{Binding Port, Converter={converters:IntToStringConverter}}"
+                                         PlaceholderText="Введите порт..." />
+                            </controls:InputCard>
 
-                            <StackPanel>
-                                <StackPanel Classes="form">
-                                    <TextBlock Text="Порт" />
-                                    <TextBox Margin="0,0,0,8"
-                                        Text="{Binding Port, Converter={converters:IntToStringConverter}}"
-                                        PlaceholderText="Введите порт...">
-                                    </TextBox>
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Локальное обнаружение" />
+                                        <ToggleSwitch IsChecked="{Binding EnableLocalDiscovery}" />
+                                    </StackPanel>
+                                    <TextBlock MaxWidth="300.0" Classes="info">
+                                        Включает UDP Broadcast обнаружение комнаты в вашей локальной сети (LAN). Может запросить права доступа после следующего хостинга
+                                    </TextBlock>
                                 </StackPanel>
+                            </Border>
 
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                    Порт комнаты. По умолчанию 5550. При смене порта он обновиться
-                                    только после следующего хостинга
-                                </TextBlock>
-                            </StackPanel>
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Проброска порта" />
+                                        <ToggleSwitch IsChecked="{Binding EnablePortForwarding}" />
+                                    </StackPanel>
 
-                            <Separator /> <!-- LAN Udp Broadcast -->
-
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Локальное обнаружение" />
-                                    <ToggleSwitch Margin="8,0,0,0"
-                                        IsChecked="{Binding EnableLocalDiscovery}">
-                                    </ToggleSwitch>
+                                    <TextBlock MaxWidth="300.0" Classes="info">
+                                        Попытается автоматически пробросить порт,
+                                        если у вашего маршрутизатора включен UPnP протокол
+                                    </TextBlock>
                                 </StackPanel>
+                            </Border>
 
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                    Включает UDP Broadcast обнаружение комнаты в вашей локальной сети (LAN).
-                                    Может запросить права доступа
-                                </TextBlock>
-                            </StackPanel>
+                            <Border Classes="card" IsVisible="{Binding RadminInstalled}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Radmin VPN" />
+                                        <ToggleSwitch IsChecked="{Binding EnableRadmin}" />
+                                    </StackPanel>
 
-                            <Separator /> <!-- UPnP -->
-
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Проброска порта" />
-                                    <ToggleSwitch Margin="8,0,0,0"
-                                        IsChecked="{Binding EnablePortForwarding}">
-                                    </ToggleSwitch>
+                                    <TextBlock MaxWidth="300.0" Classes="info">
+                                        У вас обнаружен активный Radmin VPN, комнату можно создать на ней
+                                    </TextBlock>
                                 </StackPanel>
+                            </Border>
 
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                    Попытается автоматически пробросить порт,
-                                    если у вашего маршрутизатора включен UPnP протокол
-                                </TextBlock>
-                            </StackPanel>
+                            <Border Classes="card" IsVisible="{Binding HamachiInstalled}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Hamachi VPN" />
+                                        <ToggleSwitch IsChecked="{Binding EnableRadmin}" />
+                                    </StackPanel>
 
-                            <Separator IsVisible="{Binding RadminInstalled}" /> <!-- Radmin -->
-
-                            <StackPanel IsVisible="{Binding RadminInstalled}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Radmin VPN" />
-                                    <ToggleSwitch Margin="8,0,0,0"
-                                        IsChecked="{Binding EnableRadmin}">
-                                    </ToggleSwitch>
+                                    <TextBlock MaxWidth="300.0" Classes="info">
+                                        У вас обнаружен активный Hamachi VPN, комнату можно создать на ней
+                                    </TextBlock>
                                 </StackPanel>
+                            </Border>
 
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                    У вас обнаружен активный Radmin VPN, комнату можно создать на ней
-                                </TextBlock>
-                            </StackPanel>
+                            <Border Classes="card" IsEnabled="False">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="Выложить в Web" />
+                                        <ToggleSwitch OnContent="" IsChecked="{Binding EnableWeb}" />
+                                    </StackPanel>
 
-                            <Separator IsVisible="{Binding HamachiInstalled}" /> <!-- Hamachi -->
-
-                            <StackPanel  IsVisible="{Binding HamachiInstalled}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Hamachi VPN" />
-                                    <ToggleSwitch Margin="8,0,0,0"
-                                        IsChecked="{Binding EnableRadmin}">
-                                    </ToggleSwitch>
+                                    <TextBlock MaxWidth="300.0" Classes="info">
+                                         (В РАЗРАБОТКЕ) Опубликует комнату в Web, где каждый может увидеть
+                                        комнату в глобальном списке.
+                                    </TextBlock>
                                 </StackPanel>
-
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                    У вас обнаружен активный Hamachi VPN, комнату можно создать на ней
-                                </TextBlock>
-                            </StackPanel>
-
-                            <Separator /> <!-- Web -->
-
-                            <StackPanel IsEnabled="False">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Выложить в Web" />
-                                    <ToggleSwitch Margin="8,0,0,0"
-                                        OnContent=""
-                                        IsChecked="{Binding EnableWeb}">
-                                    </ToggleSwitch>
-                                </StackPanel>
-
-                                <TextBlock MaxWidth="300.0" Classes="info">
-                                     (В РАЗРАБОТКЕ) Опубликует комнату в Web, где каждый может увидеть
-                                    комнату в глобальном списке.
-                                </TextBlock>
-                            </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </Expander>
-                </Border>
-            </StackPanel>
-            <Border Classes="footer">
-                <Panel>
-                    <Button
-                        Command="{Binding CloseCommand}"
-                        Content="Отмена"
-                        Classes="secondary"
-                        FontWeight="Bold"
-                        HorizontalAlignment="Left"
-                        HotKey="Escape" />
-                    <Button
-                        Command="{Binding CreateCommand}"
-                        Content="Создать"
-                        IsVisible="{Binding IsNew}"
-                        HorizontalAlignment="Right"
-                        HotKey="Enter" />
-                    <Button
-                        Command="{Binding CreateCommand}"
-                        Content="Сохранить"
-                        IsVisible="{Binding !IsNew}"
-                        HorizontalAlignment="Right"
-                        HotKey="Enter" />
-                </Panel>
-            </Border>
-        </StackPanel>
-    </DockPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Classes="room-tab" Header="Ограничения">
+                    <ScrollViewer Classes="main">
+                        <StackPanel Margin="0,8,0,0" Classes="form">
+                            <controls:InputCard Header="Сообщения" IconPath="/Assets/Icons/messages.svg">
+                            <StackPanel Classes="form">
+                                <TextBlock Text="Медленный режим (сек)" />
+                                <TextBox Text="{Binding SlowModeSeconds, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">
+                                    Минимальная пауза между отправкой сообщений одним участником. 0 — отключён
+                                </TextBlock>
+
+                                <TextBlock Text="Максимальная длина сообщения (символов)" />
+                                <TextBox Text="{Binding MaxMessageLength, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">
+                                    Сообщения длиннее будут отклоняться. 0 — без ограничения
+                                </TextBlock>
+
+                                <TextBlock Text="Максимум сообщений в истории" />
+                                <TextBox Text="{Binding MaxHistoryMessages, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">
+                                    При превышении самые старые сообщения удаляются автоматически. 0 — без ограничения
+                                </TextBlock>
+                            </StackPanel>
+                        </controls:InputCard>
+
+                        <controls:InputCard Header="Файлы" IconPath="/Assets/Icons/file.svg">
+                            <StackPanel Classes="form">
+                                <TextBlock Text="Максимальный размер файла (МБ)" />
+                                <TextBox Text="{Binding MaxFileSizeMb, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">Файлы больше лимита отклоняются. 0 — без ограничения</TextBlock>
+
+                                <TextBlock Text="Максимум файлов в комнате" />
+                                <TextBox Text="{Binding MaxFileCount, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">0 — без ограничения</TextBlock>
+
+                                <TextBlock Text="Хранилище файлов (МБ)" />
+                                <TextBox Text="{Binding MaxTotalStorageMb, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">Суммарный размер всех файлов комнаты. 0 — без ограничения</TextBlock>
+
+                                <TextBlock Text="Одновременных передач файлов" />
+                                <TextBox Text="{Binding MaxActiveTransfers, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">Сколько файлов может передаваться одновременно. 0 — без ограничения</TextBlock>
+                            </StackPanel>
+                        </controls:InputCard>
+
+                        <controls:InputCard Header="Сессии и вход" IconPath="/Assets/Icons/rocket.svg">
+                            <StackPanel Classes="form">
+                                <TextBlock Text="Максимум активных сессий" />
+                                <TextBox Text="{Binding MaxActiveSessions, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">Одновременных активностей в комнате. 0 — без ограничения</TextBlock>
+
+                                <TextBlock Text="Попыток подключения с одного IP в минуту" />
+                                <TextBox Text="{Binding MaxJoinsPerMinute, Converter={converters:IntToStringConverter}}" />
+                                <TextBlock Classes="info">Защита от флуда подключениями. 0 — без ограничения</TextBlock>
+                            </StackPanel>
+                        </controls:InputCard>
+
+                        <controls:InputCard Header="Функции" IconPath="/Assets/Icons/phone-call.svg">
+                            <StackPanel Classes="form">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock VerticalAlignment="Center" Text="Звонки" />
+                                    <ToggleSwitch Margin="8,0,0,0" IsChecked="{Binding CallsAllowed}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock VerticalAlignment="Center" Text="Демонстрация экрана" />
+                                    <ToggleSwitch Margin="8,0,0,0" IsChecked="{Binding ScreenDemoAllowed}" />
+                                </StackPanel>
+
+                                <StackPanel IsVisible="{Binding ScreenDemoAllowed}">
+                                    <TextBlock Text="Качество демонстрации" />
+                                    <ComboBox Margin="0,8,0,0" ItemsSource="{Binding QualityOptions}"
+                                              SelectedItem="{Binding SelectedQuality}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:QualityOption">
+                                                <TextBlock Text="{Binding DisplayName}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </controls:InputCard>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <Border Grid.Row="2" Classes="footer">
+            <Panel>
+                <Button
+                    Command="{Binding CloseCommand}"
+                    Content="Отмена"
+                    Classes="secondary"
+                    FontWeight="Bold"
+                    HorizontalAlignment="Left"
+                    HotKey="Escape" />
+                <Button
+                    Command="{Binding CreateCommand}"
+                    Content="Создать"
+                    IsVisible="{Binding IsNew}"
+                    HorizontalAlignment="Right"
+                    HotKey="Enter" />
+                <Button
+                    Command="{Binding CreateCommand}"
+                    Content="Сохранить"
+                    IsVisible="{Binding !IsNew}"
+                    HorizontalAlignment="Right"
+                    HotKey="Enter" />
+            </Panel>
+        </Border>
+    </Grid>
 </Window>

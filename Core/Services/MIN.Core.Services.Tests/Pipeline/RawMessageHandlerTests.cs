@@ -4,13 +4,14 @@ using MIN.Core.Headers.Services;
 using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Contracts.Interfaces.Pipeline;
 using MIN.Core.Services.Pipeline;
+using MIN.Core.Services.Tests.Helpers;
+using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Transport.Contracts.Events;
 using MIN.Tests.Common;
-using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Pipeline;
 
 /// <summary>
 /// Тесты на <see cref="RawMessageHandler"/>

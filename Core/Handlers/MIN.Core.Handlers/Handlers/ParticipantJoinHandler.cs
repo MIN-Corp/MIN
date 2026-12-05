@@ -1,6 +1,7 @@
 ﻿using MIN.Core.Cryptography.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
 using MIN.Core.Handlers.Contracts.Base;
@@ -26,12 +27,14 @@ internal sealed class ParticipantJoinHandler : BaseHandler
     private readonly IIdentityService identityService;
     private readonly IEventBus eventBus;
     private readonly IBanService banService;
+    private readonly IJoinFloodService joinFloodService;
 
     public ParticipantJoinHandler(IRoomStore roomStore,
         IPasswordHasher passwordHasher,
         IIdentityService identityService,
         IEventBus eventBus,
         IBanService banService,
+        IJoinFloodService joinFloodService,
         ILoggerProvider logger) : base(logger)
     {
         this.roomStore = roomStore;
@@ -39,6 +42,7 @@ internal sealed class ParticipantJoinHandler : BaseHandler
         this.identityService = identityService;
         this.eventBus = eventBus;
         this.banService = banService;
+        this.joinFloodService = joinFloodService;
     }
 
     public override IEnumerable<MessageTypeTag> HandledTypes
@@ -68,6 +72,18 @@ internal sealed class ParticipantJoinHandler : BaseHandler
                     && banService.TryGetActiveBanByIp(context.RoomContext.RoomId, ip, out var ipBan))
                 {
                     return HandlerResult.WithErrorHandled(ipBan.GetBanMessage(), critical: true);
+                }
+
+                var joinLimits = room.Limits ?? new RoomLimits();
+
+                if (joinLimits.MaxJoinsPerMinute > 0
+                    && context.RoomContext.Connections.TryGetConnectionIp(context.ConnectionId, out var joinIp)
+                    && !joinFloodService.TryRegisterJoinAttempt(context.RoomContext.RoomId, joinIp,
+                        TimeSpan.FromSeconds(60), joinLimits.MaxJoinsPerMinute, out var retryAfter))
+                {
+                    return HandlerResult.WithErrorHandled(
+                        $"Слишком много попыток подключения. Повторите через {Math.Ceiling(retryAfter.TotalSeconds)} сек.",
+                        critical: true, kickParticipant: false);
                 }
 
                 if (room.LocalRoomSettings.PendingKickParticipantIds.Remove(roomJoinRequestMessage.SenderId, out var reason))

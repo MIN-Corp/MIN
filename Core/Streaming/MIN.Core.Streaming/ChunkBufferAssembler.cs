@@ -10,6 +10,7 @@ using MIN.Core.Streaming.Contracts.Interfaces;
 using MIN.Core.Streaming.Contracts.Models;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
+using MIN.Helpers.Contracts.Models.Enums;
 
 namespace MIN.Core.Streaming;
 
@@ -65,6 +66,13 @@ public sealed class ChunkBufferAssembler : IChunkBufferAssembler, IDisposable
         if (completedStreams.ContainsKey(chunk.StreamId))
         {
             await ResendAckIfNeeded(chunk, connectionId, serverConnectionId, cancellationToken);
+            return;
+        }
+        
+        if (chunk.Total is < 1 or > StreamingConstants.MaximumStreamChunks)
+        {
+            logger.Log($"Поток {chunk.StreamId} объявил недопустимое количество пакетов {chunk.Total} — игнорирую",
+                LogLevel.Warning);
             return;
         }
 

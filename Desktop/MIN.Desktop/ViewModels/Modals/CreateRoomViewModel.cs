@@ -1,13 +1,17 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Transport.Contracts.Helpers;
 using MIN.Core.Transport.Contracts.Models;
 using MIN.Desktop.Contracts.Enums;
+using MIN.Desktop.Contracts.Models;
 using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.Infrastructure.Validators;
 using MIN.Desktop.ViewModels.Base;
@@ -131,10 +135,133 @@ public partial class CreateRoomViewModel : ModalViewModelBase
     public NetworkOptions NetworkOptions { get; private set; }
 
     /// <summary>
+    /// Медленный режим: интервал между сообщениями, в секундах (0 — отключён)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 3600, ErrorMessage = "Медленный режим должен быть от 0 до 3600 секунд")]
+    public partial int SlowModeSeconds { get; set; }
+
+    /// <summary>
+    /// Максимальная длина сообщения в символах (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 100_000, ErrorMessage = "Длина сообщения должна быть от 0 до 100000 символов")]
+    public partial int MaxMessageLength { get; set; } = 4000;
+
+    /// <summary>
+    /// Максимум сообщений в истории (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 1_000_000, ErrorMessage = "Лимит истории должен быть от 0 до 1000000")]
+    public partial int MaxHistoryMessages { get; set; } = 2000;
+
+    /// <summary>
+    /// Максимальный размер файла в мегабайтах (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 4096, ErrorMessage = "Размер файла должен быть от 0 до 4096 МБ")]
+    public partial int MaxFileSizeMb { get; set; } = 100;
+
+    /// <summary>
+    /// Максимум файлов в комнате (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 100_000, ErrorMessage = "Лимит файлов должен быть от 0 до 100000")]
+    public partial int MaxFileCount { get; set; }
+
+    /// <summary>
+    /// Хранилище файлов в мегабайтах (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 1_048_576, ErrorMessage = "Хранилище должно быть от 0 до 1048576 МБ")]
+    public partial int MaxTotalStorageMb { get; set; } = 1024;
+
+    /// <summary>
+    /// Максимум одновременных передач файлов (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 100, ErrorMessage = "Лимит передач должен быть от 0 до 100")]
+    public partial int MaxActiveTransfers { get; set; } = 10;
+
+    /// <summary>
+    /// Максимум одновременных сессий (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 50, ErrorMessage = "Лимит сессий должен быть от 0 до 50")]
+    public partial int MaxActiveSessions { get; set; }
+
+    /// <summary>
+    /// Максимум попыток подключения с одного IP в минуту (0 — без ограничения)
+    /// </summary>
+    [IntValue]
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [Range(0, 1000, ErrorMessage = "Лимит попыток должен быть от 0 до 1000")]
+    public partial int MaxJoinsPerMinute { get; set; }
+
+    /// <summary>
+    /// Разрешены ли звонки
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CallsAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Разрешена ли демонстрация экрана
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ScreenDemoAllowed { get; set; } = true;
+
+    /// <summary>
+    /// Выбранное качество демонстрации
+    /// </summary>
+    [ObservableProperty]
+    public partial QualityOption? SelectedQuality { get; set; }
+
+    /// <summary>
+    /// Доступные варианты качества демонстрации
+    /// </summary>
+    public IReadOnlyList<QualityOption> QualityOptions { get; } =
+    [
+        new(RoomScreenDemoQuality.Low, "Низкое"),
+        new(RoomScreenDemoQuality.Medium, "Среднее"),
+        new(RoomScreenDemoQuality.High, "Высокое"),
+    ];
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="CreateRoomViewModel"/>
     /// </summary>
     public CreateRoomViewModel(IRoomConnectionRegistry registry)
     {
+        if (Design.IsDesignMode)
+        {
+            return;
+        }
+
         var installedVpns = NetworkHelper.GetVpnIps().ToArray();
 
         if (installedVpns.Any(x => x.NetworkName.Contains("Radmin")))
@@ -176,6 +303,8 @@ public partial class CreateRoomViewModel : ModalViewModelBase
         EnableRadmin = NetworkOptions.EnableRadmin;
         EnableWeb = NetworkOptions.EnableWeb;
         Port = NetworkOptions.PrefferredPort;
+
+        LoadLimits(room.Limits);
     }
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
@@ -188,12 +317,6 @@ public partial class CreateRoomViewModel : ModalViewModelBase
         }
 
         Room.Name = Name;
-
-        if (CollegePcNameParser.TryParseComputerName(Environment.MachineName, out var roomNumber, out var computerNumber))
-        {
-            Room.Cabinet = roomNumber.ToString();
-            Room.PcNumber = computerNumber;
-        }
 
         Room.MaximumParticipants = RoomMaxPlayers;
 
@@ -218,9 +341,51 @@ public partial class CreateRoomViewModel : ModalViewModelBase
         }
 
         NewPassword = PasswordAction == RoomPasswordChange.Set ? Password : null;
+        Room.Limits = BuildLimits();
 
         Close(ButtonOptions.Ok);
     }
+
+    /// <summary>
+    /// Заполнить поля лимитов из комнаты
+    /// </summary>
+    private void LoadLimits(RoomLimits? limits)
+    {
+        var effectiveLimits = limits ?? new RoomLimits();
+
+        SlowModeSeconds = effectiveLimits.SlowModeSeconds;
+        MaxMessageLength = effectiveLimits.MaxMessageLength;
+        MaxHistoryMessages = effectiveLimits.MaxHistoryMessages;
+        MaxFileSizeMb = (int)(effectiveLimits.MaxFileSizeBytes / (1024 * 1024));
+        MaxFileCount = effectiveLimits.MaxFileCount;
+        MaxTotalStorageMb = (int)(effectiveLimits.MaxTotalStorageBytes / (1024 * 1024));
+        MaxActiveTransfers = effectiveLimits.MaxActiveTransfers;
+        MaxActiveSessions = effectiveLimits.MaxActiveSessions;
+        MaxJoinsPerMinute = effectiveLimits.MaxJoinsPerMinute;
+        CallsAllowed = effectiveLimits.CallsAllowed;
+        ScreenDemoAllowed = effectiveLimits.ScreenDemoAllowed;
+        SelectedQuality = QualityOptions.FirstOrDefault(x => x.Quality == effectiveLimits.ScreenDemoQuality)
+                          ?? QualityOptions[1];
+    }
+
+    /// <summary>
+    /// Собрать лимиты комнаты из полей окна
+    /// </summary>
+    private RoomLimits BuildLimits() => new()
+    {
+        SlowModeSeconds = SlowModeSeconds,
+        MaxMessageLength = MaxMessageLength,
+        MaxHistoryMessages = MaxHistoryMessages,
+        MaxFileSizeBytes = (long)MaxFileSizeMb * 1024 * 1024,
+        MaxFileCount = MaxFileCount,
+        MaxTotalStorageBytes = (long)MaxTotalStorageMb * 1024 * 1024,
+        MaxActiveTransfers = MaxActiveTransfers,
+        MaxActiveSessions = MaxActiveSessions,
+        MaxJoinsPerMinute = MaxJoinsPerMinute,
+        CallsAllowed = CallsAllowed,
+        ScreenDemoAllowed = ScreenDemoAllowed,
+        ScreenDemoQuality = SelectedQuality?.Quality ?? RoomScreenDemoQuality.Medium,
+    };
 
     private bool CanCreate() => !HasErrors;
 }

@@ -17,12 +17,6 @@ public class Room : IRoomData
     public string Name { get; set; } = string.Empty;
 
     /// <inheritdoc />
-    public string Cabinet { get; init; } = string.Empty;
-
-    /// <inheritdoc />
-    public int PcNumber { get; set; }
-
-    /// <inheritdoc />
     public int MaximumParticipants { get; set; }
 
     /// <inheritdoc />
@@ -39,6 +33,9 @@ public class Room : IRoomData
 
     /// <inheritdoc />
     public bool HasPassword { get; set; }
+
+    /// <inheritdoc />
+    public RoomLimits? Limits { get; set; } = new();
 
     /// <summary>
     /// Список адресов для подключения
@@ -94,13 +91,12 @@ public class Room : IRoomData
     {
         Id = roomData.Id;
         Name = roomData.Name;
-        Cabinet = roomData.Cabinet;
-        PcNumber = roomData.PcNumber;
         HostParticipant = roomData.HostParticipant;
         MaximumParticipants = roomData.MaximumParticipants;
         IsOnline = roomData.IsOnline;
         CreatedAt = roomData.CreatedAt;
         HasPassword = roomData.HasPassword;
+        Limits = roomData.Limits is null ? null : roomData.Limits with { };
     }
 
     /// <summary>
@@ -110,8 +106,6 @@ public class Room : IRoomData
     {
         Id = Id,
         Name = Name,
-        Cabinet = Cabinet,
-        PcNumber = PcNumber,
         MaximumParticipants = MaximumParticipants,
         IsOnline = IsOnline,
         CreatedAt = CreatedAt,
@@ -122,5 +116,6 @@ public class Room : IRoomData
         TotalMessageCount = TotalMessageCount,
         ConnectionAddresses = ConnectionAddresses.ToList(),
         LocalRoomSettings = LocalRoomSettings with { },
+        Limits = Limits is null ? null : Limits with { },
     };
 }

@@ -56,7 +56,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
     /// <summary>
     /// Строка поиска поменялась
     /// </summary>
-    partial void OnSearchTermChanged(string value) => PerformRecentRoomSearch();
+    partial void OnSearchTermChanged(string value) => RebuildRecentRooms();
 
     /// <inheritdoc />
     public override ViewLayoutType LayoutType => ViewLayoutType.LeftSideBar;
@@ -128,6 +128,8 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
             {
                 RegisterLoadedRoom(new RoomInfo(room));
             }
+
+            SortRecentRooms();
         });
     }
 
@@ -136,6 +138,13 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
         var context = featureCollection.Core.RoomFactory.GetOrCreateContext(roomInfo.Id);
         var card = new RecentRoomCardViewModel(featureCollection.Core.EventBus, context, roomInfo);
         card.Clicked += () => OpenLoadedRoom(roomInfo.Id);
+        card.LastActivityChanged += () =>
+        {
+            if (RecentRooms.IndexOf(card) != 0)
+            {
+                RebuildRecentRooms();
+            }
+        };
         savedRooms.Add(roomInfo);
         Dispatcher.UIThread.Post(() => trayService.UpdateRooms(savedRooms));
         allRooms.Add(card);
@@ -170,6 +179,31 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
         ChangeView(chatViewModel);
 
         WeakReferenceMessenger.Default.Send(new RegisterRoomReferenceCommand(new RoomInfo(room), chatViewModel));
+    }
+
+    private IEnumerable<RecentRoomCardViewModel> OrderedVisibleRooms()
+    {
+        var ordered = allRooms.OrderByDescending(x => x.LastMessageReceivedAt);
+
+        return string.IsNullOrWhiteSpace(SearchTerm)
+            ? ordered
+            : ordered.Where(r => r.RoomName.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void RebuildRecentRooms()
+    {
+        RecentRooms.Clear();
+        RecentRooms.AddRange(OrderedVisibleRooms());
+    }
+
+    private void SortRecentRooms()
+    {
+        var ordered = allRooms.OrderByDescending(x => x.LastMessageReceivedAt).ToList();
+        allRooms.Clear();
+        allRooms.AddRange(ordered);
+
+        RecentRooms.Clear();
+        RecentRooms.AddRange(ordered);
     }
 
     /// <summary>
@@ -209,7 +243,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
     /// <summary>
     /// Зарегистрировать чат
     /// </summary>
-    public void RegisterChat(RoomInfo roomInfo, ChatViewModel viewModel)
+    private void RegisterChat(RoomInfo roomInfo, ChatViewModel viewModel)
     {
         var roomId = roomInfo.Id;
         var existing = allRooms.FirstOrDefault(x => x.RoomId == roomId);
@@ -231,7 +265,13 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
         chatViewsRegistry.Register(roomId, viewModel);
 
         var card = new RecentRoomCardViewModel(featureCollection.Core.EventBus, context, roomInfo);
-
+        card.LastActivityChanged += () =>
+        {
+            if (RecentRooms.IndexOf(card) != 0)
+            {
+                RebuildRecentRooms();
+            }
+        };
         card.Clicked += () =>
         {
             if (IsNavigationMode)
@@ -292,20 +332,5 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
     {
         WeakReferenceMessenger.Default.Send(new RestoreCentralReferenceCommand());
         IsNavigationMode = false;
-    }
-
-    [RelayCommand]
-    private void PerformRecentRoomSearch()
-    {
-        RecentRooms.Clear();
-        if (string.IsNullOrWhiteSpace(SearchTerm))
-        {
-            RecentRooms.AddRange(allRooms);
-        }
-        else
-        {
-            RecentRooms.AddRange(allRooms.Where(r =>
-                r.RoomName.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase)));
-        }
     }
 }
