@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MIN.Core.Entities;
@@ -13,6 +14,7 @@ using MIN.Desktop.Contracts.Interfaces;
 using MIN.Desktop.Infrastructure.Extensions;
 using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Base;
+using MIN.Desktop.ViewModels.Cards.Messages;
 using MIN.Desktop.ViewModels.Windows;
 using MIN.DI.FeatureCollection;
 
@@ -136,11 +138,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
             ChangeView(chatSideBarViewModel);
         }
 
-        if (!hasScrolledHistory)
-        {
-            await RestoreScrollOrGoBottomAsync();
-            return;
-        }
+        var previousCards = Messages.ToList();
 
         hasScrolledHistory = false;
         renderedMessageCount = 0;
@@ -149,13 +147,19 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         oldestLoadedMessageId = null;
         canLoadOlderMessages = false;
         isLoadingOlderHistory = false;
+        lastChatMessage = null;
+        lastPrivateChatParticipantId = null;
 
         var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
         var lastHistory = context.Messages.GetRecentHistory().ToList();
+        var cards = await RenderMessagesToBufferAsync(lastHistory, appendOnTop: false);
 
-        DisposeMessageCards();
-        Messages.ClearAndDispose();
-        await RenderMessages(lastHistory);
+        Messages = new AvaloniaList<BaseChatMessageViewModel>(cards);
+
+        foreach (var card in previousCards)
+        {
+            card.Dispose();
+        }
 
         if (lastHistory.Count > 0)
         {
@@ -173,7 +177,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
             canLoadOlderMessages = true;
         }
 
-        await RestoreScrollOrGoBottomAsync();
+        await ScrollToBottomAsync();
     }
 
     private void ActionOnNavigatedFrom(object? sender, EventArgs e)
