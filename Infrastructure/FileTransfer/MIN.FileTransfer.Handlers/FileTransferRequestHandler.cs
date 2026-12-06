@@ -1,4 +1,5 @@
 using MIN.Core.Entities.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Handlers.Contracts.Base;
 using MIN.Core.Handlers.Contracts.Models;
@@ -68,6 +69,7 @@ internal sealed class FileTransferRequestHandler : BaseHandler
                 RoomId = info.RoomId,
                 SenderId = message.SenderId,
                 FileMetadataId = info.FileMetadataId,
+                TransferId = info.TransferId,
                 ErrorMessage = "Файл был утерян",
             });
 
@@ -125,7 +127,26 @@ internal sealed class FileTransferRequestHandler : BaseHandler
 
         await messageSender.SendAsync(response, roomId, context.ConnectionId, context.CancellationToken);
 
+        var metadataMessage = context.RoomContext.Messages.GetMessageById(request.FileMetadataId) as FileMetadataMessage;
+
+        await eventBus.PublishAsync(new FileTransferStartedEvent
+        {
+            RoomId = roomId,
+            FileMetadataId = info.FileMetadataId,
+            FileName = info.FileName,
+            FileSize = metadataMessage?.FileSize ?? 0,
+            Sender = metadataMessage?.Sender ?? new ParticipantInfo { Id = context.SelfId, Name = context.SelfId.ToString() },
+            Direction = FileTransferDirection.Upload,
+        }, context.CancellationToken);
+
         await StreamFileAsync(filePath, request, context);
+
+        await eventBus.PublishAsync(new FileTransferCompletedEvent
+        {
+            RoomId = roomId,
+            FileMetadataId = info.FileMetadataId,
+            SenderId = context.SelfId,
+        }, context.CancellationToken);
 
         return HandlerResult.Success(stopPropagation: true);
     }
@@ -182,6 +203,13 @@ internal sealed class FileTransferRequestHandler : BaseHandler
 
         await StreamFileAsync(filePath, request, context);
 
+        await eventBus.PublishAsync(new FileTransferCompletedEvent
+        {
+            RoomId = roomId,
+            FileMetadataId = request.FileMetadataId,
+            SenderId = request.SenderId,
+        }, context.CancellationToken);
+
         return HandlerResult.Success(stopPropagation: true);
     }
 
@@ -221,13 +249,13 @@ internal sealed class FileTransferRequestHandler : BaseHandler
 
         var originalPath = info.OriginalPath;
 
-        if (originalPath != null && File.Exists(originalPath))
+        if (originalPath == null || !File.Exists(originalPath))
         {
-            LogInfo($"Файл найден по оригинальному пути: {originalPath}");
-            return originalPath;
+            return null;
         }
 
-        return null;
+        LogInfo($"Файл найден по оригинальному пути: {originalPath}");
+        return originalPath;
     }
 
     private async Task StreamFileAsync(string filePath, FileTransferRequestMessage request, MessageContext context)
@@ -249,6 +277,7 @@ internal sealed class FileTransferRequestHandler : BaseHandler
         {
             await using var fileStream = File.OpenRead(filePath);
             await messageSender.SendStreamAsync(fileStream, request.TransferId, roomId, context.ConnectionId, info.CancellationTokenSource.Token);
+            fileTransferService.RemoveTransfer(request.TransferId);
         }
         catch (Exception ex)
         {
@@ -266,6 +295,7 @@ internal sealed class FileTransferRequestHandler : BaseHandler
                 RoomId = info.RoomId,
                 SenderId = context.SelfId,
                 FileMetadataId = info.FileMetadataId,
+                TransferId = request.TransferId,
                 ErrorMessage = ex.Message,
             });
 

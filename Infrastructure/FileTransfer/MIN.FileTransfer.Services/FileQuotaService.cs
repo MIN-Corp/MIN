@@ -1,4 +1,4 @@
-﻿﻿using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
@@ -15,6 +15,8 @@ public sealed class FileQuotaService : IFileQuotaService
     private readonly IFileStorageService fileStorageService;
     private readonly ILoggerProvider logger;
     private readonly ConcurrentDictionary<Guid, (int Count, long Bytes)> cachedQuotas = new();
+    private readonly ConcurrentDictionary<Guid, (int Count, long Bytes)> pendingByRoom = new();
+    private readonly ConcurrentDictionary<Guid, long> pendingBytesByFileId = new();
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="FileQuotaService"/>
@@ -31,9 +33,10 @@ public sealed class FileQuotaService : IFileQuotaService
         eventBus.Subscribe<RoomWentOfflineEvent>(OnRoomOffline);
     }
 
-    bool IFileQuotaService.TryCheckFileAllowed(Guid roomId, long incomingFileSize, RoomLimits limits, out string? errorMessage)
+    bool IFileQuotaService.TryReserveFileSlot(Guid roomId, long incomingFileSize, Guid fileMetadataId, RoomLimits limits, out string? errorMessage)
     {
         errorMessage = null;
+        var reservedBytes = Math.Max(incomingFileSize, 0);
 
         if (limits.MaxFileSizeBytes > 0 && incomingFileSize > limits.MaxFileSizeBytes)
         {
@@ -41,44 +44,70 @@ public sealed class FileQuotaService : IFileQuotaService
             return false;
         }
 
-        var (fileCount, totalBytes) = cachedQuotas.GetOrAdd(roomId, ScanRoomDirectory);
+        if (pendingBytesByFileId.ContainsKey(fileMetadataId))
+        {
+            return true;
+        }
 
-        if (limits.MaxFileCount > 0 && fileCount >= limits.MaxFileCount)
+        var (fileCount, totalBytes) = cachedQuotas.GetOrAdd(roomId, ScanRoomDirectory);
+        var (pendingCount, pendingBytes) = pendingByRoom.GetOrAdd(roomId, _ => (0, 0L));
+
+        if (limits.MaxFileCount > 0 && fileCount + pendingCount >= limits.MaxFileCount)
         {
             errorMessage = $"В комнате достигнут лимит файлов ({limits.MaxFileCount})";
             return false;
         }
 
-        if (limits.MaxTotalStorageBytes <= 0 || totalBytes + Math.Max(incomingFileSize, 0) <= limits.MaxTotalStorageBytes)
+        if (limits.MaxTotalStorageBytes > 0 && totalBytes + pendingBytes + reservedBytes > limits.MaxTotalStorageBytes)
         {
-            return true;
+            errorMessage = $"В комнате достигнут лимит хранилища {FormatBytes(limits.MaxTotalStorageBytes)}";
+            return false;
         }
 
-        errorMessage = $"В комнате достигнут лимит хранилища {FormatBytes(limits.MaxTotalStorageBytes)}";
-        return false;
+        pendingByRoom[roomId] = (pendingCount + 1, pendingBytes + reservedBytes);
+        pendingBytesByFileId[fileMetadataId] = reservedBytes;
+        return true;
     }
 
     void IFileQuotaService.ClearRoom(Guid roomId)
-        => cachedQuotas.TryRemove(roomId, out _);
+    {
+        cachedQuotas.TryRemove(roomId, out _);
+        pendingByRoom.TryRemove(roomId, out _);
+    }
+
+    /// <summary>
+    /// Снять резерв слота; если файл сохранился — сбросить кеш для пересчёта
+    /// </summary>
+    private void ReleaseFileReservation(Guid roomId, Guid? fileMetadataId, bool fileWasStored)
+    {
+        if (fileMetadataId.HasValue && pendingBytesByFileId.TryRemove(fileMetadataId.Value, out var reservedBytes))
+        {
+            var pending = pendingByRoom.GetOrAdd(roomId, _ => (0, 0L));
+            pendingByRoom[roomId] = (pending.Count - 1, pending.Bytes - reservedBytes);
+        }
+
+        if (fileWasStored)
+        {
+            cachedQuotas.TryRemove(roomId, out _);
+        }
+    }
 
     private Task OnTransferCompleted(FileTransferCompletedEvent e, CancellationToken ct)
     {
-        if (e.FilePath != null)
-        {
-            cachedQuotas.TryRemove(e.RoomId, out _);
-        }
+        ReleaseFileReservation(e.RoomId, e.FileMetadataId, fileWasStored: e.FilePath != null);
         return Task.CompletedTask;
     }
 
     private Task OnTransferFailed(FileTransferFailedEvent e, CancellationToken ct)
     {
-        cachedQuotas.TryRemove(e.RoomId, out _);
+        ReleaseFileReservation(e.RoomId, e.FileMetadataId, fileWasStored: false);
         return Task.CompletedTask;
     }
 
     private Task OnRoomOffline(RoomWentOfflineEvent eventMessage, CancellationToken ct)
     {
         cachedQuotas.TryRemove(eventMessage.RoomId, out _);
+        pendingByRoom.TryRemove(eventMessage.RoomId, out _);
         return Task.CompletedTask;
     }
 

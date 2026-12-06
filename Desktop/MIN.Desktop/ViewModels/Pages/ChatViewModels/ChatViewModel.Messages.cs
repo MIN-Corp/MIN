@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -415,6 +416,12 @@ public partial class ChatViewModel
         var removeHeaders = isSelf || lastChatMessage?.SenderId == msg.SenderId;
         var timePadding = CalculateTimePadding(msg.Timestamp);
 
+        if (!File.Exists(msg.FilePath)
+            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+        {
+            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+        }
+
         var card = new ChatFileMessageViewModel(featureCollection.FileTransfer,
             dialogService, roomScope, msg, timePadding,
             localParticipant, isHost, removeHeaders, parentWindow.Clipboard, IsAvailableForNetwork);
@@ -439,6 +446,12 @@ public partial class ChatViewModel
     {
         var removeHeaders = isSelf || lastChatMessage?.SenderId == msg.SenderId;
         var timePadding = CalculateTimePadding(msg.Timestamp);
+
+        if (!File.Exists(msg.FilePath)
+            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+        {
+            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+        }
 
         var card = new ChatFileImagePreviewMessageViewModel(featureCollection.FileTransfer,
             dialogService, roomScope, msg, timePadding,

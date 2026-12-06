@@ -39,10 +39,11 @@ public class FileQuotaServiceTests : IDisposable
     /// Файл больше максимального размера отклоняется
     /// </summary>
     [Fact]
-    public void TryCheckShouldRejectOversizeFile()
+    public void TryReserveShouldRejectOversizeFile()
     {
         // Act
-        var allowed = service.TryCheckFileAllowed(roomId, 300, new RoomLimits { MaxFileSizeBytes = 200 }, out var error);
+        var allowed = service.TryReserveFileSlot(roomId, 300, Guid.NewGuid(),
+            new RoomLimits { MaxFileSizeBytes = 200 }, out var error);
 
         // Assert
         allowed.Should().BeFalse();
@@ -53,10 +54,10 @@ public class FileQuotaServiceTests : IDisposable
     /// При отключённых лимитах принимается всё
     /// </summary>
     [Fact]
-    public void TryCheckShouldAllowWithDisabledLimits()
+    public void TryReserveShouldAllowWithDisabledLimits()
     {
         // Act
-        var allowed = service.TryCheckFileAllowed(roomId, 100_000, new RoomLimits(), out var error);
+        var allowed = service.TryReserveFileSlot(roomId, 100_000, Guid.NewGuid(), new RoomLimits(), out var error);
 
         // Assert
         allowed.Should().BeTrue();
@@ -67,14 +68,16 @@ public class FileQuotaServiceTests : IDisposable
     /// Лимит количества файлов учитывает уже сохранённые файлы
     /// </summary>
     [Fact]
-    public void TryCheckShouldAccountExistingFileCount()
+    public void TryReserveShouldAccountExistingFileCount()
     {
         // Arrange
         SaveFiles(2);
 
         // Act
-        var rejected = service.TryCheckFileAllowed(roomId, 10, new RoomLimits { MaxFileCount = 2 }, out var countError);
-        var allowed = service.TryCheckFileAllowed(roomId, 10, new RoomLimits { MaxFileCount = 3 }, out _);
+        var rejected = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(),
+            new RoomLimits { MaxFileCount = 2 }, out var countError);
+        var allowed = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(),
+            new RoomLimits { MaxFileCount = 3 }, out _);
 
         // Assert
         rejected.Should().BeFalse();
@@ -86,14 +89,16 @@ public class FileQuotaServiceTests : IDisposable
     /// Лимит хранилища учитывает суммарный размер сохранённых файлов
     /// </summary>
     [Fact]
-    public void TryCheckShouldAccountTotalStorage()
+    public async Task TryReserveShouldAccountTotalStorage()
     {
         // Arrange
-        SaveFiles(1, contentLength: 100);
+        await SaveFile("хранилище.bin", contentLength: 100);
 
         // Act
-        var rejected = service.TryCheckFileAllowed(roomId, 100, new RoomLimits { MaxTotalStorageBytes = 150 }, out var storageError);
-        var allowed = service.TryCheckFileAllowed(roomId, 40, new RoomLimits { MaxTotalStorageBytes = 150 }, out _);
+        var rejected = service.TryReserveFileSlot(roomId, 100, Guid.NewGuid(),
+            new RoomLimits { MaxTotalStorageBytes = 150 }, out var storageError);
+        var allowed = service.TryReserveFileSlot(roomId, 40, Guid.NewGuid(),
+            new RoomLimits { MaxTotalStorageBytes = 150 }, out _);
 
         // Assert
         rejected.Should().BeFalse();
@@ -102,30 +107,143 @@ public class FileQuotaServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Завершённая передача сбрасывает кеш и попадает в квоту
+    /// В полёте находящиеся предложения учитываются: второй файл при лимите 1 отклоняется
+    /// до завершения передачи первого
     /// </summary>
     [Fact]
-    public async Task TryCheckShouldInvalidateCacheOnCompletedTransfer()
+    public void TryReserveShouldAccountPendingReservations()
     {
         // Arrange
         var limits = new RoomLimits { MaxFileCount = 1 };
+        var firstFileId = Guid.NewGuid();
 
         // Act
-        var allowedBefore = service.TryCheckFileAllowed(roomId, 10, limits, out _);
-        var filePath = await SaveFileAsync(50);
+        var first = service.TryReserveFileSlot(roomId, 10, firstFileId, limits, out _);
+        var second = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out var error);
+
+        // Assert
+        first.Should().BeTrue();
+        second.Should().BeFalse();
+        error.Should().Contain("лимит файлов");
+    }
+
+    /// <summary>
+    /// Повторное резервирование того же файла не занимает второй слот
+    /// </summary>
+    [Fact]
+    public void TryReserveShouldBeIdempotentForSameFile()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxFileCount = 1 };
+        var fileId = Guid.NewGuid();
+
+        // Act
+        var first = service.TryReserveFileSlot(roomId, 10, fileId, limits, out _);
+        var duplicate = service.TryReserveFileSlot(roomId, 10, fileId, limits, out _);
+        var other = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out _);
+
+        // Assert
+        first.Should().BeTrue();
+        duplicate.Should().BeTrue();
+        other.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Завершённая передача освобождает резерв и попадает в учтённые файлы
+    /// </summary>
+    [Fact]
+    public async Task CompletedShouldCommitFileAndReleaseReservation()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxFileCount = 1 };
+        var fileId = Guid.NewGuid();
+        service.TryReserveFileSlot(roomId, 10, fileId, limits, out _);
+        var filePath = await SaveFile("передан.bin", contentLength: 50);
+
+        // Act
         await eventBus.PublishAsync(new FileTransferCompletedEvent
         {
             RoomId = roomId,
-            FileMetadataId = Guid.NewGuid(),
+            FileMetadataId = fileId,
             SenderId = Guid.NewGuid(),
             FilePath = filePath,
         });
-        var allowedAfter = service.TryCheckFileAllowed(roomId, 10, limits, out var error);
+        var rejectedAfterCommit = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out var error);
+        var allowedWithHigherLimit = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(),
+            new RoomLimits { MaxFileCount = 2 }, out _);
 
         // Assert
-        allowedBefore.Should().BeTrue();
-        allowedAfter.Should().BeFalse();
+        rejectedAfterCommit.Should().BeFalse();
         error.Should().Contain("лимит файлов");
+        allowedWithHigherLimit.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Завершение без файла на диске только снимает резерв, не увеличивая учёт
+    /// </summary>
+    [Fact]
+    public async Task CompletedWithoutFileShouldOnlyReleaseReservation()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxFileCount = 1 };
+        var fileId = Guid.NewGuid();
+        service.TryReserveFileSlot(roomId, 10, fileId, limits, out _);
+
+        // Act
+        await eventBus.PublishAsync(new FileTransferCompletedEvent
+        {
+            RoomId = roomId,
+            FileMetadataId = fileId,
+            SenderId = Guid.NewGuid(),
+        });
+        var allowed = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out _);
+
+        // Assert
+        allowed.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Ошибка передачи снимает резерв без попадания файла в учёт
+    /// </summary>
+    [Fact]
+    public async Task FailedShouldReleaseReservationWithoutCommit()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxFileCount = 1 };
+        var fileId = Guid.NewGuid();
+        service.TryReserveFileSlot(roomId, 10, fileId, limits, out _);
+
+        // Act
+        await eventBus.PublishAsync(new FileTransferFailedEvent
+        {
+            RoomId = roomId,
+            FileMetadataId = fileId,
+            TransferId = Guid.NewGuid(),
+            SenderId = Guid.NewGuid(),
+            ErrorMessage = "ошибка",
+        });
+        var allowed = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out _);
+
+        // Assert
+        allowed.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Очистка комнаты сбрасывает и кеш учёта, и резервы
+    /// </summary>
+    [Fact]
+    public void ClearRoomShouldResetPendingReservations()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxFileCount = 1 };
+        service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out _);
+
+        // Act
+        service.ClearRoom(roomId);
+        var allowed = service.TryReserveFileSlot(roomId, 10, Guid.NewGuid(), limits, out _);
+
+        // Assert
+        allowed.Should().BeTrue();
     }
 
     /// <summary>
@@ -135,17 +253,17 @@ public class FileQuotaServiceTests : IDisposable
     {
         for (var i = 0; i < count; i++)
         {
-            SaveFileAsync(contentLength).GetAwaiter().GetResult();
+            SaveFile($"файл-{Guid.NewGuid():N}.bin", contentLength).GetAwaiter().GetResult();
         }
     }
 
     /// <summary>
     /// Сохранить один файл и вернуть его путь
     /// </summary>
-    private async Task<string> SaveFileAsync(int contentLength)
+    private async Task<string> SaveFile(string fileName, int contentLength = 10)
     {
-        using var stream = new MemoryStream(new byte[contentLength]);
-        var fileName = await storage.SaveFileAsync(roomId, stream, $"файл-{Guid.NewGuid():N}.bin", CancellationToken.None);
-        return storage.GetFilePath(roomId, fileName)!;
+        await using var stream = new MemoryStream(new byte[contentLength]);
+        var storedName = await storage.SaveFileAsync(roomId, stream, fileName, CancellationToken.None);
+        return storage.GetFilePath(roomId, storedName)!;
     }
 }

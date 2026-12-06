@@ -49,7 +49,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
     /// <summary>
     /// Подписка на прогресс скачивание
     /// </summary>
-    protected IDisposable FileTransferProgressSubscriptionToken = null!;
+    protected IDisposable? FileTransferProgressSubscriptionToken { get; set; }
 
     /// <summary>
     /// Сообщение файла
@@ -117,7 +117,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
         CachedFormat = fileTransferFeatureCollection.FileHelperService
             .GetFileType(fileMetadataMessage.FileName);
 
-        Downloaded = !string.IsNullOrEmpty(fileMetadataMessage.FilePath) || fileMetadataMessage.AsDownloaded;
+        Downloaded = File.Exists(fileMetadataMessage.FilePath);
 
         CantDownload = !isAvailableForNetwork && !Downloaded;
 
@@ -190,6 +190,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
 
         IsTransferring = true;
 
+        FileTransferProgressSubscriptionToken?.Dispose();
         FileTransferProgressSubscriptionToken = RoomScope.Subscribe((FileTransferProgressEvent e, CancellationToken _) =>
         {
             if (eventMessage.FileMetadataId != FileMetadataMessage.Id)
@@ -227,7 +228,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
         UpdateDownloadState();
         OnTransferFailed(eventMessage.ErrorMessage ?? string.Empty);
 
-        FileTransferProgressSubscriptionToken.Dispose();
+        FileTransferProgressSubscriptionToken?.Dispose();
         return Task.CompletedTask;
     }
 
@@ -256,7 +257,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
 
         Downloaded = true;
         FileMetadataMessage.FilePath ??= eventMessage.FilePath;
-        FileTransferProgressSubscriptionToken.Dispose();
+        FileTransferProgressSubscriptionToken?.Dispose();
 
         IsTransferring = false;
         IsAssembling = false;

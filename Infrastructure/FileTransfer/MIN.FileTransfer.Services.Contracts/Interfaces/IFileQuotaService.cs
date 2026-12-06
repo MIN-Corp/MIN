@@ -8,14 +8,20 @@ namespace MIN.FileTransfer.Services.Contracts.Interfaces;
 public interface IFileQuotaService
 {
     /// <summary>
-    /// Проверить, разрешён ли приём файла по лимитам комнаты
+    /// Проверить лимиты комнаты и зарезервировать слот под входящий файл
     /// </summary>
+    /// <remarks>
+    /// Учитывает и сохранённые файлы, и файлы в полёте (принятые, но ещё не скачанные),
+    /// поэтому несколько предложений подряд не обходят лимит.
+    /// Резерв снимается автоматически по событиям завершения/ошибки передачи
+    /// </remarks>
     /// <param name="roomId">Идентификатор комнаты</param>
     /// <param name="incomingFileSize">Размер входящего файла в байтах</param>
+    /// <param name="fileMetadataId">Идентификатор сообщения метаданных файла</param>
     /// <param name="limits">Лимиты комнаты</param>
     /// <param name="errorMessage">Описание нарушения лимита (при отказе)</param>
     /// <returns>True, если приём файла разрешён</returns>
-    bool TryCheckFileAllowed(Guid roomId, long incomingFileSize, RoomLimits limits, out string? errorMessage);
+    bool TryReserveFileSlot(Guid roomId, long incomingFileSize, Guid fileMetadataId, RoomLimits limits, out string? errorMessage);
 
     /// <summary>
     /// Сбросить кеш квот комнаты

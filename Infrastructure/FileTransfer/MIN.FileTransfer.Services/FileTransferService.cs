@@ -43,7 +43,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         chunkBufferAssembler.ChunkReceived += OnChunkReceived;
         chunkBufferAssembler.OnStreamFailed += OnStreamFailed;
 
-        streamManager.ChunkSended += OnChunkSended;
+        streamManager.ChunkSended += OnChunkSent;
         streamManager.OnStreamFailed += OnStreamFailed;
         streamManager.OnStreamCompleted += OnStreamCompleted;
     }
@@ -250,7 +250,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
                 RoomId = info.RoomId,
                 SenderId = info.SenderId,
                 ErrorMessage = ex.Message,
-            }, cancellationToken);
+            }, movingCts.Token);
 
             RemoveTransfer(transferId);
         }
@@ -273,7 +273,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         }
     }
 
-    private async Task OnChunkSended(ChunkSendedEventArgs e, CancellationToken cancellationToken)
+    private async Task OnChunkSent(ChunkSendedEventArgs e, CancellationToken cancellationToken)
     {
         if (!activeTransfers.TryGetValue(e.StreamId, out _))
         {
@@ -313,7 +313,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         chunkBufferAssembler.MessageAssembled -= OnMessageAssembled;
         chunkBufferAssembler.ChunkReceived -= OnChunkReceived;
         chunkBufferAssembler.OnStreamFailed -= OnStreamFailed;
-        streamManager.ChunkSended -= OnChunkSended;
+        streamManager.ChunkSended -= OnChunkSent;
         streamManager.OnStreamCompleted -= OnStreamCompleted;
         streamManager.OnStreamFailed -= OnStreamFailed;
         activeTransfers.Clear();
