@@ -9,6 +9,7 @@
 [![License](https://img.shields.io/github/license/MIN-Corp/MIN?style=flat-square)](https://github.com/MIN-Corp/MIN/blob/main/LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-Latest-blue?style=flat-square&logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
+[![Tests](https://img.shields.io/badge/tests-674-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
 
 [English](README.md) • [Русский](README.ru.md)
 
@@ -16,20 +17,22 @@
 
 ## Contents
 
-- [Features](#-features)
-- [Architecture](#-architecture)
-- [Technology Stack](#-technology-stack)
-- [Installation and Running](#-installation-and-running)
-- [Project Structure](#-project-structure)
-- [Security](#-security)
-- [Connection Protocol](#-connection-protocol)
-- [Multiplayer Sessions](#-multiplayer-sessions)
-- [Port Tunnel Sessions](#-port-tunnel-sessions)
-- [Screen Demo](#-screen-demo)
-- [Port Forwarding](#-port-forwarding)
-- [Direct Connection](#-direct-connection)
-- [Interface](#-interface)
-- [Authors](#-authors)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Technology Stack](#technology-stack)
+- [Installation and Running](#installation-and-running)
+- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Security](#security)
+- [Connection Protocol](#connection-protocol)
+- [Room Management](#room-management)
+- [Multiplayer Sessions](#multiplayer-sessions)
+- [Port Tunnel Sessions](#port-tunnel-sessions)
+- [Screen Demo](#screen-demo)
+- [Port Forwarding](#port-forwarding)
+- [Direct Connection](#direct-connection)
+- [Interface](#interface)
+- [Authors](#authors)
 
 ---
 
@@ -45,6 +48,11 @@
 | **Connection Protocol** | Secure handshake protocol before joining a room |
 | **Text Messages** | Sending and receiving messages in real time |
 | **Rooms** | Creating and joining chat rooms |
+| **Password Rooms** | Protect rooms with a password — only a PBKDF2 verifier travels over the network |
+| **Moderation** | Kick and ban participants (from a day to permanent, optionally by IP), manage the ban list |
+| **Room Limits** | Host-configurable limits: slow mode, join rate, message length, history size, file quotas, sessions, calls and screen demo |
+| **Message Editing** | Edit and delete messages for everyone, reply to messages |
+| **Persistent Histories** | Room histories with participants and public keys are saved encrypted and restored after restart |
 | **Multiplayer Sessions** | Download and run game sessions from other resources |
 | **Port Tunnel Sessions** | Play unmodified multiplayer games via a generic encrypted TCP tunnel |
 | **Screen Demo** | Share a monitor or an app window with room participants, with system sound |
@@ -65,6 +73,8 @@ MIN provides a modern interface for:
 | **Voice calls** | Talk with your friends using room voice calls |
 | **Screen demo** | Share your screen and watch other participants' streams |
 | **Participants** | Online/offline statuses |
+| **Moderation** | Kick and ban participants, manage the ban list |
+| **Typing indicator** | See when participants are typing |
 
 ![Screen](https://raw.githubusercontent.com/MIN-Corp/MIN/main/Desktop/MIN.Desktop/Assets/Images/screen.png)
 
@@ -108,7 +118,7 @@ flowchart TB
         L["Serialization<br>JSON"]
         M["Protocol<br>Connection handshake"]
         N["SubRooms<br>Session sub-rooms"]
-        O["Services<br>Room hosting, routing"]
+        O["Services<br>Hosting, moderation, limits"]
         P["Headers<br>Message headers"]
     end
     
@@ -135,7 +145,8 @@ flowchart TB
 | `MIN.Core.Protocol` | MIN connection protocol (handshake) |
 | `MIN.Core.SubRooms` | Sub-room management for sessions |
 | `MIN.Core.Identity` | Local user identity |
-| `MIN.Core.Services` | Room hosting, connection, routing services |
+| `MIN.Core.Services` | Room hosting, connection, routing, persistence, lifecycle services |
+| `MIN.Core.Services.Moderation` | Bans, slow mode, history trimming |
 | `MIN.Core.Headers` | Message headers |
 | `MIN.Core.Serialization` | JSON serialization |
 | `MIN.Core.Entities` | Data models |
@@ -183,6 +194,7 @@ flowchart TB
 | Screen capture | Windows Graphics Capture / WASAPI | Screen demo capture and system sound (Windows) |
 | Noise reduction | Onnx | Reducing background noise |
 | Modularity | MIN.Common.Mvc | Custom module/plugin system |
+| Testing | xUnit, FluentAssertions, Moq | 674 unit and integration tests |
 | Style | .editorconfig | Unified code style |
 
 ---
@@ -218,6 +230,23 @@ dotnet run --project Desktop/MIN.Desktop/MIN.Desktop.csproj
 
 ---
 
+## Testing
+
+The solution is covered by **674 tests** across 18 test projects — from cryptography, serialization and transport to handlers, moderation services and infrastructure modules.
+
+```bash
+# Run all tests
+find Core Infrastructure Helpers Common -name '*.Tests.csproj' -not -path '*/obj/*' | while read p; do dotnet test "$p"; done
+
+# Run a single test project
+dotnet test Core/Events/MIN.Core.Events.Tests/MIN.Core.Events.Tests.csproj
+
+# Run a single test
+dotnet test <path-to-test-csproj> --filter "FullyQualifiedName~MessageEncryptorTests.EncryptDecryptShouldRoundTrip"
+```
+
+---
+
 ## Project Structure
 
 ```mermaid
@@ -241,6 +270,10 @@ flowchart TB
             N["SubRooms/"]
             O["Services/"]
             P["Headers/"]
+            ID["Identity/"]
+            EN["Entities/"]
+            ST["Stores/"]
+            SM["Streaming/"]
             DI["DI/"]
         end
         subgraph INF["Infrastructure/"]
@@ -248,6 +281,8 @@ flowchart TB
             R["Discovery/"]
             S["FileTransfer/"]
             T["Sessions/"]
+            SCR["ScreenDemo/"]
+            AUD["Audio/"]
             U["Voice/"]
         end
         subgraph DESK["Desktop/"]
@@ -264,7 +299,7 @@ flowchart TB
     class CORE coreFolder
     class INF infraFolder
     class DESK deskFolder
-    class G,H,I,J,K,L,M,N,O,P,DI,Q,R,S,T,U,V,W,X,Y,Z,AA,AB file
+    class G,H,I,J,K,L,M,N,O,P,ID,EN,ST,SM,DI,Q,R,S,T,SCR,AUD,U,V,W,X,Y,Z,AA,AB file
 ```
 
 > [!NOTE]
@@ -297,9 +332,11 @@ flowchart LR
 
 | Technology | Purpose |
 |------------|---------|
-| **Asymmetric (RSA)** | Key exchange between participants |
-| **Symmetric (AES)** | Message content encryption |
-| **DataProtection** | Secure key storage |
+| **Asymmetric (ECDH P-256)** | Key exchange between participants |
+| **Key derivation (HKDF)** | Session key derivation from the shared secret |
+| **Symmetric (AES-256-GCM)** | Message and file content encryption |
+| **PBKDF2 (SHA-256)** | Room password verification — the password never leaves the client |
+| **DataProtection** | Secure storage of keys and local room data |
 
 ---
 
@@ -327,10 +364,53 @@ The protocol works as follows:
 4. **Client** validates the response — if it doesn't start with `"MIN"` or the room info is invalid, the connection is terminated
 5. Both sides use configurable timeouts to prevent hanging connections
 
+**Password-protected rooms**: if the `RoomInfo` received during the handshake has `HasPassword` set, the client is prompted for the password. The password itself never leaves the client — a PBKDF2 verifier (SHA-256, 600 000 iterations) is sent with the join request and is checked on the host with a constant-time comparison.
+
+Room limits are delivered to clients together with `RoomInfo` and updated in real time (see [Room Management](#room-management)).
+
 This ensures:
 - **Compatibility** — only valid MIN clients can join rooms
 - **Security** — malformed or unexpected connections are rejected early
 - **Metadata exchange** — clients receive room info immediately upon connection
+- **Password protection** — rooms can require a password without ever exposing it
+
+---
+
+## Room Management
+
+The host has moderation and configuration tools that take effect in real time.
+
+### Password Protection
+
+- A password can be set when creating a room and changed or removed later in the room settings
+- Connecting clients are prompted for the password automatically
+- The password never travels over the network — only its PBKDF2 verifier is compared on the host
+
+### Bans
+
+- Participants can be **kicked** or **banned** right from the participants panel
+- Ban durations: 1 day, 1 week, 2 weeks, 1 month, 3 months, 1 year or permanent
+- An optional ban reason is shown to the banned participant
+- **IP ban** — additionally blocks the participant's IP address, so one can't rejoin from the same address under a new identity
+- The host can view the ban list, edit the reason and duration, and unban participants
+
+### Room Limits
+
+Limits are configured by the host, delivered with `RoomInfo` and enforced in real time. `0` means the limit is disabled.
+
+| Limit | Description | Default |
+|-------|-------------|---------|
+| Joins per minute | Maximum connection attempts from one IP per minute | — |
+| Slow mode | Minimum interval between messages from one participant, seconds | — |
+| Message length | Maximum message text length, characters | 4 000 |
+| History size | Maximum number of messages kept in the room history | 2 000 |
+| File size | Maximum size of a single file | 100 MB |
+| Total storage | Maximum total size of all room files | 1 GB |
+| File count | Maximum number of files in the room | — |
+| Concurrent transfers | Maximum simultaneous file transfers | 10 |
+| Active sessions | Maximum simultaneous multiplayer sessions | — |
+| Calls | Voice calls allowed | enabled |
+| Screen demo | Screen demo allowed and its quality (Low / Medium / High) | enabled / Medium |
 
 ---
 
