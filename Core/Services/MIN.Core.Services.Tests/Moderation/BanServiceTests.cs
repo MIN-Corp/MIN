@@ -3,13 +3,14 @@ using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
 using MIN.Core.Services.Contracts.Interfaces.Persistence;
+using MIN.Core.Services.Moderation;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Services;
 using MIN.Tests.Common;
 using Moq;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Moderation;
 
 /// <summary>
 /// Тесты на <see cref="MIN.Core.Services.Moderation.BanService"/>
@@ -27,7 +28,7 @@ public class BanServiceTests : IDisposable
     public BanServiceTests()
     {
         roomStore = new RoomStore(rooms.Factory);
-        service = new Moderation.BanService(roomStore, persistence.Object);
+        service = new BanService(roomStore, persistence.Object);
     }
 
     /// <summary>

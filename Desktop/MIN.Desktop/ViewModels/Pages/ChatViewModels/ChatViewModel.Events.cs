@@ -342,6 +342,7 @@ public partial class ChatViewModel
             RoomName = eventMessage.RoomInfo.Name;
         }
 
+        ApplyRoomLimits(eventMessage.RoomInfo.Limits);
         chatSideBarViewModel.UpdateStats(room);
     }
 
@@ -356,7 +357,7 @@ public partial class ChatViewModel
             canLoadOlderMessages = false;
             maxRenderedMessages += StoreConstants.MessagesPageSize;
 
-            await RenderMessages(e.Messages, appendOnTop: true);
+            await RenderMessagesOnTop(e.Messages);
 
             if (e.Messages.Count > 0)
             {
@@ -392,7 +393,6 @@ public partial class ChatViewModel
         oldestLoadedMessageId = null;
         hasScrolledHistory = false;
         seenMessageIds.Clear();
-        UpdateScrollAnchor(null, 0);
 
         await SendSystemMessage(new SystemTextMessage()
         {
@@ -401,7 +401,12 @@ public partial class ChatViewModel
     }
 
     private async Task OnRoomSyncedEvent(RoomSyncedEvent eventMessage, CancellationToken cancellationToken)
-        => await RenderMessages(eventMessage.MissedMessages);
+    {
+        foreach (var message in eventMessage.MissedMessages)
+        {
+            await AddMessageToChatFlow(message);
+        }
+    }
 
     private Task ChatMessageDeleted(MessageDeletedEvent eventMessage, CancellationToken cancellationToken)
     {

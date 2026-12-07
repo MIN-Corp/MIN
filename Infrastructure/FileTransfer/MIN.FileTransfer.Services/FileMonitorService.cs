@@ -19,6 +19,8 @@ public sealed class FileMonitorService : IHostedService
     private readonly IRoomConnectionRegistry registry;
     private readonly INetworkErrorHandler errorHandler;
     private readonly IFileTransferService fileTransferService;
+    private readonly IFileStorageService fileStorageService;
+    private readonly IFileQuotaService fileQuotaService;
     private readonly ILoggerProvider logger;
 
     int IHostedService.Priority => 0;
@@ -30,12 +32,16 @@ public sealed class FileMonitorService : IHostedService
         IRoomConnectionRegistry registry,
         INetworkErrorHandler errorHandler,
         IFileTransferService fileTransferService,
+        IFileStorageService fileStorageService,
+        IFileQuotaService fileQuotaService,
         ILoggerProvider logger)
     {
         this.eventBus = eventBus;
         this.registry = registry;
         this.errorHandler = errorHandler;
         this.fileTransferService = fileTransferService;
+        this.fileStorageService = fileStorageService;
+        this.fileQuotaService = fileQuotaService;
         this.logger = logger;
     }
 
@@ -44,6 +50,17 @@ public sealed class FileMonitorService : IHostedService
         eventBus.Subscribe<ParticipantLeftEvent>(OnParticipantLeft);
         eventBus.Subscribe<RoomWentOfflineEvent>(WentOffline);
         eventBus.Subscribe<MessageDeletedEvent>(OnMessageDeleted);
+        eventBus.Subscribe<FileTransferFailedEvent>(OnFileTransferFailed);
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnFileTransferFailed(FileTransferFailedEvent eventMessage, CancellationToken cancellationToken)
+    {
+        if (eventMessage.TransferId.HasValue)
+        {
+            fileTransferService.RemoveTransfer(eventMessage.TransferId.Value);
+        }
 
         return Task.CompletedTask;
     }
@@ -61,6 +78,8 @@ public sealed class FileMonitorService : IHostedService
             {
                 RoomId = eventMessage.RoomId,
                 SenderId = transfer.SenderId,
+                FileMetadataId = transfer.FileMetadataId,
+                TransferId = transfer.TransferId,
                 ErrorMessage = excuse,
             }, cancellationToken);
 
@@ -73,7 +92,7 @@ public sealed class FileMonitorService : IHostedService
         var activeTransfers = fileTransferService.GetActiveTransfers();
         foreach (var transfer in activeTransfers.Where(x => x.RoomId == eventMessage.RoomId))
         {
-            var excuse = "Комната была закрыта";
+            const string excuse = "Комната была закрыта";
 
             logger.Log($"Ошибка при передаче файла из потока {transfer.TransferId}: {excuse}");
 
@@ -81,6 +100,8 @@ public sealed class FileMonitorService : IHostedService
             {
                 RoomId = eventMessage.RoomId,
                 SenderId = transfer.SenderId,
+                FileMetadataId = transfer.FileMetadataId,
+                TransferId = transfer.TransferId,
                 ErrorMessage = excuse,
             }, cancellationToken);
 
@@ -106,10 +127,21 @@ public sealed class FileMonitorService : IHostedService
             {
                 RoomId = eventMessage.RoomId,
                 SenderId = transfer.SenderId,
+                FileMetadataId = transfer.FileMetadataId,
+                TransferId = transfer.TransferId,
                 ErrorMessage = excuse,
             }, cancellationToken);
 
             fileTransferService.RemoveTransfer(transfer.TransferId);
+        }
+
+        if (registry.IsHosting(eventMessage.RoomId)
+            && fileTransferService.TryGetFileMetadata(eventMessage.MessageId, out var metadataInfo)
+            && metadataInfo.IsStoredOnServer)
+        {
+            logger.Log($"Удаляю файл {metadataInfo.FileName} из хранилища комнаты {eventMessage.RoomId}");
+            await fileStorageService.DeleteFileAsync(eventMessage.RoomId, metadataInfo.FileName, cancellationToken);
+            fileQuotaService.ClearRoom(eventMessage.RoomId);
         }
     }
 

@@ -18,26 +18,25 @@ public class WindowsScreenSourceService : IScreenSourceService
     {
         var sources = new List<ScreenSourceInfo>();
 
-        // ===== Мониторы =====
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hMonitor, _, ref _, _) =>
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hMonitor, _, _, _) =>
         {
             var info = new Monitorinfo { cbSize = Marshal.SizeOf<Monitorinfo>() };
 
-            if (GetMonitorInfo(hMonitor, ref info))
+            if (!GetMonitorInfo(hMonitor, ref info))
             {
-                var monitorNumber = sources.Count(x => x.Kind == ScreenDemoSourceKind.Monitor) + 1;
-
-                sources.Add(new ScreenSourceInfo(
-                    $"M:{hMonitor.ToInt64()}",
-                    ScreenDemoSourceKind.Monitor,
-                    $"Монитор {monitorNumber} ({info.rcMonitor.Right - info.rcMonitor.Left}x{info.rcMonitor.Bottom - info.rcMonitor.Top})",
-                    (info.dwFlags & MonitorinfofPrimary) != 0));
+                return true;
             }
+
+            var monitorNumber = sources.Count(x => x.Kind == ScreenDemoSourceKind.Monitor) + 1;
+
+            sources.Add(new ScreenSourceInfo(
+                $"M:{hMonitor.ToInt64()}",
+                ScreenDemoSourceKind.Monitor,
+                $"Монитор {monitorNumber} ({info.rcMonitor.Right - info.rcMonitor.Left}x{info.rcMonitor.Bottom - info.rcMonitor.Top})"));
 
             return true;
         }, IntPtr.Zero);
 
-        // ===== Окна =====
         EnumWindows((hWnd, lParam) =>
         {
             if (!IsWindowVisible(hWnd) || IsIconic(hWnd))
@@ -52,13 +51,11 @@ public class WindowsScreenSourceService : IScreenSourceService
                 return true;
             }
 
-            // Скрываем "cloaked" окна UWP (невидимые, но формально видимые)
             if (DwmGetWindowAttribute(hWnd, DwmwaCloaked, out var cloaked, sizeof(int)) == 0 && cloaked != 0)
             {
                 return true;
             }
 
-            // Скрываем служебные tool-окна
             var exStyle = GetWindowLongPtr(hWnd, GwlExstyle).ToInt64();
 
             if ((exStyle & WsExToolwindow) != 0)
@@ -72,8 +69,7 @@ public class WindowsScreenSourceService : IScreenSourceService
             sources.Add(new ScreenSourceInfo(
                 $"W:{hWnd.ToInt64()}",
                 ScreenDemoSourceKind.Window,
-                titleBuilder.ToString(),
-                false));
+                titleBuilder.ToString()));
 
             return true;
         }, IntPtr.Zero);
@@ -81,7 +77,7 @@ public class WindowsScreenSourceService : IScreenSourceService
         return sources;
     }
 
-    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref Rect lprcMonitor, IntPtr dwData);
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, Rect lprcMonitor, IntPtr dwData);
     private delegate bool WindowEnumProc(IntPtr hWnd, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -101,8 +97,6 @@ public class WindowsScreenSourceService : IScreenSourceService
         public Rect rcWork;
         public int dwFlags;
     }
-
-    private const int MonitorinfofPrimary = 1;
 
     [DllImport("user32.dll")]
     private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);

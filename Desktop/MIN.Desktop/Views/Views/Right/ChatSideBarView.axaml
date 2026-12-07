@@ -20,7 +20,7 @@
 
     <UserControl.Styles>
         <Style Selector="Rectangle.divider">
-            <Setter Property="Fill" Value="#555" />
+            <Setter Property="Fill" Value="#444" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
             <Setter Property="Height" Value="1" />
         </Style>
@@ -65,7 +65,7 @@
                         <StackPanel Margin="0,8,0,0" Spacing="8">
                             <DockPanel>
                                <TextBlock DockPanel.Dock="Left" Text="Хост: " />
-                                <TextBlock DockPanel.Dock="Right"  Text="{Binding HostName}" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding HostName}" />
                                 <Rectangle Classes="divider" />
                             </DockPanel>
 
@@ -75,18 +75,6 @@
                                            Text="{Binding Room.CreatedAt,
                                            Converter={converters:DateConverter},
                                             ConverterParameter={x:Static converters:DateMode.Relative}}" />
-                                <Rectangle Classes="divider" />
-                            </DockPanel>
-
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Text="Кабинет: " />
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Classroom}" />
-                                <Rectangle Classes="divider" />
-                            </DockPanel>
-
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Text="№ Компьютера: " />
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Room.PcNumber}" />
                                 <Rectangle Classes="divider" />
                             </DockPanel>
 
@@ -209,6 +197,54 @@
                                     <TextBlock Text="Добавить адрес" />
                                 </StackPanel>
                             </Button>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+                 <Border Classes="card">
+                    <Expander Classes="main" Header="Ограничения" IsExpanded="False">
+                        <StackPanel Margin="0,8,0,0" Spacing="8">
+                            <StackPanel.Styles>
+                                <Style Selector="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Bottom" />
+                                </Style>
+
+                                <Style Selector="DockPanel > TextBlock:nth-child(2)">
+                                    <Setter Property="FontSize" Value="10" />
+                                    <Setter Property="FontWeight" Value="600" />
+                                    <Setter Property="TextAlignment" Value="Right" />
+                                </Style>
+                            </StackPanel.Styles>
+
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Медленный режим: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding SlowModeInfo}" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Длина сообщения: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding MessageLengthInfo}" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="История: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding HistoryInfo}" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Файлы: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding FilesInfo}" TextWrapping="Wrap" MaxWidth="240" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Сессии: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding SessionsInfo}" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="Функции: " />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding FeaturesInfo}" TextWrapping="Wrap" MaxWidth="240" />
+                                <Rectangle Classes="divider" />
+                            </DockPanel>
                         </StackPanel>
                     </Expander>
                 </Border>

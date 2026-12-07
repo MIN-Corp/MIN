@@ -195,24 +195,6 @@
                                             ConverterParameter={x:Static converters:DateMode.Short}}" />
                                     </StackPanel>
 
-                                    <!-- Cabinet -->
-
-                                    <StackPanel Spacing="8"
-                                        HorizontalAlignment="Center"
-                                        Orientation="Horizontal">
-                                        <TextBlock Text="Кабинет: " />
-                                        <TextBlock Text="{Binding Cabinet}" />
-                                    </StackPanel>
-
-                                    <!-- Computer -->
-
-                                    <StackPanel Spacing="8"
-                                        HorizontalAlignment="Center"
-                                        Orientation="Horizontal">
-                                        <TextBlock Text="№ Компьютера: " />
-                                        <TextBlock Text="{Binding Room.PcNumber}" />
-                                    </StackPanel>
-
                                     <!-- Connected -->
 
                                     <StackPanel
@@ -223,7 +205,6 @@
                                         <TextBlock Text="/" />
                                         <TextBlock Text="{Binding Room.MaximumParticipants}" />
                                     </StackPanel>
-
 
                                     <!-- Addresses -->
 

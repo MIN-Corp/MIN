@@ -9,15 +9,15 @@ using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Messaging;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Stores.Services;
 using MIN.Tests.Common;
 using Moq;
-using MIN.Core.Stores.Contracts.Interfaces;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Messaging;
 
 /// <summary>
 /// Тесты на <see cref="MessageRouter"/>
@@ -40,10 +40,10 @@ public class MessageRouterTests : IDisposable
     private sealed class DuplicationMessage : IMessage
     {
         /// <inheritdoc />
-        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid Id { get; } = Guid.NewGuid();
 
         /// <inheritdoc />
-        public DateTime Timestamp { get; init; } = DateTime.Now;
+        public DateTime Timestamp { get; } = DateTime.Now;
 
         /// <inheritdoc />
         public MessageTypeTag TypeTag => MessageTypeTag.ChatTextMessage;

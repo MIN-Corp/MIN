@@ -1,4 +1,5 @@
-﻿using MIN.Core.Events.Events;
+﻿using MIN.Core.Events.Contracts.Interfaces;
+using MIN.Core.Events.Events;
 using MIN.Core.Events.Services;
 using MIN.Core.Messaging.Stateless;
 using MIN.Core.Messaging.Stateless.RoomRelated.Disconnect;
@@ -9,10 +10,9 @@ using MIN.Core.Services.Moderation;
 using MIN.Core.Transport.Contracts.Enum;
 using MIN.Tests.Common;
 using Moq;
-using MIN.Core.Events.Contracts.Interfaces;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Moderation;
 
 /// <summary>
 /// Тесты на <see cref="NetworkErrorHandler"/>

@@ -13,7 +13,7 @@ public class UnsupportedScreenCaptureService : IScreenCaptureService
         remove { }
     }
 
-    void IScreenCaptureService.Start(ScreenSourceInfo source)
+    void IScreenCaptureService.Start(ScreenSourceInfo source, int fps)
         => throw new PlatformNotSupportedException();
 
     void IScreenCaptureService.Stop()

@@ -10,6 +10,7 @@ using MIN.Core.Protocol.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Core.Services.Contracts.Interfaces.Moderation;
 using MIN.Core.Services.Contracts.Models;
 using MIN.Core.Services.Services;
 using MIN.Core.Stores.Contracts.Interfaces;
@@ -27,7 +28,6 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
 {
     private readonly ITransport transport;
     private readonly IRoomConnectionRegistry registry;
-    private readonly IRoomFactory roomFactory;
     private readonly IEventBus eventBus;
     private readonly PingService pingService;
     private readonly ClientRoomService clientService;
@@ -49,11 +49,12 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
         IRoomConnectionRegistry registry,
         IVersionProvider versionProvider,
         IEventBus eventBus,
+        ISlowModeService slowModeService,
+        IJoinFloodService joinFloodService,
         ILoggerProvider logger)
     {
         this.transport = transport;
         this.registry = registry;
-        this.roomFactory = roomFactory;
         this.eventBus = eventBus;
 
         pingService = new PingService(eventBus, messageSender);
@@ -62,7 +63,7 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
             messageSender, identityService, encryptor, passwordHasher, registry, versionProvider, eventBus, logger, pingService);
 
         hostService = new HostRoomService(roomFactory, hostHandshake, transport, roomStore, eventBus, passwordHasher,
-            registry, identityService, messageRouter, logger, pingService);
+            registry, identityService, messageRouter, slowModeService, joinFloodService, logger, pingService);
 
         SubscribeToEvents();
     }

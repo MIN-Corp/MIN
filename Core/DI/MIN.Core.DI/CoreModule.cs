@@ -72,6 +72,9 @@ public class CoreModule : Module
 
         services.RegisterAsImplementedInterfaces<NetworkErrorHandler>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<BanService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<SlowModeService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<HistoryTrimService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<JoinFloodService>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomConnectionRegistry>(ServiceLifetime.Singleton);
 

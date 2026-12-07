@@ -22,6 +22,11 @@ public sealed record FileTransferFailedEvent : BaseEvent, IRoomScopedEvent
     public Guid SenderId { get; set; }
 
     /// <summary>
+    /// Идентификатор передачи, если событие относится к конкретной передаче
+    /// </summary>
+    public Guid? TransferId { get; set; }
+
+    /// <summary>
     /// Сообщение об ошибке
     /// </summary>
     public string? ErrorMessage { get; set; }

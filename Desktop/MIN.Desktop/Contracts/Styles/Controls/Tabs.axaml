@@ -1,0 +1,96 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <TabControl Classes="room-tabs" Width="420" Height="200">
+            <TabItem Classes="room-tab" Header="Общее" />
+            <TabItem Classes="room-tab" Header="Сеть" IsSelected="True" />
+            <TabItem Classes="room-tab" Header="Ограничения" />
+        </TabControl>
+    </Design.PreviewWith>
+
+    <Style Selector="TabControl.room-tabs">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel>
+                    <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Top">
+                        <ItemsPresenter.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsPresenter.ItemsPanel>
+                    </ItemsPresenter>
+
+                    <ContentPresenter
+                        Name="PART_SelectedContentHost"
+                        Margin="0,12,0,0"
+                        Content="{TemplateBinding SelectedContent}"
+                        ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="TabItem.room-tab">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="FontWeight" Value="700" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    Name="TabHeaderBorder"
+                    Background="Transparent"
+                    CornerRadius="{DynamicResource CornerRadiusDefault}"
+                    Padding="{DynamicResource PaddingButton}">
+                    <ContentPresenter
+                        Name="HeaderPresenter"
+                        Content="{TemplateBinding Header}"
+                        ContentTemplate="{TemplateBinding HeaderTemplate}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+
+        <Style Selector="^ /template/ Border#TabHeaderBorder">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="^:pointerover /template/ Border#TabHeaderBorder">
+            <Setter Property="Background" Value="{DynamicResource SurfaceCardHover}" />
+        </Style>
+
+        <Style Selector="^:selected">
+            <Setter Property="Foreground" Value="{DynamicResource TextOnPrimary}" />
+        </Style>
+
+        <Style Selector="^:selected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextOnPrimary}" />
+        </Style>
+
+        <Style Selector="^:selected /template/ Border#TabHeaderBorder">
+            <Setter Property="Background" Value="{DynamicResource Primary}" />
+        </Style>
+
+        <Style Selector="^:selected:pointerover /template/ Border#TabHeaderBorder">
+            <Setter Property="Background" Value="{DynamicResource PrimaryHover}" />
+        </Style>
+
+        <Style Selector="^:nth-last-child(1)">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+    </Style>
+</Styles>

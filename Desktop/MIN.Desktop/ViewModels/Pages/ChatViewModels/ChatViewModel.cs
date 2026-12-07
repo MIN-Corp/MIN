@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MIN.Core.Entities;
@@ -13,6 +14,7 @@ using MIN.Desktop.Contracts.Interfaces;
 using MIN.Desktop.Infrastructure.Extensions;
 using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Base;
+using MIN.Desktop.ViewModels.Cards.Messages;
 using MIN.Desktop.ViewModels.Windows;
 using MIN.DI.FeatureCollection;
 
@@ -126,6 +128,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     private void InitializeUiActions()
     {
         InitializeLayoutStyles();
+        InitializeTimers();
         InitializeObservableCollections();
     }
 
@@ -136,11 +139,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
             ChangeView(chatSideBarViewModel);
         }
 
-        if (!hasScrolledHistory)
-        {
-            await RestoreScrollOrGoBottomAsync();
-            return;
-        }
+        var previousCards = Messages.ToList();
 
         hasScrolledHistory = false;
         renderedMessageCount = 0;
@@ -149,13 +148,19 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         oldestLoadedMessageId = null;
         canLoadOlderMessages = false;
         isLoadingOlderHistory = false;
+        lastChatMessage = null;
+        lastPrivateChatParticipantId = null;
 
         var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
         var lastHistory = context.Messages.GetRecentHistory().ToList();
+        var cards = await RenderMessagesToBufferAsync(lastHistory, appendOnTop: false);
 
-        DisposeMessageCards();
-        Messages.ClearAndDispose();
-        await RenderMessages(lastHistory);
+        Messages = new AvaloniaList<BaseChatMessageViewModel>(cards);
+
+        foreach (var card in previousCards)
+        {
+            card.Dispose();
+        }
 
         if (lastHistory.Count > 0)
         {
@@ -173,7 +178,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
             canLoadOlderMessages = true;
         }
 
-        await RestoreScrollOrGoBottomAsync();
+        await ScrollToBottomAsync();
     }
 
     private void ActionOnNavigatedFrom(object? sender, EventArgs e)
@@ -242,6 +247,8 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         chatSideBarViewModel.IsOnline = IsOnline;
         IsAvailableForNetwork = IsOnline || IsHost;
         RoomId = room.Id;
+
+        ApplyRoomLimits(room.Limits);
         SubscribeToEvents(featureCollection.Core.EventBus);
 
         await UpdateChatFlow();
@@ -262,7 +269,6 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     private void InitializeConnectionActions()
     {
         InitializeNotifications();
-        InitializeTimers();
         InitializeDemoWindows();
         InitializeParentFormWindowStateEvents();
     }
@@ -294,7 +300,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         }
     }
 
-    private async Task Disconnect(bool asForget)
+    private async Task Disconnect(bool asForget, bool navigateAway = true)
     {
         ClearTypingStatus();
 
@@ -305,7 +311,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
 
         await CleanUpServicesAsync(asForget);
 
-        if (asForget)
+        if (asForget && navigateAway)
         {
             ChangeView(discoveryViewModel);
         }
@@ -318,6 +324,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         roomScope.Dispose();
         errorToken.Dispose();
         await roomCts.CancelAsync();
+        typingTimer.Dispose();
         roomCts.Dispose();
     }
 }

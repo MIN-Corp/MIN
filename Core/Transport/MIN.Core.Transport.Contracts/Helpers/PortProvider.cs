@@ -60,7 +60,10 @@ public static class PortProvider
     public static void ReleasePort(int port, TransportType type)
         => reserved[type].Remove(port);
 
-    private static bool IsPortFree(int port, TransportType type)
+    /// <summary>
+    /// Узнать, свободен ли порт
+    /// </summary>
+    public static bool IsPortFree(int port, TransportType type)
     {
         try
         {

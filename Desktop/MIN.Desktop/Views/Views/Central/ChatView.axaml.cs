@@ -79,7 +79,6 @@ public partial class ChatView : RoutableViewBase<ChatViewModel>
 
         chatVm.HistoryPrependStarted += OnHistoryPrependStarted;
         chatVm.HistoryPrependCompleted += OnHistoryPrependCompleted;
-        chatVm.ScrollRestoreRequested += OnScrollRestoreRequested;
         chatVm.IsVoiceChatActiveChanged += IsVoiceChatActiveChanged;
         chatVm.IsSharingScreenChanged += UpdateVoicePanelGridMinHeight;
         chatVm.IsStreamPoppedOutChanged += UpdateVoicePanelGridMinHeight;
@@ -107,7 +106,6 @@ public partial class ChatView : RoutableViewBase<ChatViewModel>
 
         chatVm.HistoryPrependStarted -= OnHistoryPrependStarted;
         chatVm.HistoryPrependCompleted -= OnHistoryPrependCompleted;
-        chatVm.ScrollRestoreRequested -= OnScrollRestoreRequested;
         chatVm.IsVoiceChatActiveChanged -= IsVoiceChatActiveChanged;
         chatVm.IsSharingScreenChanged -= UpdateVoicePanelGridMinHeight;
         chatVm.IsStreamPoppedOutChanged -= UpdateVoicePanelGridMinHeight;
@@ -173,21 +171,6 @@ public partial class ChatView : RoutableViewBase<ChatViewModel>
         }, DispatcherPriority.Loaded);
     }
 
-    private void OnScrollRestoreRequested(BaseChatMessageViewModel card, double subOffset)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (chatVm is null || chatVm.Messages.IndexOf(card) < 0)
-            {
-                return;
-            }
-
-            MessagesControl.ScrollIntoView(card);
-
-            Dispatcher.UIThread.Post(() => ApplyAnchorOffset(card, subOffset), DispatcherPriority.Loaded);
-        }, DispatcherPriority.Loaded);
-    }
-
     private void OnMessagesScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
         if (chatVm is null)
@@ -198,7 +181,6 @@ public partial class ChatView : RoutableViewBase<ChatViewModel>
         if (e.ViewportDelta.Y < 0 && wasAtBottom)
         {
             chatVm.IsAtBottom = true;
-            chatVm.UpdateScrollAnchor(null, 0);
             wasAtBottom = true;
 
             Dispatcher.UIThread.Post(() =>
@@ -217,17 +199,6 @@ public partial class ChatView : RoutableViewBase<ChatViewModel>
                        >= sv.Extent.Height - threshold;
 
         chatVm.IsAtBottom = atBottom;
-
-        if (atBottom)
-        {
-            chatVm.UpdateScrollAnchor(null, 0);
-        }
-        else if (prependAnchorCard is null)
-        {
-            var (card, subOffset) = FindTopVisibleCard();
-            chatVm.UpdateScrollAnchor(card, subOffset);
-        }
-
         wasAtBottom = atBottom;
 
         if (e.OffsetDelta.Y < 0 && sv.Offset.Y <= TopLoadThreshold)

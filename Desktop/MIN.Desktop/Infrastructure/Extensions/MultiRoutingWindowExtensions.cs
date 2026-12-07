@@ -38,62 +38,55 @@ public static class MultiRoutingWindowExtensions
 
         var contextViewModel = screen.GetViewModelOutOfLayoutType(routableViewModel.LayoutType);
 
-        CancellationTokenSource routingCts;
         if (screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType] != null)
         {
             screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType]!.Cancel();
             screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType]!.Dispose();
         }
         screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        routingCts = screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType]!;
+        var routingCts = screen.ViewChangeBusyCtsByLayout[routableViewModel.LayoutType]!;
 
-        if (routableViewModel.LayoutType == ViewLayoutType.LeftSideBar
-            && screen.LeftSideBarViewModel is IRoutableViewModel leftPriorViewModel)
+        switch (routableViewModel.LayoutType)
         {
-            screen.NavigationStack[routableViewModel.LayoutType].RemoveAll(item => item.GetType() == routableViewModel.GetType());
-            screen.NavigationStack[routableViewModel.LayoutType].Add(leftPriorViewModel);
-        }
-        else if (routableViewModel.LayoutType == ViewLayoutType.Central)
-        {
-            if (screen.CentralViewModel is IRoutableViewModel centralPriorViewModel)
-            {
+            case ViewLayoutType.LeftSideBar
+                when screen.LeftSideBarViewModel is IRoutableViewModel leftPriorViewModel:
                 screen.NavigationStack[routableViewModel.LayoutType].RemoveAll(item => item.GetType() == routableViewModel.GetType());
-                screen.NavigationStack[routableViewModel.LayoutType].Add(centralPriorViewModel);
-            }
-            else
+                screen.NavigationStack[routableViewModel.LayoutType].Add(leftPriorViewModel);
+                break;
+            case ViewLayoutType.Central:
             {
-                centralPriorViewModel = null!;
-            }
-
-            if (rememberedRightSideBar is IRoutableViewModel rememberedRightPriorViewModel
-                && rememberedRightPriorViewModel.RelatedToCentral)
-            {
-                rememberedRightSideBar = null;
-            }
-
-            if (screen.RightSideBarViewModel is IRoutableViewModel rightPriorViewModel
-                && rightPriorViewModel.RelatedToCentral)
-            {
-                if (screen.RightSideBarViewModel is RoutableViewModelBase routableRightSidebar)
+                if (screen.CentralViewModel is IRoutableViewModel centralPriorViewModel)
                 {
-                    routableRightSidebar.CloseView();
+                    screen.NavigationStack[routableViewModel.LayoutType].RemoveAll(item => item.GetType() == routableViewModel.GetType());
+                    screen.NavigationStack[routableViewModel.LayoutType].Add(centralPriorViewModel);
                 }
-                else
+
+                if (rememberedRightSideBar is IRoutableViewModel rememberedRightPriorViewModel
+                    && rememberedRightPriorViewModel.RelatedToCentral)
                 {
-                    screen.RightSideBarViewModel = null;
+                    rememberedRightSideBar = null;
                 }
+
+                if (screen.RightSideBarViewModel is IRoutableViewModel rightPriorViewModel
+                    && rightPriorViewModel.RelatedToCentral)
+                {
+                    if (screen.RightSideBarViewModel is RoutableViewModelBase routableRightSidebar)
+                    {
+                        routableRightSidebar.CloseView();
+                    }
+                    else
+                    {
+                        screen.RightSideBarViewModel = null;
+                    }
+                }
+
+                break;
             }
-        }
-        else if (routableViewModel.LayoutType == ViewLayoutType.RightSideBar
-            && screen.RightSideBarViewModel is IRoutableViewModel rightPriorViewModel)
-        {
-            screen.NavigationStack[routableViewModel.LayoutType].RemoveAll(item => item.GetType() == routableViewModel.GetType());
-            screen.NavigationStack[routableViewModel.LayoutType].Add(rightPriorViewModel);
-        }
-        else
-        {
-            leftPriorViewModel = null!;
-            rightPriorViewModel = null!;
+            case ViewLayoutType.RightSideBar
+                when screen.RightSideBarViewModel is IRoutableViewModel rightPriorViewModel:
+                screen.NavigationStack[routableViewModel.LayoutType].RemoveAll(item => item.GetType() == routableViewModel.GetType());
+                screen.NavigationStack[routableViewModel.LayoutType].Add(rightPriorViewModel);
+                break;
         }
 
         try
@@ -134,9 +127,9 @@ public static class MultiRoutingWindowExtensions
             switch (routableViewModel.LayoutType)
             {
                 case ViewLayoutType.LeftSideBar:
-                    if (screen.LeftSideBarViewModel is IRoutableViewModel routabelLeft && routabelLeft != (IRoutableViewModel)routableViewModel)
+                    if (screen.LeftSideBarViewModel is IRoutableViewModel routableLeft && routableLeft != (IRoutableViewModel)routableViewModel)
                     {
-                        routabelLeft.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
+                        routableLeft.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
                     }
 
                     routableViewModel.OnNavigatedTo?.Invoke(screen.LeftSideBarViewModel, EventArgs.Empty);
@@ -151,9 +144,9 @@ public static class MultiRoutingWindowExtensions
                     break;
 
                 case ViewLayoutType.Central:
-                    if (screen.CentralViewModel is IRoutableViewModel routabelCenter && routabelCenter != (IRoutableViewModel)routableViewModel)
+                    if (screen.CentralViewModel is IRoutableViewModel routableCenter && routableCenter != (IRoutableViewModel)routableViewModel)
                     {
-                        routabelCenter.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
+                        routableCenter.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
                     }
 
                     screen.CentralViewModel = routableViewModel;
@@ -168,9 +161,9 @@ public static class MultiRoutingWindowExtensions
                     break;
 
                 case ViewLayoutType.RightSideBar:
-                    if (screen.RightSideBarViewModel is IRoutableViewModel routabelRight && routabelRight != (IRoutableViewModel)routableViewModel)
+                    if (screen.RightSideBarViewModel is IRoutableViewModel routableRight && routableRight != (IRoutableViewModel)routableViewModel)
                     {
-                        routabelRight.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
+                        routableRight.OnNavigatedFrom?.Invoke(routableViewModel, EventArgs.Empty);
                     }
 
                     routableViewModel.OnNavigatedTo?.Invoke(screen.RightSideBarViewModel, EventArgs.Empty);
@@ -190,9 +183,10 @@ public static class MultiRoutingWindowExtensions
         }
         catch (OperationCanceledException)
         {
-            if (screen.NavigationStack.Count > 0)
+            var layoutStack = screen.NavigationStack[routableViewModel.LayoutType];
+            if (layoutStack.Count > 0)
             {
-                screen.NavigationStack[routableViewModel.LayoutType].Remove(screen.NavigationStack[routableViewModel.LayoutType][^1]);
+                layoutStack.Remove(layoutStack[^1]);
             }
         }
         finally
@@ -242,16 +236,17 @@ public static class MultiRoutingWindowExtensions
         for (var i = screen.NavigationStack[layoutType].Count - 1; i >= 0; i--)
         {
             var target = screen.NavigationStack[layoutType][i];
-            if (type.IsAssignableFrom(target.GetType()))
+            if (!type.IsInstanceOfType(target))
             {
-                // Cleanup the stack up and including the back-target.
-                for (var j = i; j < screen.NavigationStack[target.LayoutType].Count; j++)
-                {
-                    screen.NavigationStack[target.LayoutType].RemoveAt(j);
-                }
-                await screen.ShowAsync(target);
-                return true;
+                continue;
             }
+
+            for (var j = i; j < screen.NavigationStack[target.LayoutType].Count; j++)
+            {
+                screen.NavigationStack[target.LayoutType].RemoveAt(j);
+            }
+            await screen.ShowAsync(target);
+            return true;
         }
         return false;
     }

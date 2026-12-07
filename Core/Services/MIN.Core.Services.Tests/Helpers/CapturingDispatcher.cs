@@ -3,7 +3,7 @@ using MIN.Core.Handlers.Contracts.Dispatcher;
 using MIN.Core.Handlers.Contracts.Models;
 using MIN.Core.Messaging.Contracts.Interfaces;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Helpers;
 
 /// <summary>
 /// Диспетчер, сохраняющий все переданные сообщения для проверок

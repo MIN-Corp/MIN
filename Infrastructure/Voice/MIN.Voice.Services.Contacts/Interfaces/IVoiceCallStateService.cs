@@ -8,7 +8,7 @@ namespace MIN.Voice.Services.Contacts.Interfaces;
 public interface IVoiceCallStateService
 {
     /// <summary>
-    /// Зарегистрировать заинтерисованность в получении звука
+    /// Зарегистрировать заинтересованность в получении звука
     /// </summary>
     void RegisterVoiceCall(Guid roomId, int subRoomId);
 
@@ -18,7 +18,7 @@ public interface IVoiceCallStateService
     SubRoomContext? GetRoomVoiceCallContext();
 
     /// <summary>
-    /// Отписаться от заинтерисованности в получении звука
+    /// Отписаться от заинтересованности в получении звука
     /// </summary>
     void UnregisterVoiceCall();
 

@@ -21,6 +21,7 @@ public sealed class ChatFileService : IChatFileService
     private readonly IRoomFactory roomFactory;
     private readonly IRoomConnectionRegistry registry;
     private readonly IEventBus eventBus;
+    private readonly IRoomStore roomStore;
     private readonly IFileTransferFeatureCollection fileFeatureCollection;
     private readonly IIdentityService identityService;
 
@@ -31,6 +32,7 @@ public sealed class ChatFileService : IChatFileService
         IRoomConnectionRegistry registry,
         IRoomFactory roomFactory,
         IEventBus eventBus,
+        IRoomStore roomStore,
         IFileTransferFeatureCollection fileFeatureCollection,
         IIdentityService identityService)
     {
@@ -38,6 +40,7 @@ public sealed class ChatFileService : IChatFileService
         this.registry = registry;
         this.roomFactory = roomFactory;
         this.eventBus = eventBus;
+        this.roomStore = roomStore;
         this.fileFeatureCollection = fileFeatureCollection;
         this.identityService = identityService;
     }
@@ -54,6 +57,17 @@ public sealed class ChatFileService : IChatFileService
         var replyToMessage = roomFactory.GetOrCreateContext(roomId).Messages.GetMessageById(replyToId ?? Guid.Empty);
         var replyToDescription = (replyToMessage as IDescribable)?.GetDescription();
 
+        var fileSize = fileFeatureCollection.FileHelperService.GetFileSize(filePath);
+
+
+        if (roomStore.TryGetRoom(roomId, out var room)
+            && room.Limits is { MaxFileSizeBytes: > 0 } limits
+            && fileSize > limits.MaxFileSizeBytes)
+        {
+            throw new InvalidOperationException(
+                $"Файл превышает максимальный размер {limits.MaxFileSizeBytes / (1024 * 1024)} МБ");
+        }
+
         var message = new FileMetadataMessage
         {
             TransferId = transferId,
@@ -62,7 +76,7 @@ public sealed class ChatFileService : IChatFileService
             FileName = fileName,
             SenderId = identityService.SelfParticipant.Id,
             FilePath = filePath,
-            FileSize = fileFeatureCollection.FileHelperService.GetFileSize(filePath),
+            FileSize = fileSize,
             RecipientId = recipientId,
             ReplyToMessageId = replyToId,
             ReplyToMessageDescription = replyToDescription,
@@ -84,21 +98,6 @@ public sealed class ChatFileService : IChatFileService
         }
 
         await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);
-
-        if (registry.IsHosting(roomId))
-        {
-            return;
-        }
-
-        await eventBus.PublishAsync(new FileTransferStartedEvent
-        {
-            RoomId = roomId,
-            FileMetadataId = message.Id,
-            FileName = message.FileName,
-            FileSize = message.FileSize,
-            Sender = message.Sender,
-            Direction = FileTransferDirection.Upload,
-        }, cancellationToken);
     }
 
     async Task IChatFileService.RequestFileDownloadAsync(Guid roomId, FileMetadataMessage fileMetadataMessage, CancellationToken cancellationToken)

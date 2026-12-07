@@ -165,9 +165,9 @@ public sealed class UdpDiscoveryService : IDiscoveryService, IAsyncDisposable
                     continue;
                 }
 
-                discoveryResponse.RoomDiscoveryInfos.Add(new RoomDiscoveryInfo()
+                discoveryResponse.RoomDiscoveryInfos.Add(new RoomDiscoveryInfo
                 {
-                    Room = new RoomInfo(room),
+                    Room = new RoomInfo(room) { Limits = null },
                     Endpoints = room.ConnectionAddresses.Where(x => x.Origin == AddressOrigin.Lan && x.Type == TransportType.Tcp), // Должен быть, так как был настроен на это
                 });
             }

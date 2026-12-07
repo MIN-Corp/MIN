@@ -51,12 +51,6 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
     public partial AvaloniaList<ConnectionAddressViewModel> ConnectionAddresses { get; set; } = [];
 
     /// <summary>
-    /// Кабинет
-    /// </summary>
-    [ObservableProperty]
-    public partial string Cabinet { get; set; } = string.Empty;
-
-    /// <summary>
     /// Состояние подключения к комнате
     /// </summary>
     [ObservableProperty]
@@ -90,11 +84,6 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         joined = asJoined;
 
         RenderConnectionAddreses(endpoints);
-
-        Cabinet = string.IsNullOrEmpty(room.Cabinet)
-            ? DesktopConstants.UndefinedPcName
-            : room.Cabinet;
-
         ManageConnectButtonAccessability();
         SubscribeToEvents(eventBus);
     }

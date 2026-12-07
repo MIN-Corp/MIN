@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
 using MIN.Core.Events.Services;
 using MIN.Core.Services.Contracts.Interfaces.Persistence;
@@ -11,10 +12,9 @@ using MIN.Core.Stores.Contracts.Models.Persistence;
 using MIN.Core.Stores.Services;
 using MIN.Tests.Common;
 using Moq;
-using MIN.Core.Events.Contracts.Interfaces;
 using Xunit;
 
-namespace MIN.Core.Services.Tests;
+namespace MIN.Core.Services.Tests.Persistence;
 
 /// <summary>
 /// Тесты на <see cref="RoomPersistenceService"/>

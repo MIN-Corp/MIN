@@ -10,7 +10,7 @@ public interface IScreenCaptureService : IDisposable
     /// <summary>
     /// Начать захват указанного источника
     /// </summary>
-    void Start(ScreenSourceInfo source);
+    void Start(ScreenSourceInfo source, int fps);
 
     /// <summary>
     /// Остановить захват

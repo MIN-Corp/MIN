@@ -23,16 +23,6 @@ public interface IRoomData
     ParticipantInfo HostParticipant { get; }
 
     /// <summary>
-    /// MODIFIED: Кабинет, в котором создалась комната
-    /// </summary>
-    string Cabinet { get; }
-
-    /// <summary>
-    /// MODIFIED: Номер компьютера, в котором создалась комната
-    /// </summary>
-    int PcNumber { get; }
-
-    /// <summary>
     /// Максимальное количество участников
     /// </summary>
     int MaximumParticipants { get; }
@@ -61,4 +51,9 @@ public interface IRoomData
     /// Защищена ли комната паролем
     /// </summary>
     bool HasPassword { get; }
+
+    /// <summary>
+    /// Ограничения комнаты, устанавливаемые хостом (null, если неизвестны)
+    /// </summary>
+    RoomLimits? Limits { get; set; }
 }

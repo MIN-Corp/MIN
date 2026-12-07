@@ -124,16 +124,18 @@
             <Setter Property="Margin" Value="0 0 0 11" />
         </Style>
 
-        <Style Selector="^ StackPanel.form >  TextBlock:nth-child(1)">
+        <Style Selector="^ StackPanel.form > TextBlock:nth-child(1)">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="700" />
             <Setter Property="Margin" Value="0 0 0 11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <Style Selector="^ StackPanel.form >  TextBlock:nth-child(2)">
+        <Style Selector="^ StackPanel.form > TextBlock:nth-child(2)">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="500" />
             <Setter Property="Margin" Value="0 -11 0 11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsVisible" Value="{Binding !$self.Text, Converter={converters:EqualityConverter}}" />
         </Style>
     </Style>
@@ -217,6 +219,7 @@
     <StyleInclude Source="/Contracts/Styles/Controls/TextBoxes.axaml"/>
     <StyleInclude Source="/Contracts/Styles/Controls/ToggleSwitches.axaml"/>
     <StyleInclude Source="/Contracts/Styles/Controls/Expanders.axaml"/>
+    <StyleInclude Source="/Contracts/Styles/Controls/Tabs.axaml"/>
     <StyleInclude Source="/Contracts/Styles/Controls/ProgressBars.axaml"/>
     <StyleInclude Source="/Contracts/Styles/Controls/Sliders.axaml"/>
     <StyleInclude Source="/Contracts/Styles/Controls/ComboBoxes.axaml"/>

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -11,7 +12,6 @@ using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Messaging.RoomRelated;
 using MIN.Core.Stores.Contracts.Constants;
 using MIN.Desktop.Contracts.Enums;
-using MIN.Desktop.Infrastructure.Extensions;
 using MIN.Desktop.ViewModels.Cards.Messages;
 using MIN.Desktop.ViewModels.Cards.Messages.Base;
 using MIN.Desktop.ViewModels.Cards.Messages.Files;
@@ -31,11 +31,16 @@ namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
 public partial class ChatViewModel
 {
     private int maxRenderedMessages = StoreConstants.MessagesPageSize;
+    private AvaloniaList<BaseChatMessageViewModel> messages = [];
 
     /// <summary>
     /// Список сообщений для отображения в UI
     /// </summary>
-    public AvaloniaList<BaseChatMessageViewModel> Messages { get; } = [];
+    public AvaloniaList<BaseChatMessageViewModel> Messages
+    {
+        get => messages;
+        private set => SetProperty(ref messages, value);
+    }
 
     /// <summary>
     /// Raised before a batch of older messages is inserted at the top of the list.
@@ -48,19 +53,10 @@ public partial class ChatViewModel
     /// </summary>
     public event Action? HistoryPrependCompleted;
 
-    /// <summary>
-    /// Raised when the view should restore the scroll position to the given card
-    /// with the given offset (in pixels) from the top of the viewport.
-    /// </summary>
-    public event Action<BaseChatMessageViewModel, double>? ScrollRestoreRequested;
-
-    private readonly int messageMaxPadding = 8;
+    private const int MessageMaxPadding = 8;
     private readonly HashSet<Guid> seenMessageIds = [];
 
     private const int MaxTrackedSeenMessageIds = 10_000;
-
-    private Guid? scrollAnchorMessageId;
-    private double scrollAnchorSubOffset;
 
     private Guid? lastPrivateChatParticipantId;
     private IMessage? lastChatMessage;
@@ -71,6 +67,9 @@ public partial class ChatViewModel
 
     private DateTime? oldestLoadedTimestamp;
     private Guid? oldestLoadedMessageId;
+
+    private bool isBatchRendering;
+    private List<BaseChatMessageViewModel> batchBuffer = [];
 
     private async Task AddMessageToChatFlow(IMessage message, bool appendOnTop = false, bool countTowardCap = true)
     {
@@ -112,14 +111,14 @@ public partial class ChatViewModel
                 return;
         }
 
-        if (ShouldTrimExcessMessages())
+        if (ShouldTrimExcessMessages() && !isBatchRendering)
         {
             TrimOldestMessage();
         }
 
-        if (appendOnTop)
+        if (isBatchRendering)
         {
-            Messages.Insert(0, messageCard);
+            batchBuffer.Add(messageCard);
         }
         else
         {
@@ -131,10 +130,10 @@ public partial class ChatViewModel
             renderedMessageCount++;
         }
 
-        if (!appendOnTop)
+        if (!appendOnTop && !isBatchRendering)
         {
             if (!IsAtBottom && message.SenderId != localParticipant.Id
-                && !seenMessageIds.Contains(message.Id))
+                            && !seenMessageIds.Contains(message.Id))
             {
                 MissedMessagesCount++;
             }
@@ -152,8 +151,8 @@ public partial class ChatViewModel
 
     private async Task UpdateChatFlow()
     {
-        DisposeMessageCards();
-        Messages.ClearAndDispose();
+        var previousCards = Messages.ToList();
+
         hasScrolledHistory = false;
         renderedMessageCount = 0;
         maxRenderedMessages = StoreConstants.MessagesPageSize;
@@ -161,45 +160,56 @@ public partial class ChatViewModel
         oldestLoadedMessageId = null;
         canLoadOlderMessages = false;
         isLoadingOlderHistory = false;
+        lastChatMessage = null;
+        lastPrivateChatParticipantId = null;
 
         var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
         var messages = context.Messages.GetRecentHistory().ToList();
+        var cards = await RenderMessagesToBufferAsync(messages, appendOnTop: false);
 
-        await RenderMessages(messages);
+        Messages = new AvaloniaList<BaseChatMessageViewModel>(cards);
+
+        foreach (var card in previousCards)
+        {
+            card.Dispose();
+        }
 
         if (room.TotalMessageCount > StoreConstants.MessagesPageSize)
         {
             canLoadOlderMessages = true;
         }
 
-        oldestLoadedTimestamp = messages[0].Timestamp;
-        oldestLoadedMessageId = messages[0].Id;
-
-        await RestoreScrollOrGoBottomAsync();
-    }
-
-    /// <summary>
-    /// Запомнить якорь прокрутки: первое видимое сообщение и его отступ от верха
-    /// </summary>
-    public void UpdateScrollAnchor(BaseChatMessageViewModel? topCard, double subOffset)
-    {
-        scrollAnchorMessageId = topCard?.Message?.Id;
-        scrollAnchorSubOffset = subOffset;
-    }
-
-    private Task RestoreScrollOrGoBottomAsync()
-    {
-        var anchorCard = scrollAnchorMessageId is { } anchorId
-            ? Messages.FirstOrDefault(x => x.Message?.Id == anchorId)
-            : null;
-
-        if (anchorCard != null)
+        if (messages.Count > 0)
         {
-            ScrollRestoreRequested?.Invoke(anchorCard, scrollAnchorSubOffset);
-            return Task.CompletedTask;
+            oldestLoadedTimestamp = messages[0].Timestamp;
+            oldestLoadedMessageId = messages[0].Id;
         }
 
-        return ScrollToBottomAsync();
+        await ScrollToBottomAsync();
+    }
+
+    private async Task<List<BaseChatMessageViewModel>> RenderMessagesToBufferAsync(List<IMessage> messages, bool appendOnTop)
+    {
+        batchBuffer = [];
+        isBatchRendering = true;
+        List<BaseChatMessageViewModel> buffer;
+
+        try
+        {
+            foreach (var message in messages)
+            {
+                await AddMessageToChatFlow(message, appendOnTop);
+            }
+
+            buffer = batchBuffer;
+        }
+        finally
+        {
+            isBatchRendering = false;
+            batchBuffer = [];
+        }
+
+        return buffer;
     }
 
     private void DisposeMessageCards()
@@ -210,22 +220,19 @@ public partial class ChatViewModel
         }
     }
 
-    private async Task RenderMessages(List<IMessage> messages, bool appendOnTop = false)
+    private async Task RenderMessagesOnTop(List<IMessage> messages)
     {
-        if (appendOnTop && messages.Count > 0)
+        if (messages.Count == 0)
         {
-            HistoryPrependStarted?.Invoke();
+            return;
         }
 
-        foreach (var message in messages)
-        {
-            await AddMessageToChatFlow(message, appendOnTop);
-        }
+        HistoryPrependStarted?.Invoke();
 
-        if (appendOnTop && messages.Count > 0)
-        {
-            HistoryPrependCompleted?.Invoke();
-        }
+        var cards = await RenderMessagesToBufferAsync(messages, appendOnTop: true);
+        Messages.InsertRange(0, cards);
+
+        HistoryPrependCompleted?.Invoke();
     }
 
     private void RemoveMessage(Guid id)
@@ -306,7 +313,7 @@ public partial class ChatViewModel
                 return;
             }
 
-            await RenderMessages(olderInMemory, appendOnTop: true);
+            await RenderMessagesOnTop(olderInMemory);
             hasScrolledHistory = true;
 
             if (olderInMemory.Count > 0)
@@ -415,6 +422,12 @@ public partial class ChatViewModel
         var removeHeaders = isSelf || lastChatMessage?.SenderId == msg.SenderId;
         var timePadding = CalculateTimePadding(msg.Timestamp);
 
+        if (!File.Exists(msg.FilePath)
+            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+        {
+            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+        }
+
         var card = new ChatFileMessageViewModel(featureCollection.FileTransfer,
             dialogService, roomScope, msg, timePadding,
             localParticipant, isHost, removeHeaders, parentWindow.Clipboard, IsAvailableForNetwork);
@@ -439,6 +452,12 @@ public partial class ChatViewModel
     {
         var removeHeaders = isSelf || lastChatMessage?.SenderId == msg.SenderId;
         var timePadding = CalculateTimePadding(msg.Timestamp);
+
+        if (!File.Exists(msg.FilePath)
+            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+        {
+            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+        }
 
         var card = new ChatFileImagePreviewMessageViewModel(featureCollection.FileTransfer,
             dialogService, roomScope, msg, timePadding,
@@ -537,7 +556,7 @@ public partial class ChatViewModel
         }
 
         var minutes = (int)(timestamp - lastChatMessage.Timestamp).TotalMinutes;
-        var gap = Math.Min(minutes, messageMaxPadding);
+        var gap = Math.Min(minutes, MessageMaxPadding);
         return new Thickness(0, gap, 0, 0);
     }
 
