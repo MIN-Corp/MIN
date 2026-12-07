@@ -349,13 +349,32 @@ public partial class ChatViewModel
            && SendingMessage.Length <= MaxMessageLength
            && SlowModeRemaining <= TimeSpan.Zero;
 
-    private async Task SendSelfStatusChangedMessage(OnlineStatus newStatus)
+    private async Task SendSelfStatusChangedMessage(OnlineStatus status)
     {
+        if (status == lastSentStatus && pendingStatus is null)
+        {
+            return;
+        }
+
+        if ((DateTime.UtcNow - lastStatusSentAt).TotalSeconds >= 1)
+        {
+            await SendStatusNow(status);
+            return;
+        }
+
+        pendingStatus = status;
+        statusFlushTimer.Start();
+    }
+
+    private async Task SendStatusNow(OnlineStatus status)
+    {
+        lastSentStatus = status;
+        lastStatusSentAt = DateTime.UtcNow;
 #if DEBUG
         try
         {
             await featureCollection.Chat.ChatStatusService.SendSelfOnlineStatusChangedAsync(RoomId,
-                newStatus,
+                status,
                 roomCts.Token
             );
         }
@@ -369,7 +388,7 @@ public partial class ChatViewModel
         try
         {
             await featureCollection.Chat.ChatStatusService.SendSelfOnlineStatusChangedAsync(RoomId,
-                newStatus,
+                status,
                 roomCts.Token
             );
         }

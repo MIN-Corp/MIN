@@ -128,6 +128,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     private void InitializeUiActions()
     {
         InitializeLayoutStyles();
+        InitializeTimers();
         InitializeObservableCollections();
     }
 
@@ -268,7 +269,6 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     private void InitializeConnectionActions()
     {
         InitializeNotifications();
-        InitializeTimers();
         InitializeDemoWindows();
         InitializeParentFormWindowStateEvents();
     }
@@ -324,6 +324,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         roomScope.Dispose();
         errorToken.Dispose();
         await roomCts.CancelAsync();
+        typingTimer.Dispose();
         roomCts.Dispose();
     }
 }

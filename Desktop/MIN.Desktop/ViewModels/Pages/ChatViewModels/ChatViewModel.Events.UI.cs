@@ -29,11 +29,16 @@ namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
 /// </summary>
 public partial class ChatViewModel
 {
-    private Timer? typingTimer;
+    private readonly Timer typingTimer = new() { Interval = 3000 };
     private readonly DispatcherTimer slowModeTimer = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, Dispatcher.UIThread);
     private bool isParentWindowActive = true;
     private bool isParentWindowClosed = true;
     private int? activeVoiceChatSubroomId;
+
+    private OnlineStatus? pendingStatus;
+    private OnlineStatus? lastSentStatus;
+    private DateTime lastStatusSentAt = DateTime.MinValue;
+    private readonly DispatcherTimer statusFlushTimer = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, Dispatcher.UIThread);
 
     [ObservableProperty]
     public partial int CaretIndex { get; set; }
@@ -176,16 +181,33 @@ public partial class ChatViewModel
 
     private void InitializeTimers()
     {
-        typingTimer = new Timer { Interval = 3000 };
         typingTimer.Elapsed += (_, _) => OnTypingTimerStop();
         callTimer.Tick += OnCallTimerTick;
         slowModeTimer.Tick += OnSlowModeTimerTick;
+        statusFlushTimer.Tick += OnStatusFlushTimerTick;
     }
 
     private void OnTypingTimerStop()
     {
-        typingTimer?.Stop();
-        _ = SendSelfStatusChangedMessage(GetRestingStatus());
+        typingTimer.Stop();
+
+        if (IsOnline)
+        {
+            _ = SendSelfStatusChangedMessage(GetRestingStatus());
+        }
+    }
+
+    private async void OnStatusFlushTimerTick(object? sender, EventArgs e)
+    {
+        statusFlushTimer.Stop();
+
+        if (pendingStatus is not { } status)
+        {
+            return;
+        }
+
+        pendingStatus = null;
+        await SendStatusNow(status);
     }
 
     private void OnCallTimerTick(object? sender, EventArgs e)
@@ -548,7 +570,7 @@ public partial class ChatViewModel
     [RelayCommand]
     private void MessageTextChanged()
     {
-        if (!IsOnline || typingTimer == null)
+        if (!IsOnline)
         {
             return;
         }
@@ -582,12 +604,11 @@ public partial class ChatViewModel
 
     private void DisableAllConnectionActions()
     {
-        typingTimer?.Dispose();
-        typingTimer = null;
         ClearTypingStatus();
 
         VoiceChatParticipants.Clear();
         IsMuted = false;
+        typingTimer.Stop();
         callTimer.Stop();
         activeVoiceChatSubroomId = null;
         IsInVoiceChat = false;
@@ -608,7 +629,7 @@ public partial class ChatViewModel
 
     private async void Parent_Deactivate(object? sender, EventArgs e)
     {
-        typingTimer?.Stop();
+        typingTimer.Stop();
         await SendSelfStatusChangedMessage(OnlineStatus.Offline);
         isParentWindowActive = false;
     }
@@ -620,10 +641,7 @@ public partial class ChatViewModel
         isParentWindowActive = true;
     }
 
-    private void Parent_OnMinimizedToTray()
-    {
-        isParentWindowClosed = true;
-    }
+    private void Parent_OnMinimizedToTray() => isParentWindowClosed = true;
 
     [RelayCommand]
     private async Task PasteData() => await PasteDataFromClipboard();
