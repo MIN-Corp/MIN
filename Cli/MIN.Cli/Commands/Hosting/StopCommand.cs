@@ -1,0 +1,49 @@
+﻿using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Stores.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
+
+namespace MIN.Cli.Commands.Hosting;
+
+/// <summary>
+/// Команда остановки текущей комнаты
+/// </summary>
+public class StopCommand : ICliCommand
+{
+    private readonly IRoomLifecycleManager lifecycle;
+    private readonly IRoomStore roomStore;
+    private readonly IRoomSelection selection;
+    private readonly IConsole console;
+
+    /// <summary>
+    /// Инициализирует новый экземпляр <see cref="StopCommand"/>
+    /// </summary>
+    public StopCommand(IRoomLifecycleManager lifecycle, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    {
+        this.lifecycle = lifecycle;
+        this.roomStore = roomStore;
+        this.selection = selection;
+        this.console = console;
+    }
+
+    string ICliCommand.Name => "stop";
+
+    string ICliCommand.Description => "Остановить текущую комнату (сохраняется в файл)";
+
+    string? ICliCommand.Usage => null;
+
+    async Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
+    {
+        if (selection.CurrentRoomId is not { } roomId)
+        {
+            console.WriteLine("Комната не выбрана. Используйте `use <номер>` или `host`.");
+            return;
+        }
+
+        var name = roomStore.TryGetRoom(roomId, out var room) ? room.Name : roomId.ToString();
+
+        await lifecycle.StopHostingAsync(roomId);
+        selection.Clear();
+
+        console.WriteLine($"Комната \"{name}\" остановлена и сохранена");
+    }
+}
