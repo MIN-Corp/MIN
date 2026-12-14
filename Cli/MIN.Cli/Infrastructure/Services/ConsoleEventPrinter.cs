@@ -34,12 +34,25 @@ public class ConsoleEventPrinter : IDisposable
             Show(PrinterCategory.Files, $"++ файл {e.Message.FileName} ({FormatSize(e.Message.FileSize)}) от {e.Message.SenderName}")));
         subscriptions.Add(bus.Subscribe<FileTransferStartedEvent>((e, _) =>
             Show(PrinterCategory.Files, $"== передача началась: {e.FileName} ({FormatSize(e.FileSize)})")));
-        subscriptions.Add(bus.Subscribe<FileTransferCompletedEvent>((_, _) =>
-            Show(PrinterCategory.Files, $"== передача завершена")));
+        subscriptions.Add(bus.Subscribe<FileTransferCompletedEvent>((e, _) =>
+            Show(PrinterCategory.Files, e.FilePath is null
+                ? "== передача завершена"
+                : $"== передача завершена: {e.FilePath}")));
         subscriptions.Add(bus.Subscribe<FileTransferFailedEvent>((e, _) =>
             Show(PrinterCategory.Files, $"! передача не удалась: {e.ErrorMessage ?? "без причины"}")));
         subscriptions.Add(bus.Subscribe<ErrorOccurredEvent>((e, _) =>
             Show(PrinterCategory.Errors, $"[ошибка] {e.ErrorMessage}")));
+    }
+
+    /// <summary>
+    /// Текущие категории вывода
+    /// </summary>
+    public IReadOnlyCollection<PrinterCategory> GetCategories()
+    {
+        lock (filterLock)
+        {
+            return [.. categories];
+        }
     }
 
     /// <summary>

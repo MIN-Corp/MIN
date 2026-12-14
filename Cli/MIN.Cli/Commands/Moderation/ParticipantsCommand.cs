@@ -1,4 +1,6 @@
-﻿using MIN.Cli.Contracts.Interfaces;
+﻿using MIN.Cli.Contracts.Exceptions;
+using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Stores.Contracts.Interfaces;
 
@@ -33,7 +35,7 @@ public class ParticipantsCommand : ICliCommand
     {
         if (selection.CurrentRoomId is not { } roomId)
         {
-            console.WriteLine("Комната не выбрана. Используйте `use <номер>` или `host`.");
+            console.WriteLine("Комната не выбрана. Используйте `create`, `use <номер>` или `host`.");
             return Task.CompletedTask;
         }
 
@@ -58,5 +60,45 @@ public class ParticipantsCommand : ICliCommand
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Порядок списка: хост, затем по имени; его же используют kick/ban
+    /// </summary>
+    static internal IEnumerable<Participant> OrderParticipants(IEnumerable<Participant> participants, Guid hostId) =>
+        participants
+            .OrderBy(p => p.Id == hostId ? 0 : 1)
+            .ThenBy(p => p.Name, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Разрешить цель по номеру из `participants`, Id или точному имени
+    /// </summary>
+    static internal Participant ResolveParticipant(Room room, Guid hostId, string target)
+    {
+        var participants = OrderParticipants(room.CurrentParticipants, hostId).ToList();
+
+        if (Guid.TryParse(target, out var participantId))
+        {
+            return participants.FirstOrDefault(p => p.Id == participantId)
+                   ?? throw new CliArgsException($"Участник не найден: {target}");
+        }
+
+        if (int.TryParse(target, out var index) && index >= 1 && index <= participants.Count)
+        {
+            return participants[index - 1];
+        }
+
+        var matches = participants
+            .Where(p => p.Name.Equals(target, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (matches.Count != 1)
+        {
+            throw new CliArgsException(matches.Count == 0
+                ? $"Участник не найден: {target}"
+                : $"Неоднозначное имя участника: {target}");
+        }
+
+        return matches[0];
     }
 }

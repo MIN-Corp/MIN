@@ -38,7 +38,7 @@ public class ChatCommand : ICliCommand
     {
         if (selection.CurrentRoomId is not { } roomId)
         {
-            console.WriteLine("Комната не выбрана. Используйте `use <номер>` или `host`.");
+            console.WriteLine("Комната не выбрана. Используйте `create`, `use <номер>` или `host`.");
             return Task.CompletedTask;
         }
 
@@ -66,19 +66,11 @@ public class ChatCommand : ICliCommand
         return message switch
         {
             ChatTextMessage text => $"[{time}] {text.SenderName}: {text.Content}",
-            FileMetadataMessage file => $"[{time}] файл {file.FileName} ({FormatSize(file.FileSize)}) от {file.SenderName}",
+            FileMetadataMessage file => $"[{time}] файл {file.FileName} ({CliFormat.FormatSize(file.FileSize)}) от {file.SenderName}",
             IDescribable describable => $"[{time}] {describable.GetDescription()}",
             _ => $"[{time}] ({message.TypeTag})",
         };
     }
-
-    private static string FormatSize(long bytes) => bytes switch
-    {
-        < 1024 => $"{bytes} Б",
-        < 1024 * 1024 => $"{(double)bytes / 1024:F1} КБ",
-        < 1024L * 1024 * 1024 => $"{(double)bytes / (1024 * 1024):F1} МБ",
-        _ => $"{(double)bytes / (1024L * 1024 * 1024):F1} ГБ",
-    };
 
     private sealed class ChatArgs
     {

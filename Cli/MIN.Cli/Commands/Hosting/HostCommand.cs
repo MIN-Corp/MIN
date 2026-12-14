@@ -2,19 +2,22 @@
 using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
+using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
-using MIN.Core.Transport.Contracts.Models;
+using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Hosting;
 
 /// <summary>
-/// Команда запуска хостинга комнаты
+/// Команда повторного запуска сохранённой комнаты
 /// </summary>
 public class HostCommand : ICliCommand
 {
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(HostArgs));
     private readonly IRoomLifecycleManager lifecycle;
+    private readonly IRoomStore roomStore;
+    private readonly IRoomFactory roomFactory;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
@@ -22,17 +25,21 @@ public class HostCommand : ICliCommand
     /// Инициализирует новый экземпляр <see cref="HostCommand"/>
     /// </summary>
     public HostCommand(IRoomLifecycleManager lifecycle,
+        IRoomStore roomStore,
+        IRoomFactory roomFactory,
         IRoomSelection selection,
         IConsole console)
     {
         this.lifecycle = lifecycle;
+        this.roomStore = roomStore;
+        this.roomFactory = roomFactory;
         this.selection = selection;
         this.console = console;
     }
 
     string ICliCommand.Name => "host";
 
-    string ICliCommand.Description => "Запустить или создать комнату";
+    string ICliCommand.Description => "Запустить сохранённую комнату";
 
     string ICliCommand.Usage => usage;
 
@@ -40,53 +47,98 @@ public class HostCommand : ICliCommand
     {
         var a = CliArgsBinder.Bind<HostArgs>(args);
 
+        if (!TryResolveTarget(a.Target, out var room))
+        {
+            return;
+        }
+
+        if (room.IsOnline)
+        {
+            selection.SetRoom(room.Id);
+            console.WriteLine($"Комната \"{room.Name}\" уже онлайн — выбрана");
+            return;
+        }
+
         if (a.Port is < 0 or > ushort.MaxValue)
         {
             throw new CliArgsException($"Порт должен быть в диапазоне 0..{ushort.MaxValue}");
         }
 
-        var roomInfo = new RoomInfo { Name = a.Name };
+        // RoomInfo(IRoomData) сохраняет Id — по нему движок понимает, что это rehost,
+        // и восстанавливает LocalRoomSettings (баны, пароль, кастомные адреса)
+        var roomInfo = new RoomInfo(room);
+        var networkOptions = room.LocalRoomSettings.NetworkOptions;
 
-        if (a.MaximumParticipants.HasValue)
+        if (a.Port.HasValue)
         {
-            roomInfo.MaximumParticipants = a.MaximumParticipants.Value;
+            networkOptions.PrefferredPort = (ushort)a.Port.Value;
         }
 
-        var networkOptions = new NetworkOptions
-        {
-            PrefferredPort = (ushort)(a.Port ?? 5550),
-            // EnableLocalDiscovery = false, // VPS: локальный UDP-broadcast бесполезен
-        };
+        var hosted = await lifecycle.StartHostingAsync(roomInfo, networkOptions, a.Password, ct);
+        selection.SetRoom(hosted.Id);
+        console.WriteLine($"Комната \"{hosted.Name}\" запущена повторно: {string.Join(", ", hosted.ConnectionAddresses.Select(e => e.GetAddress()))}");
+    }
 
-        var room = await lifecycle.StartHostingAsync(roomInfo, networkOptions, a.Password, ct);
-        selection.SetRoom(room.Id);
-        console.WriteLine($"Комната \"{room.Name}\" (id: {room.Id}) запущена: {string.Join(", ", room.ConnectionAddresses.Select(e => e.GetAddress()))}");
+    /// <summary>
+    /// Разрешить цель: без аргумента — текущая комната; иначе номер/Id/имя как в `use`
+    /// </summary>
+    private bool TryResolveTarget(string? target, out Room room)
+    {
+        if (target is null)
+        {
+            if (selection.CurrentRoomId is { } roomId
+                && roomStore.TryGetRoom(roomId, out room!))
+            {
+                return true;
+            }
+
+            console.WriteLine("Комната не выбрана. Используйте `create`, `use <номер>` или `host`.");
+            room = null!;
+            return false;
+
+        }
+
+        var rooms = RoomsCommand.OrderRooms(roomStore.GetAllRooms(), roomFactory).ToList();
+        Room? resolved;
+
+        if (Guid.TryParse(target, out var existingRoomId))
+        {
+            resolved = rooms.FirstOrDefault(r => r.Id == existingRoomId);
+        }
+        else if (int.TryParse(target, out var index) && index >= 1 && index <= rooms.Count)
+        {
+            resolved = rooms[index - 1];
+        }
+        else
+        {
+            var matches = rooms
+                .Where(r => r.Name.Equals(target, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            resolved = matches.Count == 1 ? matches[0] : null;
+        }
+
+        room = resolved ?? throw new CliArgsException($"Комната не найдена: {target}");
+        return true;
     }
 
     private sealed class HostArgs
     {
         /// <summary>
-        /// Название комнаты
+        /// Комната для запуска; без аргумента — текущая
         /// </summary>
-        [CliOption("name", Required = true, Meta = "имя", Description = "Название комнаты")]
-        public string Name { get; init; } = null!;
+        [CliPositional(0, Meta = "номер|id|имя", Description = "Комната для запуска; без аргумента — текущая")]
+        public string? Target { get; init; }
 
         /// <summary>
         /// Предпочитаемый порт
         /// </summary>
-        [CliOption("port", Meta = "N", Description = "Предпочитаемый TCP порт (по умолчанию 5550, при занятости берётся следующий)")]
+        [CliOption("port", Meta = "N", Description = "Предпочитаемый TCP порт (по умолчанию — сохранённый)")]
         public int? Port { get; init; }
 
         /// <summary>
-        /// Пароль комнаты
+        /// Новый пароль
         /// </summary>
-        [CliOption("password", Meta = "пароль", Description = "Пароль комнаты")]
+        [CliOption("password", Meta = "пароль", Description = "Заменить пароль комнаты (иначе остаётся прежний)")]
         public string? Password { get; init; }
-
-        /// <summary>
-        /// Лимит участников
-        /// </summary>
-        [CliOption("max", Meta = "N", Description = "Максимум участников")]
-        public int? MaximumParticipants { get; init; }
     }
 }

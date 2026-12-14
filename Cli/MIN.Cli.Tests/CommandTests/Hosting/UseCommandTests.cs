@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using MIN.Cli.Commands.Hosting;
+using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
@@ -16,10 +17,11 @@ namespace MIN.Cli.Tests.CommandTests.Hosting;
 public class UseCommandTests
 {
     private readonly Mock<IRoomStore> roomStore = new();
+    private readonly Mock<IRoomFactory> roomFactory = new();
     private readonly RoomSelection selection = new();
     private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new UseCommand(roomStore.Object, selection, console);
+    private ICliCommand CreateCommand() => new UseCommand(roomStore.Object, roomFactory.Object, selection, console);
 
     private void SetupRooms(params Room[] rooms)
     {
@@ -87,7 +89,7 @@ public class UseCommandTests
         var act = () => CreateCommand().ExecuteAsync(["test"], CancellationToken.None);
 
         // Assert
-        await act.Should().ThrowAsync<MIN.Cli.Contracts.Exceptions.CliArgsException>()
+        await act.Should().ThrowAsync<CliArgsException>()
             .WithMessage("*Комната не найдена*");
         selection.CurrentRoomId.Should().BeNull();
     }
@@ -104,7 +106,7 @@ public class UseCommandTests
         var act = () => CreateCommand().ExecuteAsync(["wat"], CancellationToken.None);
 
         // Assert
-        await act.Should().ThrowAsync<MIN.Cli.Contracts.Exceptions.CliArgsException>()
+        await act.Should().ThrowAsync<CliArgsException>()
             .WithMessage("*Комната не найдена*");
     }
 }

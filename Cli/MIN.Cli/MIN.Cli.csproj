@@ -15,11 +15,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\DI\MIN.DI\MIN.DI.csproj" />
+        <InternalsVisibleTo Include="MIN.Cli.Tests" />
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Contracts\Models\" />
+        <ProjectReference Include="..\..\DI\MIN.DI\MIN.DI.csproj" />
     </ItemGroup>
 
 </Project>

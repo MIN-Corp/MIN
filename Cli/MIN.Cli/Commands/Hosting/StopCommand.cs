@@ -35,7 +35,7 @@ public class StopCommand : ICliCommand
     {
         if (selection.CurrentRoomId is not { } roomId)
         {
-            console.WriteLine("Комната не выбрана. Используйте `use <номер>` или `host`.");
+            console.WriteLine("Комната не выбрана. Используйте `create`, `use <номер>` или `host`.");
             return;
         }
 

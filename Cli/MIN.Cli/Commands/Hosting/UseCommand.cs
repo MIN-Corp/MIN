@@ -13,15 +13,20 @@ namespace MIN.Cli.Commands.Hosting;
 public class UseCommand : ICliCommand
 {
     private readonly IRoomStore roomStore;
+    private readonly IRoomFactory roomFactory;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="UseCommand"/>
     /// </summary>
-    public UseCommand(IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public UseCommand(IRoomStore roomStore,
+        IRoomFactory roomFactory,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.roomStore = roomStore;
+        this.roomFactory = roomFactory;
         this.selection = selection;
         this.console = console;
     }
@@ -35,11 +40,11 @@ public class UseCommand : ICliCommand
     Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
         var a = CliArgsBinder.Bind<UseArgs>(args);
-        var rooms = RoomsCommand.OrderRooms(roomStore.GetAllRooms()).ToList();
+        var rooms = RoomsCommand.OrderRooms(roomStore.GetAllRooms(), roomFactory).ToList();
 
         if (rooms.Count == 0)
         {
-            console.WriteLine("Комнат нет. Запустите: host --name <имя>");
+            console.WriteLine("Комнат нет. Запустите: create --name <имя>");
             return Task.CompletedTask;
         }
 

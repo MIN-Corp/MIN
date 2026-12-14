@@ -1,9 +1,9 @@
 ﻿using FluentAssertions;
-using MIN.Cli.Infrastructure.Services;
-using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Events;
 using MIN.Chat.Messaging;
 using MIN.Cli.Contracts.Enums;
+using MIN.Cli.Infrastructure.Services;
+using MIN.Cli.Tests.Fixtures;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
@@ -15,7 +15,7 @@ using MIN.FileTransfer.Messaging;
 using MIN.Tests.Common;
 using Xunit;
 
-namespace MIN.Cli.Tests;
+namespace MIN.Cli.Tests.ServiceTests;
 
 /// <summary>
 /// Тесты <see cref="ConsoleEventPrinter"/>

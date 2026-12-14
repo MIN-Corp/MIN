@@ -5,7 +5,7 @@ using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using Xunit;
 
-namespace MIN.Cli.Tests;
+namespace MIN.Cli.Tests.ServiceTests;
 
 /// <summary>
 /// Тесты <see cref="CommandRouter"/>

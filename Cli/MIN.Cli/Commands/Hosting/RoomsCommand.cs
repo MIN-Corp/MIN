@@ -10,15 +10,20 @@ namespace MIN.Cli.Commands.Hosting;
 public class RoomsCommand : ICliCommand
 {
     private readonly IRoomStore roomStore;
+    private readonly IRoomFactory roomFactory;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="RoomsCommand"/>
     /// </summary>
-    public RoomsCommand(IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public RoomsCommand(IRoomStore roomStore,
+        IRoomFactory roomFactory,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.roomStore = roomStore;
+        this.roomFactory = roomFactory;
         this.selection = selection;
         this.console = console;
     }
@@ -31,11 +36,11 @@ public class RoomsCommand : ICliCommand
 
     Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
-        var rooms = OrderRooms(roomStore.GetAllRooms()).ToList();
+        var rooms = OrderRooms(roomStore.GetAllRooms(), roomFactory).ToList();
 
         if (rooms.Count == 0)
         {
-            console.WriteLine("Комнат нет. Запустите: host --name <имя>");
+            console.WriteLine("Комнат нет. Запустите: create --name <имя>");
             return Task.CompletedTask;
         }
 
@@ -53,12 +58,23 @@ public class RoomsCommand : ICliCommand
     }
 
     /// <summary>
-    /// Порядок списка: сначала онлайн, затем по имени; его же использует use
+    /// Порядок списка: по времени последней активности, как в MainSideBarView; его же используют use и host
     /// </summary>
-    internal static IEnumerable<Room> OrderRooms(IEnumerable<Room> rooms)  // ← Room: MIN.Core.Entities
-    {
-        return rooms
-            .OrderBy(r => r.IsOnline ? 0 : 1)
+    static internal IEnumerable<Room> OrderRooms(IEnumerable<Room> rooms, IRoomFactory roomFactory) =>
+        rooms
+            .OrderByDescending(r => GetLastActivity(r, roomFactory))
             .ThenBy(r => r.Name, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Время последней активности: timestamp последнего сообщения, иначе время создания комнаты
+    /// </summary>
+    static internal DateTime GetLastActivity(Room room, IRoomFactory roomFactory)
+    {
+        if (roomFactory.GetRoomContext(room.Id) is { } context)
+        {
+            return context.Messages.GetLastMessage()?.Timestamp ?? room.CreatedAt;
+        }
+
+        return room.CreatedAt;
     }
 }

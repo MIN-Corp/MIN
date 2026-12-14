@@ -3,7 +3,7 @@ using MIN.Cli.Infrastructure.Services;
 using MIN.Tests.Common;
 using Xunit;
 
-namespace MIN.Cli.Tests;
+namespace MIN.Cli.Tests.ServiceTests;
 
 /// <summary>
 /// Тесты <see cref="FileInputHistory"/>
