@@ -2,9 +2,11 @@
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Messaging;
 using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Models;
+using MIN.FileTransfer.Messaging;
 
 namespace MIN.Cli.Commands.Chat;
 
@@ -15,16 +17,25 @@ public class EditCommand : ICliCommand
 {
     private readonly IChatMessageService chatMessageService;
     private readonly IRoomFactory roomFactory;
+    private readonly IIdentityService identityService;
+    private readonly IRoomStore roomStore;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="EditCommand"/>
     /// </summary>
-    public EditCommand(IChatMessageService chatMessageService, IRoomFactory roomFactory, IRoomSelection selection, IConsole console)
+    public EditCommand(IChatMessageService chatMessageService,
+        IRoomFactory roomFactory,
+        IIdentityService identityService,
+        IRoomStore roomStore,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.chatMessageService = chatMessageService;
         this.roomFactory = roomFactory;
+        this.identityService = identityService;
+        this.roomStore = roomStore;
         this.selection = selection;
         this.console = console;
     }
@@ -52,9 +63,21 @@ public class EditCommand : ICliCommand
         var message = ResolveMessage(context, args[0]);
         var newContent = string.Join(' ', args[1..]);
 
-        if (message is not ChatTextMessage)
+        if (message is not ChatTextMessage && message is not FileMetadataMessage)
         {
             throw new CliArgsException("Редактировать можно только текстовые сообщения");
+        }
+
+        if (message.SenderId != identityService.SelfParticipant.Id)
+        {
+            throw new CliArgsException("Сообщение, которое вы хотели отредактировать, было отправлено не вами");
+        }
+
+        var maxLength = roomStore.TryGetRoom(roomId, out var room) ? room.Limits?.MaxMessageLength ?? 0 : 0;
+
+        if (maxLength > 0 && newContent.Length > maxLength)
+        {
+            throw new CliArgsException($"Сообщение превышает максимальную длину {maxLength} символов");
         }
 
         await chatMessageService.EditTextMessageAsync(roomId, message.Id, newContent, ct);

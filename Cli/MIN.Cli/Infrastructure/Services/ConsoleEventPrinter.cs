@@ -3,6 +3,7 @@ using MIN.Chat.Events;
 using MIN.Cli.Contracts.Enums;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.FileTransfer.Events;
 
 namespace MIN.Cli.Infrastructure.Services;
@@ -16,33 +17,37 @@ public class ConsoleEventPrinter : IDisposable
     private readonly List<IDisposable> subscriptions = [];
     private readonly object filterLock = new();
     private readonly HashSet<PrinterCategory> categories = [.. Enum.GetValues<PrinterCategory>()];
+    private readonly IRoomStore roomStore;
+    private Guid? roomFilter;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ConsoleEventPrinter"/>
     /// </summary>
-    public ConsoleEventPrinter(IEventBus bus, IConsole console)
+    public ConsoleEventPrinter(IEventBus bus, IRoomStore roomStore, IConsole console)
     {
+        this.roomStore = roomStore;
         this.console = console;
 
         subscriptions.Add(bus.Subscribe<ChatTextMessageReceivedEvent>((e, _) =>
-            Show(PrinterCategory.Chat, $"[{e.Message.Timestamp:HH:mm}] {e.Message.SenderName}: {e.Message.Content}")));
+            Show(PrinterCategory.Chat, e.RoomId, $"[{e.Message.Timestamp:HH:mm}] {e.Message.SenderName}: {e.Message.Content}")));
         subscriptions.Add(bus.Subscribe<ParticipantJoinedEvent>((e, _) =>
-            Show(PrinterCategory.Participants, $"--> {e.Message.Participant.Name} присоединился")));
+            Show(PrinterCategory.Participants, e.RoomId, $"--> {e.Message.Participant.Name} присоединился")));
         subscriptions.Add(bus.Subscribe<ParticipantLeftEvent>((e, _) =>
-            Show(PrinterCategory.Participants, $"<-- {e.Message.Participant.Name} покинул комнату")));
+            Show(PrinterCategory.Participants, e.RoomId, $"<-- {e.Message.Participant.Name} покинул комнату")));
         subscriptions.Add(bus.Subscribe<FileMetaDataMessageReceivedEvent>((e, _) =>
-            Show(PrinterCategory.Files, $"++ файл {e.Message.FileName} ({FormatSize(e.Message.FileSize)}) от {e.Message.SenderName}")));
+            Show(PrinterCategory.Files, e.RoomId, $"++ файл {e.Message.FileName} ({FormatSize(e.Message.FileSize)}) от {e.Message.SenderName}")));
         subscriptions.Add(bus.Subscribe<FileTransferStartedEvent>((e, _) =>
-            Show(PrinterCategory.Files, $"== передача началась: {e.FileName} ({FormatSize(e.FileSize)})")));
+            Show(PrinterCategory.Files, e.RoomId, $"== передача началась: {e.FileName} ({FormatSize(e.FileSize)})")));
         subscriptions.Add(bus.Subscribe<FileTransferCompletedEvent>((e, _) =>
-            Show(PrinterCategory.Files, e.FilePath is null
+            Show(PrinterCategory.Files, e.RoomId, e.FilePath is null
                 ? "== передача завершена"
                 : $"== передача завершена: {e.FilePath}")));
         subscriptions.Add(bus.Subscribe<FileTransferFailedEvent>((e, _) =>
-            Show(PrinterCategory.Files, $"! передача не удалась: {e.ErrorMessage ?? "без причины"}")));
+            Show(PrinterCategory.Files, e.RoomId, $"! передача не удалась: {e.ErrorMessage ?? "без причины"}")));
         subscriptions.Add(bus.Subscribe<ErrorOccurredEvent>((e, _) =>
-            Show(PrinterCategory.Errors, $"[ошибка] {e.ErrorMessage}")));
+            Show(PrinterCategory.Errors, e.RoomId, $"[ошибка] {e.ErrorMessage}")));
     }
+
 
     /// <summary>
     /// Текущие категории вывода
@@ -52,6 +57,18 @@ public class ConsoleEventPrinter : IDisposable
         lock (filterLock)
         {
             return [.. categories];
+        }
+    }
+
+    /// <summary>
+    /// Текущий фильтр комнаты
+    /// </summary>
+    /// <returns></returns>
+    public Guid? GetRoomFilter()
+    {
+        lock (filterLock)
+        {
+            return roomFilter;
         }
     }
 
@@ -70,6 +87,17 @@ public class ConsoleEventPrinter : IDisposable
         }
     }
 
+    /// <summary>
+    /// Ограничить вывод одной комнатой; null — все комнаты
+    /// </summary>
+    public void SetRoomFilter(Guid? roomId)
+    {
+        lock (filterLock)
+        {
+            roomFilter = roomId;
+        }
+    }
+
     /// <inheritdoc cref="IDisposable.Dispose" />
     public void Dispose()
     {
@@ -81,18 +109,34 @@ public class ConsoleEventPrinter : IDisposable
         subscriptions.Clear();
     }
 
-    private Task Show(PrinterCategory category, string message)
+    private Task Show(PrinterCategory category, Guid? roomId, string message)
     {
         lock (filterLock)
         {
-            if (category != PrinterCategory.Errors && !categories.Contains(category))
+            if (category != PrinterCategory.Errors && !categories.Contains(category)
+                || roomFilter.HasValue && roomId.HasValue && roomId.Value != roomFilter.Value)
             {
                 return Task.CompletedTask;
             }
         }
 
-        console.WriteLine(message);
+        console.WriteLine(Prefix(roomId) + message);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Префикс имени комнаты; глобальные события без комнаты — без префикса
+    /// </summary>
+    private string Prefix(Guid? roomId)
+    {
+        if (roomId is null)
+        {
+            return string.Empty;
+        }
+
+        return roomStore.TryGetRoom(roomId.Value, out var room)
+            ? $"[{room.Name}] "
+            : $"[{roomId.Value.ToString()[..8]}] ";
     }
 
     private static string FormatSize(long bytes) => bytes switch

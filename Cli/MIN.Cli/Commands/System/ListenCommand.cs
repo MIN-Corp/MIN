@@ -1,7 +1,9 @@
-﻿using MIN.Cli.Contracts.Exceptions;
+﻿using MIN.Cli.Commands.Hosting;
+using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Contracts.Enums;
 using MIN.Cli.Infrastructure.Services;
+using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.System;
 
@@ -13,14 +15,21 @@ public class ListenCommand : ICliCommand
     private readonly static string categoryNames = string.Join(", ", Enum.GetNames<PrinterCategory>().Select(n => n.ToLowerInvariant()));
     private readonly ConsoleEventPrinter printer;
     private readonly IConsole console;
+    private readonly IRoomStore roomStore;
+    private readonly IRoomFactory roomFactory;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ListenCommand"/>
     /// </summary>
-    public ListenCommand(ConsoleEventPrinter printer, IConsole console)
+    public ListenCommand(ConsoleEventPrinter printer,
+        IConsole console,
+        IRoomStore roomStore,
+        IRoomFactory roomFactory)
     {
         this.printer = printer;
         this.console = console;
+        this.roomStore = roomStore;
+        this.roomFactory = roomFactory;
     }
 
     string ICliCommand.Name => "listen";
@@ -31,22 +40,63 @@ public class ListenCommand : ICliCommand
 
     Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
-        switch (args.Length)
+        var categories = new List<PrinterCategory>();
+        Guid? roomFilter = null;
+        var resetAll = false;
+        var setRoom = false;
+
+        for (var i = 0; i < args.Length; i++)
         {
-            case 0:
-                console.WriteLine($"Текущий фильтр: {string.Join(", ", printer.GetCategories().Select(c => c.ToString().ToLowerInvariant()))}");
-                return Task.CompletedTask;
-            case 1 when args[0].Equals("all", StringComparison.OrdinalIgnoreCase):
-                printer.SetCategories(Enum.GetValues<PrinterCategory>());
-                console.WriteLine("Фильтр сброшен: все категории");
-                return Task.CompletedTask;
+            if (args[i] is "-room" or "--room")
+            {
+                if (i + 1 >= args.Length)
+                {
+                    throw new CliArgsException("Ожидается комната: -room <номер|id|имя|all>");
+                }
+
+                var target = args[++i];
+                roomFilter = target.Equals("all", StringComparison.OrdinalIgnoreCase)
+                    ? null
+                    : RoomsCommand.ResolveRoom(roomStore, roomFactory, target).Id;
+                setRoom = true;
+            }
+            else if (args[i].Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                resetAll = true;
+            }
+            else
+            {
+                categories.Add(ParseCategory(args[i]));
+            }
         }
 
-        var categories = args.Select(ParseCategory).Distinct().ToList();
-        printer.SetCategories(categories);
-        console.WriteLine($"Фильтр событий: {string.Join(", ", categories.Select(c => c.ToString().ToLowerInvariant()))}");
+        if (resetAll)
+        {
+            printer.SetCategories(Enum.GetValues<PrinterCategory>());
+        }
+        else if (categories.Count > 0)
+        {
+            printer.SetCategories(categories);
+        }
+
+        if (setRoom)
+        {
+            printer.SetRoomFilter(roomFilter);
+        }
+
+        var rooms = printer.GetRoomFilter() is { } filter
+            ? $"комната: {GetRoomName(filter)}"
+            : "комнаты: все";
+
+        console.WriteLine($"Фильтр: {string.Join(", ", printer.GetCategories().Select(c => c.ToString().ToLowerInvariant()))}; {rooms}");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Имя комнаты для вывода фильтра
+    /// </summary>
+    private string GetRoomName(Guid roomId) =>
+        roomStore.TryGetRoom(roomId, out var room) ? room.Name : roomId.ToString()[..8];
 
     /// <summary>
     /// Разобрать категорию по имени

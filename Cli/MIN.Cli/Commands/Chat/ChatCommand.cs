@@ -32,7 +32,7 @@ public class ChatCommand : ICliCommand
 
     string ICliCommand.Description => "Показать последние сообщения комнаты";
 
-    string ICliCommand.Usage => "[N]";
+    string ICliCommand.Usage => "[N] --id";
 
     Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
@@ -50,7 +50,7 @@ public class ChatCommand : ICliCommand
 
         foreach (var message in messages)
         {
-            console.WriteLine(FormatMessage(message));
+            console.WriteLine(FormatMessage(message, a.ShowIds));
         }
 
         return Task.CompletedTask;
@@ -59,19 +59,19 @@ public class ChatCommand : ICliCommand
     /// <summary>
     /// Формат одной строки истории
     /// </summary>
-    private static string FormatMessage(IMessage message)
+    private static string FormatMessage(IMessage message, bool showIds)
     {
         var time = message.Timestamp.ToString("HH:mm");
+        var id = showIds ? $" [{message.Id.ToString()[..8]}]" : string.Empty;
 
         return message switch
         {
-            ChatTextMessage text => $"[{time}] {text.SenderName}: {text.Content}",
-            FileMetadataMessage file => $"[{time}] файл {file.FileName} ({CliFormat.FormatSize(file.FileSize)}) от {file.SenderName}",
-            IDescribable describable => $"[{time}] {describable.GetDescription()}",
-            _ => $"[{time}] ({message.TypeTag})",
+            ChatTextMessage text => $"[{time}] {text.SenderName}: {text.Content}{id}",
+            FileMetadataMessage file => $"[{time}] файл {file.FileName} ({CliFormat.FormatSize(file.FileSize)}) от {file.SenderName}{id}",
+            IDescribable describable => $"[{time}] {describable.GetDescription()}{id}",
+            _ => $"[{time}] ({message.TypeTag}){id}",
         };
     }
-
     private sealed class ChatArgs
     {
         /// <summary>
@@ -79,5 +79,11 @@ public class ChatCommand : ICliCommand
         /// </summary>
         [CliPositional(0, Meta = "N", Description = "Сколько последних сообщений показать")]
         public int? Count { get; init; }
+
+        /// <summary>
+        /// Показывать короткие Id сообщений
+        /// </summary>
+        [CliOption("id", Description = "Показывать короткие Id сообщений (для edit/delete)")]
+        public bool ShowIds { get; init; }
     }
 }

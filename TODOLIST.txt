@@ -1,3 +1,6 @@
 ﻿Сделать так, чтобы при 0 maxParticipants ограничения попросту не было. В "в сети" нужно писать тогда онлайн/все/максимум, если есть максимум и онлайн/все если нет
 Не сохранять чувствительные команды в файл
-сделать ротацию всего, чем можно спамить (логи например)
+Бан не может быть на хоста
+сделать ротацию всего, чем можно спамить (логи например или история команд cli)
+Если приложения для расширения файла не выбрано - то будет ошибка Не удалось открыть файл: An error occurred trying to start process 'C:\Users\Admin\AppData\Local\MIN\Shared\identities\490a8e7f-cdce-458e-a46e-4cfc58731390\files\Файлы комнат\b95f9fda-d38d-44bf-8bbd-eb9e6bcf7a61\message.md' with working directory 'C:\Users\Admin\Documents\CSharpProjects\Learning\Projects\MIN\Desktop\MIN.Desktop\bin\Debug\net8.0-windows10.0.19041.0\win-x64'. Приложение не найдено
+Комнаты при первой встрече спавнятся в конце списка а должны в начале

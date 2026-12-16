@@ -43,7 +43,8 @@ public class FileInputHistory : IInputHistory
         lock (gate)
         {
             if (string.IsNullOrWhiteSpace(line)
-                || (entries.Count > 0 && entries[^1] == line))
+                || (entries.Count > 0 && entries[^1] == line)
+                || IsSensitive(line))
             {
                 return;
             }
@@ -67,6 +68,13 @@ public class FileInputHistory : IInputHistory
         }
     }
 
+    /// <summary>
+    /// Строки с паролями не попадают в историю
+    /// </summary>
+    static internal bool IsSensitive(string line) =>
+        line.Contains("--password", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("set password", StringComparison.OrdinalIgnoreCase);
+
     private void Load()
     {
         try
@@ -77,7 +85,7 @@ public class FileInputHistory : IInputHistory
             }
 
             var lines = File.ReadAllLines(filePath)
-                .Where(l => !string.IsNullOrWhiteSpace(l));
+                .Where(l => !string.IsNullOrWhiteSpace(l) && !IsSensitive(l));
 
             lock (gate)
             {

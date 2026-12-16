@@ -439,6 +439,11 @@ internal sealed class HostRoomService
             return;
         }
 
+        if (roomStore.TryGetRoom(roomId, out var stoppedRoom))
+        {
+            stoppedRoom.IsOnline = false;
+        }
+
         await eventBus.PublishAsync(new RoomWentOfflineEvent() { RoomId = roomId });
     }
 

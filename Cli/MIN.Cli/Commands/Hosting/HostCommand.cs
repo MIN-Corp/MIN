@@ -4,6 +4,7 @@ using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Stores.Contracts.Interfaces;
 
@@ -18,6 +19,7 @@ public class HostCommand : ICliCommand
     private readonly IRoomLifecycleManager lifecycle;
     private readonly IRoomStore roomStore;
     private readonly IRoomFactory roomFactory;
+    private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
@@ -27,12 +29,14 @@ public class HostCommand : ICliCommand
     public HostCommand(IRoomLifecycleManager lifecycle,
         IRoomStore roomStore,
         IRoomFactory roomFactory,
+        IIdentityService identityService,
         IRoomSelection selection,
         IConsole console)
     {
         this.lifecycle = lifecycle;
         this.roomStore = roomStore;
         this.roomFactory = roomFactory;
+        this.identityService = identityService;
         this.selection = selection;
         this.console = console;
     }
@@ -50,6 +54,11 @@ public class HostCommand : ICliCommand
         if (!TryResolveTarget(a.Target, out var room))
         {
             return;
+        }
+
+        if (roomStore.GetRoomHostParticipantId(room.Id) != identityService.SelfParticipant.Id)
+        {
+            throw new CliArgsException("Вы не являетесь хостом этой комнаты");
         }
 
         if (room.IsOnline)

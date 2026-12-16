@@ -1,4 +1,5 @@
-﻿using MIN.Cli.Contracts.Interfaces;
+﻿using MIN.Cli.Contracts.Exceptions;
+using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Stores.Contracts.Interfaces;
 
@@ -76,5 +77,42 @@ public class RoomsCommand : ICliCommand
         }
 
         return room.CreatedAt;
+    }
+
+    /// <summary>
+    /// Разрешить комнату по номеру из `rooms`, Id или точному имени
+    /// </summary>
+    static internal Room ResolveRoom(IRoomStore roomStore, IRoomFactory roomFactory, string target)
+    {
+        var rooms = OrderRooms(roomStore.GetAllRooms(), roomFactory).ToList();
+
+        if (rooms.Count == 0)
+        {
+            throw new CliArgsException("Комнат нет. Запустите: create --name <имя>");
+        }
+
+        if (Guid.TryParse(target, out var roomId))
+        {
+            return rooms.FirstOrDefault(r => r.Id == roomId)
+                   ?? throw new CliArgsException($"Комната не найдена: {target}");
+        }
+
+        if (int.TryParse(target, out var index) && index >= 1 && index <= rooms.Count)
+        {
+            return rooms[index - 1];
+        }
+
+        var matches = rooms
+            .Where(r => r.Name.Equals(target, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (matches.Count != 1)
+        {
+            throw new CliArgsException(matches.Count == 0
+                ? $"Комната не найдена: {target}"
+                : $"Неоднозначное имя комнаты: {target}");
+        }
+
+        return matches[0];
     }
 }

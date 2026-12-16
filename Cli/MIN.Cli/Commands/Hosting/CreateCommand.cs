@@ -4,6 +4,7 @@ using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Models;
 
 namespace MIN.Cli.Commands.Hosting;
@@ -15,6 +16,7 @@ public class CreateCommand : ICliCommand
 {
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(CreateArgs));
     private readonly IRoomLifecycleManager lifecycle;
+    private readonly IRoomStore roomStore;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
@@ -22,10 +24,12 @@ public class CreateCommand : ICliCommand
     /// Инициализирует новый экземпляр <see cref="CreateCommand"/>
     /// </summary>
     public CreateCommand(IRoomLifecycleManager lifecycle,
+        IRoomStore roomStore,
         IRoomSelection selection,
         IConsole console)
     {
         this.lifecycle = lifecycle;
+        this.roomStore = roomStore;
         this.selection = selection;
         this.console = console;
     }
@@ -51,9 +55,11 @@ public class CreateCommand : ICliCommand
             MaximumParticipants = a.MaximumParticipants ?? 8
         };
 
+        var preferredPort = a.Port ?? (ushort)Math.Min(5550 + roomStore.GetAllRooms().Count(r => r.IsOnline), ushort.MaxValue);
+
         var networkOptions = new NetworkOptions
         {
-            PrefferredPort = (ushort)(a.Port ?? 5550),
+            PrefferredPort = (ushort)preferredPort,
             EnableLocalDiscovery = false,
         };
 

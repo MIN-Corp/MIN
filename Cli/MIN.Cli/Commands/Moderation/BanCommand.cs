@@ -5,6 +5,7 @@ using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Extensions;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Moderation;
@@ -17,23 +18,29 @@ public class BanCommand : ICliCommand
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(BanArgs));
     private readonly IChatRoomService chatRoomService;
     private readonly IRoomStore roomStore;
+    private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="BanCommand"/>
     /// </summary>
-    public BanCommand(IChatRoomService chatRoomService, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public BanCommand(IChatRoomService chatRoomService,
+        IRoomStore roomStore,
+        IIdentityService identityService,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.chatRoomService = chatRoomService;
         this.roomStore = roomStore;
+        this.identityService = identityService;
         this.selection = selection;
         this.console = console;
     }
 
     string ICliCommand.Name => "ban";
 
-    string ICliCommand.Description => "Забанить участника (переживает перезапуск комнаты)";
+    string ICliCommand.Description => "Забанить участника";
 
     string ICliCommand.Usage => usage;
 
@@ -55,6 +62,11 @@ public class BanCommand : ICliCommand
         var duration = ParseDuration(a.Duration);
         var hostId = roomStore.GetRoomHostParticipantId(roomId);
         var participant = ParticipantsCommand.ResolveParticipant(room, hostId, a.Target);
+
+        if (participant.Id == identityService.SelfParticipant.Id)
+        {
+            throw new CliArgsException("Нельзя применить это действие к себе");
+        }
 
         await chatRoomService.BanParticipantAsync(roomId, participant.Id, participant.Name, a.Reason ?? string.Empty, duration, a.BanIp, ct);
 

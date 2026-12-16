@@ -1,4 +1,6 @@
-﻿using MIN.Cli.Contracts.Interfaces;
+﻿using MIN.Cli.Contracts.Exceptions;
+using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 
@@ -11,16 +13,22 @@ public class StopCommand : ICliCommand
 {
     private readonly IRoomLifecycleManager lifecycle;
     private readonly IRoomStore roomStore;
+    private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="StopCommand"/>
     /// </summary>
-    public StopCommand(IRoomLifecycleManager lifecycle, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public StopCommand(IRoomLifecycleManager lifecycle,
+        IRoomStore roomStore,
+        IIdentityService identityService,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.lifecycle = lifecycle;
         this.roomStore = roomStore;
+        this.identityService = identityService;
         this.selection = selection;
         this.console = console;
     }
@@ -40,6 +48,11 @@ public class StopCommand : ICliCommand
         }
 
         var name = roomStore.TryGetRoom(roomId, out var room) ? room.Name : roomId.ToString();
+
+        if (roomStore.GetRoomHostParticipantId(room.Id) != identityService.SelfParticipant.Id)
+        {
+            throw new CliArgsException("Вы не являетесь хостом этой комнаты");
+        }
 
         await lifecycle.StopHostingAsync(roomId);
         selection.Clear();

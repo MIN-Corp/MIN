@@ -1,7 +1,9 @@
 ﻿using MIN.Cli.Contracts.Attributes;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Infrastructure.Services;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Moderation;
@@ -14,16 +16,22 @@ public class KickCommand : ICliCommand
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(KickArgs));
     private readonly IChatRoomService chatRoomService;
     private readonly IRoomStore roomStore;
+    private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="KickCommand"/>
     /// </summary>
-    public KickCommand(IChatRoomService chatRoomService, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public KickCommand(IChatRoomService chatRoomService,
+        IRoomStore roomStore,
+        IIdentityService identityService,
+        IRoomSelection selection,
+        IConsole console)
     {
         this.chatRoomService = chatRoomService;
         this.roomStore = roomStore;
+        this.identityService = identityService;
         this.selection = selection;
         this.console = console;
     }
@@ -51,6 +59,11 @@ public class KickCommand : ICliCommand
         var a = CliArgsBinder.Bind<KickArgs>(args);
         var hostId = roomStore.GetRoomHostParticipantId(roomId);
         var participant = ParticipantsCommand.ResolveParticipant(room, hostId, a.Target);
+
+        if (participant.Id == identityService.SelfParticipant.Id)
+        {
+            throw new CliArgsException("Нельзя применить это действие к себе");
+        }
 
         await chatRoomService.KickParticipantAsync(roomId, participant.Id, a.Reason ?? string.Empty, ct);
         console.WriteLine($"Участник \"{participant.Name}\" исключён из комнаты");
