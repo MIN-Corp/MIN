@@ -1,13 +1,12 @@
 ﻿using FluentAssertions;
 using MIN.Cli.Commands.Moderation;
 using MIN.Cli.Contracts.Exceptions;
+using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Enums;
-using MIN.Core.Stores.Contracts.Interfaces;
 using Moq;
 using Xunit;
 
@@ -18,23 +17,23 @@ namespace MIN.Cli.Tests.CommandTests.Moderation;
 /// </summary>
 public class BanCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IChatRoomService> chatRoomService = new();
-    private readonly Mock<IRoomStore> roomStore = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new BanCommand(chatRoomService.Object, roomStore.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new BanCommand(chatRoomService.Object, fixture.RoomStore.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);
 
-    private Room SetupRoom()
+    /// <summary>
+    /// Создать комнату с двумя участниками: мы (хост) и Bob
+    /// </summary>
+    private (Room Room, Participant Bob) SetupRoom()
     {
-        var host = new Participant { Name = "Alice" };
         var bob = new Participant { Name = "Bob" };
-        var room = new Room { Name = "MinChess", CurrentParticipants = [host, bob] };
-        selection.SetRoom(room.Id);
-        var current = room;
-        roomStore.Setup(s => s.TryGetRoom(current.Id, out current)).Returns(true);
-        roomStore.Setup(s => s.GetRoomHostParticipantId(room.Id)).Returns(host.Id);
-        return room;
+        var room = fixture.CreateRoom("MinChess", online: true, hosted: true);
+        room.CurrentParticipants = [fixture.Self, bob];
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        return (room, bob);
     }
 
     /// <summary>
@@ -43,13 +42,12 @@ public class BanCommandTests
     [Fact]
     public async Task ExecuteShouldBanPermanentlyByDefault()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["Bob"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.BanParticipantAsync(room.Id, bob.Id, "Bob", string.Empty, BanDuration.Permanent, false, It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("навсегда");
+        fixture.Console.Output.Should().Contain("навсегда");
     }
 
     /// <summary>
@@ -58,13 +56,12 @@ public class BanCommandTests
     [Fact]
     public async Task ExecuteShouldParseShortDuration()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["Bob", "--duration", "1w"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.BanParticipantAsync(room.Id, bob.Id, "Bob", string.Empty, BanDuration.Week, false, It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("до");
+        fixture.Console.Output.Should().Contain("до");
     }
 
     /// <summary>
@@ -73,13 +70,12 @@ public class BanCommandTests
     [Fact]
     public async Task ExecuteShouldBanIpWhenFlagSet()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["Bob", "--ip"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.BanParticipantAsync(room.Id, bob.Id, "Bob", string.Empty, BanDuration.Permanent, true, It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("вместе с IP");
+        fixture.Console.Output.Should().Contain("вместе с IP");
     }
 
     /// <summary>
@@ -88,12 +84,27 @@ public class BanCommandTests
     [Fact]
     public async Task ExecuteShouldPassReason()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["Bob", "--reason", "оскорбления"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.BanParticipantAsync(room.Id, bob.Id, "Bob", "оскорбления", BanDuration.Permanent, false, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Бан самого себя должен отклоняться
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnSelfTarget()
+    {
+        SetupRoom();
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*к себе*");
+        chatRoomService.Verify(s => s.BanParticipantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<BanDuration>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>

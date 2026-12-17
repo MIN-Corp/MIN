@@ -36,7 +36,7 @@ public class ListenCommand : ICliCommand
 
     string ICliCommand.Description => "Фильтр вывода событий (ошибки выводятся всегда)";
 
-    string ICliCommand.Usage => "[all|<категория>...]";
+    string ICliCommand.Usage => "[all|<категория>...] -room <номер|id|имя|all>";
 
     Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {

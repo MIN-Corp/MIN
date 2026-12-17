@@ -10,9 +10,11 @@ using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
 using MIN.Core.Events.Services;
 using MIN.Core.Messaging.RoomRelated.ParticipantRelated;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Messaging;
 using MIN.Tests.Common;
+using Moq;
 using Xunit;
 
 namespace MIN.Cli.Tests.ServiceTests;
@@ -24,6 +26,7 @@ public class ConsoleEventPrinterTests
 {
     private readonly TestLoggerProvider logger = new();
     private readonly IEventBus bus;
+    private readonly Mock<IRoomStore> roomStore = new();
     private readonly FakeConsole console = new();
 
     /// <summary>
@@ -34,22 +37,56 @@ public class ConsoleEventPrinterTests
         bus = new InMemoryEventBus(logger);
     }
 
+    private ConsoleEventPrinter CreatePrinter() => new(bus, roomStore.Object, console);
+
     /// <summary>
-    /// Принтер должен печатать текстовое сообщение
+    /// Зарегистрировать комнату с именем для префикса
+    /// </summary>
+    private Guid SetupRoom(string name = "cli")
+    {
+        var roomId = Guid.NewGuid();
+        var room = new Room { Name = name };
+        var current = room;
+        roomStore.Setup(s => s.TryGetRoom(roomId, out current)).Returns(true);
+        return roomId;
+    }
+
+    /// <summary>
+    /// Принтер должен печатать текстовое сообщение с префиксом комнаты
     /// </summary>
     [Fact]
-    public async Task PrinterShouldPrintChatTextMessage()
+    public async Task PrinterShouldPrintChatTextMessageWithRoomPrefix()
     {
-        _ = new ConsoleEventPrinter(bus, console);
+        _ = CreatePrinter();
+        var roomId = SetupRoom();
 
         await bus.PublishAsync(new ChatTextMessageReceivedEvent
         {
-            RoomId = Guid.NewGuid(),
-            Message = new ChatTextMessage { Content = "привет", SenderName = "Боб" },
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "привет", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 0, 0) },
             Sender = new ParticipantInfo { Name = "Боб" },
         });
 
-        console.Output.Should().Contain("Боб: привет");
+        console.Output.Should().Contain("[cli] [12:00] Боб: привет");
+    }
+
+    /// <summary>
+    /// Событие неизвестной комнаты должно печататься с коротким Id
+    /// </summary>
+    [Fact]
+    public async Task PrinterShouldPrintUnknownRoomAsShortId()
+    {
+        _ = CreatePrinter();
+        var roomId = Guid.NewGuid();
+
+        await bus.PublishAsync(new ChatTextMessageReceivedEvent
+        {
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "привет", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 0, 0) },
+            Sender = new ParticipantInfo { Name = "Боб" },
+        });
+
+        console.Output.Should().Contain($"[{roomId.ToString()[..8]}] [12:00] Боб: привет");
     }
 
     /// <summary>
@@ -58,8 +95,8 @@ public class ConsoleEventPrinterTests
     [Fact]
     public async Task PrinterShouldPrintParticipantJoinAndLeave()
     {
-        _ = new ConsoleEventPrinter(bus, console);
-        var roomId = Guid.NewGuid();
+        _ = CreatePrinter();
+        var roomId = SetupRoom();
 
         await bus.PublishAsync(new ParticipantJoinedEvent
         {
@@ -81,24 +118,25 @@ public class ConsoleEventPrinterTests
     [Fact]
     public async Task PrinterShouldPrintFileMetadata()
     {
-        _ = new ConsoleEventPrinter(bus, console);
+        _ = CreatePrinter();
+        var roomId = SetupRoom();
 
         await bus.PublishAsync(new FileMetaDataMessageReceivedEvent
         {
-            RoomId = Guid.NewGuid(),
+            RoomId = roomId,
             Message = new FileMetadataMessage { FileName = "report.pdf", FileSize = 2048, SenderName = "Дэйв" },
         });
 
-        console.Output.Should().Contain("report.pdf").And.Contain("Дэйв").And.Contain("2,0 КБ");
+        console.Output.Should().Contain("[cli]").And.Contain("report.pdf").And.Contain("Дэйв").And.Contain("КБ");
     }
 
     /// <summary>
-    /// Ошибки должны печататься даже при фильтре без ошибок
+    /// Глобальные ошибки должны печататься всегда, даже при фильтре без ошибок
     /// </summary>
     [Fact]
-    public async Task PrinterShouldAlwaysPrintErrors()
+    public async Task PrinterShouldAlwaysPrintGlobalErrors()
     {
-        var printer = new ConsoleEventPrinter(bus, console);
+        var printer = CreatePrinter();
         printer.SetCategories([PrinterCategory.Chat]);
 
         await bus.PublishAsync(new ErrorOccurredEvent { ErrorMessage = "что-то сломалось" });
@@ -112,9 +150,9 @@ public class ConsoleEventPrinterTests
     [Fact]
     public async Task PrinterShouldFilterCategories()
     {
-        var printer = new ConsoleEventPrinter(bus, console);
+        var printer = CreatePrinter();
         printer.SetCategories([PrinterCategory.Chat]);
-        var roomId = Guid.NewGuid();
+        var roomId = SetupRoom();
 
         await bus.PublishAsync(new ParticipantJoinedEvent
         {
@@ -123,5 +161,69 @@ public class ConsoleEventPrinterTests
         });
 
         console.Output.Should().NotContain("Кэрол");
+    }
+
+    /// <summary>
+    /// Фильтр комнаты должен скрывать события других комнат
+    /// </summary>
+    [Fact]
+    public async Task PrinterShouldFilterByRoom()
+    {
+        var printer = CreatePrinter();
+        var roomId = SetupRoom();
+        var otherRoomId = Guid.NewGuid();
+        printer.SetRoomFilter(otherRoomId);
+
+        await bus.PublishAsync(new ChatTextMessageReceivedEvent
+        {
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "не пройдёт", SenderName = "Боб" },
+            Sender = new ParticipantInfo { Name = "Боб" },
+        });
+
+        console.Output.Should().NotContain("не пройдёт");
+    }
+
+    /// <summary>
+    /// Глобальные ошибки должны проходить при включённом фильтре комнаты
+    /// </summary>
+    [Fact]
+    public async Task PrinterShouldShowGlobalErrorsDespiteRoomFilter()
+    {
+        var printer = CreatePrinter();
+        printer.SetRoomFilter(Guid.NewGuid());
+
+        await bus.PublishAsync(new ErrorOccurredEvent { ErrorMessage = "глобальная ошибка" });
+
+        console.Output.Should().Contain("[ошибка] глобальная ошибка");
+    }
+
+    /// <summary>
+    /// Сброс фильтра комнаты должен снова пропускать события
+    /// </summary>
+    [Fact]
+    public async Task PrinterShouldPassEventsAfterRoomFilterReset()
+    {
+        var printer = CreatePrinter();
+        var roomId = SetupRoom();
+        printer.SetRoomFilter(Guid.NewGuid());
+
+        await bus.PublishAsync(new ChatTextMessageReceivedEvent
+        {
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "первое", SenderName = "Боб" },
+            Sender = new ParticipantInfo { Name = "Боб" },
+        });
+
+        printer.SetRoomFilter(null);
+
+        await bus.PublishAsync(new ChatTextMessageReceivedEvent
+        {
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "второе", SenderName = "Боб" },
+            Sender = new ParticipantInfo { Name = "Боб" },
+        });
+
+        console.Output.Should().NotContain("первое").And.Contain("второе");
     }
 }

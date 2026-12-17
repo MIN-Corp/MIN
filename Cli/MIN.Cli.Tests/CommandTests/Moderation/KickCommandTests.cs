@@ -1,12 +1,11 @@
 ﻿using FluentAssertions;
 using MIN.Cli.Commands.Moderation;
 using MIN.Cli.Contracts.Exceptions;
+using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
-using MIN.Core.Stores.Contracts.Interfaces;
 using Moq;
 using Xunit;
 
@@ -17,23 +16,23 @@ namespace MIN.Cli.Tests.CommandTests.Moderation;
 /// </summary>
 public class KickCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IChatRoomService> chatRoomService = new();
-    private readonly Mock<IRoomStore> roomStore = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new KickCommand(chatRoomService.Object, roomStore.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new KickCommand(chatRoomService.Object, fixture.RoomStore.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);
 
-    private Room SetupRoom()
+    /// <summary>
+    /// Создать комнату с двумя участниками: мы (хост) и Bob
+    /// </summary>
+    private (Room Room, Participant Bob) SetupRoom()
     {
-        var host = new Participant { Name = "Alice" };
         var bob = new Participant { Name = "Bob" };
-        var room = new Room { Name = "MinChess", CurrentParticipants = [host, bob] };
-        selection.SetRoom(room.Id);
-        var current = room;
-        roomStore.Setup(s => s.TryGetRoom(current.Id, out current)).Returns(true);
-        roomStore.Setup(s => s.GetRoomHostParticipantId(room.Id)).Returns(host.Id);
-        return room;
+        var room = fixture.CreateRoom("MinChess", online: true, hosted: true);
+        room.CurrentParticipants = [fixture.Self, bob];
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        return (room, bob);
     }
 
     /// <summary>
@@ -42,13 +41,12 @@ public class KickCommandTests
     [Fact]
     public async Task ExecuteShouldKickByNameWithReason()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["Bob", "--reason", "спам"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.KickParticipantAsync(room.Id, bob.Id, "спам", It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("Bob").And.Contain("исключён");
+        fixture.Console.Output.Should().Contain("Bob").And.Contain("исключён");
     }
 
     /// <summary>
@@ -57,12 +55,27 @@ public class KickCommandTests
     [Fact]
     public async Task ExecuteShouldUseEmptyReasonByDefault()
     {
-        var room = SetupRoom();
-        var bob = room.CurrentParticipants[1];
+        var (room, bob) = SetupRoom();
 
         await CreateCommand().ExecuteAsync(["2"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.KickParticipantAsync(room.Id, bob.Id, string.Empty, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Кик самого себя должен отклоняться
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnSelfTarget()
+    {
+        SetupRoom();
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*к себе*");
+        chatRoomService.Verify(s => s.KickParticipantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
@@ -90,6 +103,6 @@ public class KickCommandTests
         await CreateCommand().ExecuteAsync(["Bob"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.KickParticipantAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        console.Output.Should().Contain("Комната не выбрана");
+        fixture.Console.Output.Should().Contain("Комната не выбрана");
     }
 }

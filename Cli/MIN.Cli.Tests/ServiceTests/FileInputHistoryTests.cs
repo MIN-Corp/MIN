@@ -90,4 +90,47 @@ public class FileInputHistoryTests : IDisposable
         history.Entries.Should().HaveCount(500);
         history.Entries[0].Should().Be("cmd 10");
     }
+
+    /// <summary>
+    /// Строки с паролем должны распознаваться как чувствительные
+    /// </summary>
+    [Fact]
+    public void IsSensitiveShouldDetectPasswordLines()
+    {
+        FileInputHistory.IsSensitive("create --name X --password secret").Should().BeTrue();
+        FileInputHistory.IsSensitive("SET PASSWORD abc").Should().BeTrue();
+        FileInputHistory.IsSensitive("host --name Min").Should().BeFalse();
+        FileInputHistory.IsSensitive("set name abc").Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Чувствительные строки не должны попадать в историю
+    /// </summary>
+    [Fact]
+    public void AddShouldSkipSensitiveLines()
+    {
+        var history = new FileInputHistory(appData, logger);
+
+        history.Add("create --name MinChess --password secret");
+
+        history.Entries.Should().BeEmpty();
+        File.Exists(Path.Combine(appData.SharedDirectory, "cli", "input-history.txt"))
+            .Should().BeFalse("чувствительная строка не должна создавать файл истории");
+    }
+
+    /// <summary>
+    /// Чувствительные строки из файла не должны загружаться
+    /// </summary>
+    [Fact]
+    public void LoadShouldSkipSensitiveLines()
+    {
+        var directory = Path.Combine(appData.SharedDirectory, "cli");
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "input-history.txt"),
+            "host --name A\ncreate --name B --password p\nban Bob\n");
+
+        var history = new FileInputHistory(appData, logger);
+
+        history.Entries.Should().BeEquivalentTo(["host --name A", "ban Bob"]);
+    }
 }

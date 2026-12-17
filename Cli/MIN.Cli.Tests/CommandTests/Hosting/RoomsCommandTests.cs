@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using MIN.Chat.Messaging;
 using MIN.Cli.Commands.Hosting;
+using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
@@ -18,12 +19,26 @@ namespace MIN.Cli.Tests.CommandTests.Hosting;
 /// </summary>
 public class RoomsCommandTests
 {
-    private readonly Mock<IRoomStore> roomStore = new();
-    private readonly Mock<IRoomFactory> roomFactory = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
+    private readonly CommandFixture fixture = new();
 
-    private ICliCommand CreateCommand() => new RoomsCommand(roomStore.Object, roomFactory.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new RoomsCommand(fixture.RoomStore.Object, fixture.RoomFactory.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);
+
+    /// <summary>
+    /// Хост и клиентские комнаты должны помечаться ролью
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldMarkHostAndClientRooms()
+    {
+        fixture.SetupRooms(
+            fixture.CreateRoom("MinChess", online: true, hosted: true),
+            fixture.CreateRoom("Other", online: false, hosted: false));
+
+        await CreateCommand().ExecuteAsync([], CancellationToken.None);
+
+        fixture.Console.Output.Should().Contain("вы хост").And.Contain("вы клиент");
+        fixture.Console.Output.Should().Contain("1. [*] MinChess").And.Contain("2. [ ] Other");
+    }
 
     /// <summary>
     /// Комнаты должны идти по времени последней активности
@@ -31,15 +46,15 @@ public class RoomsCommandTests
     [Fact]
     public async Task ExecuteShouldListRoomsByLastActivity()
     {
-        roomStore.Setup(s => s.GetAllRooms()).Returns([
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([
             new Room { Name = "Old", IsOnline = false, CreatedAt = new DateTime(2026, 12, 1) },
             new Room { Name = "Fresh", IsOnline = false, CreatedAt = new DateTime(2026, 12, 14) },
         ]);
 
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
-        console.Output.Should().Contain("1. ").And.Contain("Fresh");
-        console.Output.Should().Contain("2. ").And.Contain("Old");
+        fixture.Console.Output.Should().Contain("1. ").And.Contain("Fresh");
+        fixture.Console.Output.Should().Contain("2. ").And.Contain("Old");
     }
 
     /// <summary>
@@ -50,15 +65,21 @@ public class RoomsCommandTests
     {
         var oldRoom = new Room { Name = "Old", CreatedAt = new DateTime(2026, 12, 14) };
         var activeRoom = new Room { Name = "Active", CreatedAt = new DateTime(2026, 12, 1) };
-        roomStore.Setup(s => s.GetAllRooms()).Returns([oldRoom, activeRoom]);
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([oldRoom, activeRoom]);
 
-        var activeContext = CreateContextWithLastMessage(activeRoom.Id, new DateTime(2026, 12, 14, 12, 0, 0));
-        roomFactory.Setup(f => f.GetRoomContext(activeRoom.Id)).Returns(activeContext);
+        var messageStore = new Mock<IMessageStore>();
+        messageStore.Setup(s => s.GetLastMessage()).Returns(new ChatTextMessage { Timestamp = new DateTime(2026, 12, 14, 12, 0, 0) });
+        var services = new Mock<IServiceProvider>();
+        services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);
+        services.Setup(sp => sp.GetService(typeof(IParticipantStore))).Returns(Mock.Of<IParticipantStore>());
+        services.Setup(sp => sp.GetService(typeof(IParticipantConnectionRegistry))).Returns(Mock.Of<IParticipantConnectionRegistry>());
+        services.Setup(sp => sp.GetService(typeof(ISubRoomManager))).Returns(Mock.Of<ISubRoomManager>());
+        fixture.RoomFactory.Setup(f => f.GetRoomContext(activeRoom.Id)).Returns(new RoomContext(activeRoom.Id, services.Object));
 
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
-        console.Output.Should().Contain("1. ").And.Contain("Active");
-        console.Output.Should().Contain("2. ").And.Contain("Old");
+        fixture.Console.Output.Should().Contain("1. ").And.Contain("Active");
+        fixture.Console.Output.Should().Contain("2. ").And.Contain("Old");
     }
 
     /// <summary>
@@ -67,13 +88,13 @@ public class RoomsCommandTests
     [Fact]
     public async Task ExecuteShouldMarkCurrentRoom()
     {
-        var room = new Room { Name = "MinChess", IsOnline = true };
-        roomStore.Setup(s => s.GetAllRooms()).Returns([room]);
-        selection.SetRoom(room.Id);
+        var room = fixture.CreateRoom("MinChess", online: true);
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
 
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
-        console.Output.Should().Contain("<-- текущая");
+        fixture.Console.Output.Should().Contain("<-- текущая");
     }
 
     /// <summary>
@@ -82,24 +103,83 @@ public class RoomsCommandTests
     [Fact]
     public async Task ExecuteShouldShowHintWhenNoRooms()
     {
-        roomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
 
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
-        console.Output.Should().Contain("Комнат нет").And.Contain("create --name");
+        fixture.Console.Output.Should().Contain("Комнат нет").And.Contain("create --name");
     }
 
-    private RoomContext CreateContextWithLastMessage(Guid roomId, DateTime timestamp)
+    /// <summary>
+    /// Разрешение должно работать по номеру
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldReturnByIndex()
     {
-        var messageStore = new Mock<IMessageStore>();
-        messageStore.Setup(s => s.GetLastMessage()).Returns(new ChatTextMessage { Timestamp = timestamp });
+        fixture.SetupRooms(fixture.CreateRoom("Alpha"), fixture.CreateRoom("Beta"));
 
-        var services = new Mock<IServiceProvider>();
-        services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);
-        services.Setup(sp => sp.GetService(typeof(IParticipantStore))).Returns(Mock.Of<IParticipantStore>());
-        services.Setup(sp => sp.GetService(typeof(IParticipantConnectionRegistry))).Returns(Mock.Of<IParticipantConnectionRegistry>());
-        services.Setup(sp => sp.GetService(typeof(ISubRoomManager))).Returns(Mock.Of<ISubRoomManager>());
+        RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, "2").Name.Should().Be("Beta");
+    }
 
-        return new RoomContext(roomId, services.Object);
+    /// <summary>
+    /// Разрешение должно работать по имени без учёта регистра
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldReturnByNameCaseInsensitive()
+    {
+        fixture.SetupRooms(fixture.CreateRoom("MinChess"));
+
+        RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, "minchess").Name.Should().Be("MinChess");
+    }
+
+    /// <summary>
+    /// Разрешение должно работать по идентификатору
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldReturnByGuid()
+    {
+        var room = fixture.CreateRoom("MinChess");
+        fixture.SetupRooms(room);
+
+        RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, room.Id.ToString()).Id.Should().Be(room.Id);
+    }
+
+    /// <summary>
+    /// Неоднозначное имя должно давать ошибку
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldFailOnAmbiguousName()
+    {
+        fixture.SetupRooms(fixture.CreateRoom("Test"), fixture.CreateRoom("test"));
+
+        var act = () => RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, "test");
+
+        act.Should().Throw<CliArgsException>().WithMessage("*Неоднозначное имя*");
+    }
+
+    /// <summary>
+    /// Неизвестная цель должна давать ошибку
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldFailOnUnknownTarget()
+    {
+        fixture.SetupRooms(fixture.CreateRoom("MinChess"));
+
+        var act = () => RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, "Ghost");
+
+        act.Should().Throw<CliArgsException>().WithMessage("*Комната не найдена*");
+    }
+
+    /// <summary>
+    /// При отсутствии комнат разрешение должно давать ошибку
+    /// </summary>
+    [Fact]
+    public void ResolveRoomShouldFailWhenNoRooms()
+    {
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+
+        var act = () => RoomsCommand.ResolveRoom(fixture.RoomStore.Object, fixture.RoomFactory.Object, "1");
+
+        act.Should().Throw<CliArgsException>().WithMessage("*Комнат нет*");
     }
 }

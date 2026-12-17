@@ -4,13 +4,10 @@ using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Messaging;
-using MIN.Core.Messaging.Contracts.Interfaces;
-using MIN.Core.Stores.Contracts.Interfaces;
-using MIN.Core.Stores.Contracts.Models;
-using MIN.Core.Stores.Contracts.Registries.Interfaces;
-using MIN.FileTransfer.Messaging;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Messaging.RoomRelated;
+using MIN.FileTransfer.Messaging;
 using Moq;
 using Xunit;
 
@@ -21,51 +18,90 @@ namespace MIN.Cli.Tests.CommandTests.Chat;
 /// </summary>
 public class EditCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IChatMessageService> chatMessageService = new();
-    private readonly Mock<IRoomFactory> roomFactory = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new EditCommand(chatMessageService.Object, roomFactory.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new EditCommand(chatMessageService.Object, fixture.RoomFactory.Object, fixture.Identity.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
 
-    private Guid SetupContext(params IMessage[] messages)
-    {
-        var roomId = Guid.NewGuid();
-        selection.SetRoom(roomId);
-        var messageStore = new Mock<IMessageStore>();
-        messageStore.Setup(s => s.GetRecentHistory(It.IsAny<int>())).Returns(messages);
-        var services = new Mock<IServiceProvider>();
-        services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);
-        services.Setup(sp => sp.GetService(typeof(IParticipantStore))).Returns(Mock.Of<IParticipantStore>());
-        services.Setup(sp => sp.GetService(typeof(IParticipantConnectionRegistry))).Returns(Mock.Of<IParticipantConnectionRegistry>());
-        services.Setup(sp => sp.GetService(typeof(ISubRoomManager))).Returns(Mock.Of<ISubRoomManager>());
-        roomFactory.Setup(f => f.GetOrCreateContext(roomId)).Returns(new RoomContext(roomId, services.Object));
-        return roomId;
-    }
+    /// <summary>
+    /// Собственное текстовое сообщение
+    /// </summary>
+    private ChatTextMessage OwnText(string content) =>
+        new() { Content = content, SenderId = fixture.Self.Id };
 
     /// <summary>
     /// Редактирование должно работать по номеру из `chat`
     /// </summary>
     [Fact]
-    public async Task ExecuteShouldEditMessageByIndex()
+    public async Task ExecuteShouldEditOwnMessageByIndex()
     {
-        var m1 = new ChatTextMessage { Content = "первое" };
-        var m2 = new ChatTextMessage { Content = "второе" };
-        var roomId = SetupContext(m1, m2);
+        var own1 = OwnText("первое");
+        var own2 = OwnText("второе");
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, own1, own2);
+        fixture.SetupRooms(fixture.CreateRoom());
 
         await CreateCommand().ExecuteAsync(["2", "исправлено"], CancellationToken.None);
 
-        chatMessageService.Verify(s => s.EditTextMessageAsync(roomId, m2.Id, "исправлено", It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("обновлено");
+        chatMessageService.Verify(s => s.EditTextMessageAsync(roomId, own2.Id, "исправлено", It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Console.Output.Should().Contain("обновлено");
     }
 
     /// <summary>
-    /// Нетекстовые сообщения редактировать нельзя
+    /// Чужие сообщения редактировать нельзя — даже хосту
     /// </summary>
     [Fact]
-    public async Task ExecuteShouldFailOnNonTextMessage()
+    public async Task ExecuteShouldFailOnForeignMessage()
     {
-        SetupContext(new FileMetadataMessage { FileName = "a.pdf" });
+        var own = OwnText("моё");
+        var foreign = new ChatTextMessage { Content = "чужое", SenderId = Guid.NewGuid() };
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, own, foreign);
+        fixture.SetupRooms(fixture.CreateRoom());
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["2", "текст"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*не вами*");
+        chatMessageService.Verify(s => s.EditTextMessageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Превышение лимита длины должно отклоняться до отправки
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnTooLongContent()
+    {
+        var room = fixture.CreateRoom(online: true);
+        room.Limits = new MIN.Core.Entities.Contracts.Models.RoomLimits { MaxMessageLength = 10 };
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        var own = OwnText("короткое");
+        fixture.SetupContext(room.Id, own);
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["1", "очень длинный текст сообщения"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*максимальную длину*");
+        chatMessageService.Verify(s => s.EditTextMessageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Служебные сообщения редактировать нельзя
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnNonEditableMessage()
+    {
+        var room = fixture.CreateRoom(online: true);
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        var system = new SystemTextMessage { Content = "Комната создана" };
+        fixture.SetupContext(room.Id, system);
 
         // Act
         var act = () => CreateCommand().ExecuteAsync(["1", "текст"], CancellationToken.None);
@@ -81,7 +117,9 @@ public class EditCommandTests
     [Fact]
     public async Task ExecuteShouldFailOnMissingText()
     {
-        SetupContext(new ChatTextMessage());
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, OwnText("первое"));
 
         // Act
         var act = () => CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
@@ -99,8 +137,8 @@ public class EditCommandTests
     {
         await CreateCommand().ExecuteAsync(["1", "текст"], CancellationToken.None);
 
-        roomFactory.Verify(f => f.GetOrCreateContext(It.IsAny<Guid>()), Times.Never);
-        console.Output.Should().Contain("Комната не выбрана");
+        fixture.RoomFactory.Verify(f => f.GetOrCreateContext(It.IsAny<Guid>()), Times.Never);
+        fixture.Console.Output.Should().Contain("Комната не выбрана");
     }
 
     /// <summary>
@@ -111,12 +149,12 @@ public class EditCommandTests
     {
         var m1 = new ChatTextMessage();
         var m2 = new ChatTextMessage();
-        var context = SetupContext(m1, m2) is var _ ? roomFactory.Object.GetOrCreateContext(selection.CurrentRoomId!.Value) : null!;
+        var context = fixture.SetupContext(Guid.NewGuid(), m1, m2);
 
         EditCommand.ResolveMessage(context, "2").Id.Should().Be(m2.Id);
     }
 
-        /// <summary>
+    /// <summary>
     /// Разрешение должно работать по полному идентификатору
     /// </summary>
     [Fact]
@@ -124,7 +162,7 @@ public class EditCommandTests
     {
         var m1 = new ChatTextMessage();
         var m2 = new ChatTextMessage();
-        var context = CreateContext([m1, m2]);
+        var context = fixture.SetupContext(Guid.NewGuid(), m1, m2);
 
         EditCommand.ResolveMessage(context, m2.Id.ToString()).Id.Should().Be(m2.Id);
     }
@@ -137,7 +175,7 @@ public class EditCommandTests
     {
         var m1 = new ChatTextMessage();
         var m2 = new ChatTextMessage();
-        var context = CreateContext([m1, m2]);
+        var context = fixture.SetupContext(Guid.NewGuid(), m1, m2);
 
         EditCommand.ResolveMessage(context, m2.Id.ToString()[..8]).Id.Should().Be(m2.Id);
     }
@@ -150,7 +188,7 @@ public class EditCommandTests
     {
         var first = new ChatTextMessage { Id = new Guid("aaaa0000-0000-0000-0000-000000000000") };
         var second = new ChatTextMessage { Id = new Guid("aaaa1111-0000-0000-0000-000000000000") };
-        var context = CreateContext([first, second]);
+        var context = fixture.SetupContext(Guid.NewGuid(), first, second);
 
         var act = () => EditCommand.ResolveMessage(context, "aaaa");
 
@@ -163,7 +201,7 @@ public class EditCommandTests
     [Fact]
     public void ResolveMessageShouldFailOnUnknownTarget()
     {
-        var context = CreateContext([new ChatTextMessage()]);
+        var context = fixture.SetupContext(Guid.NewGuid(), new ChatTextMessage());
 
         var act = () => EditCommand.ResolveMessage(context, "Ghost");
 
@@ -176,26 +214,10 @@ public class EditCommandTests
     [Fact]
     public void ResolveMessageShouldFailOnOutOfRangeIndex()
     {
-        var context = CreateContext([new ChatTextMessage()]);
+        var context = fixture.SetupContext(Guid.NewGuid(), new ChatTextMessage());
 
         var act = () => EditCommand.ResolveMessage(context, "99");
 
         act.Should().Throw<CliArgsException>().WithMessage("*Сообщение не найдено*");
-    }
-
-    /// <summary>
-    /// Создать контекст комнаты с заданными сообщениями
-    /// </summary>
-    private static RoomContext CreateContext(IReadOnlyList<IMessage> messages)
-    {
-        var roomId = Guid.NewGuid();
-        var messageStore = new Mock<IMessageStore>();
-        messageStore.Setup(s => s.GetRecentHistory(It.IsAny<int>())).Returns(messages);
-        var services = new Mock<IServiceProvider>();
-        services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);
-        services.Setup(sp => sp.GetService(typeof(IParticipantStore))).Returns(Mock.Of<IParticipantStore>());
-        services.Setup(sp => sp.GetService(typeof(IParticipantConnectionRegistry))).Returns(Mock.Of<IParticipantConnectionRegistry>());
-        services.Setup(sp => sp.GetService(typeof(ISubRoomManager))).Returns(Mock.Of<ISubRoomManager>());
-        return new RoomContext(roomId, services.Object);
     }
 }

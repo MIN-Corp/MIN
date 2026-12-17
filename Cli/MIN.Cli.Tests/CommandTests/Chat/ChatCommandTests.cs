@@ -19,7 +19,6 @@ namespace MIN.Cli.Tests.CommandTests.Chat;
 public class ChatCommandTests
 {
     private readonly Mock<IRoomFactory> roomFactory = new();
-    private readonly Mock<IMessageStore> messageStore = new();
     private readonly RoomSelection selection = new();
     private readonly FakeConsole console = new();
 
@@ -41,6 +40,38 @@ public class ChatCommandTests
     }
 
     /// <summary>
+    /// С флагом --id должны выводиться короткие идентификаторы сообщений
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPrintMessageIdsOnDemand()
+    {
+        var message = new ChatTextMessage { Content = "привет", SenderName = "Боб" };
+        var roomId = Guid.NewGuid();
+        selection.SetRoom(roomId);
+        SetupContext(roomId, message);
+
+        await CreateCommand().ExecuteAsync(["--id"], CancellationToken.None);
+
+        console.Output.Should().Contain($"[{message.Id.ToString()[..8]}]");
+    }
+
+    /// <summary>
+    /// Без флага --id идентификаторы не выводятся
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldNotPrintIdsByDefault()
+    {
+        var message = new ChatTextMessage { Content = "привет", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 0, 0) };
+        var roomId = Guid.NewGuid();
+        selection.SetRoom(roomId);
+        SetupContext(roomId, message);
+
+        await CreateCommand().ExecuteAsync([], CancellationToken.None);
+
+        console.Output.Should().Contain("[12:00] Боб: привет").And.NotContain(message.Id.ToString()[..8]);
+    }
+
+    /// <summary>
     /// Без выбранной комнаты история не читается
     /// </summary>
     [Fact]
@@ -54,6 +85,7 @@ public class ChatCommandTests
 
     private void SetupContext(Guid roomId, params IMessage[] messages)
     {
+        var messageStore = new Mock<IMessageStore>();
         messageStore.Setup(s => s.GetRecentHistory(It.IsAny<int>())).Returns(messages);
         var services = new Mock<IServiceProvider>();
         services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);

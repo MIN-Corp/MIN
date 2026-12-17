@@ -18,11 +18,11 @@ namespace MIN.Cli.Tests.CommandTests.Hosting;
 /// </summary>
 public class CreateCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new CreateCommand(lifecycle.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new CreateCommand(lifecycle.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
 
     private void SetupHosting(Room hosted) =>
         lifecycle.Setup(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
@@ -34,7 +34,8 @@ public class CreateCommandTests
     [Fact]
     public async Task ExecuteShouldCreateRoomWithDefaults()
     {
-        var hosted = new Room { Name = "MinChess" };
+        var hosted = fixture.CreateRoom("MinChess");
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
         SetupHosting(hosted);
 
         await CreateCommand().ExecuteAsync(["--name", "MinChess"], CancellationToken.None);
@@ -44,7 +45,28 @@ public class CreateCommandTests
             It.Is<NetworkOptions>(no => no.PrefferredPort == 5550 && !no.EnableLocalDiscovery),
             null,
             It.IsAny<CancellationToken>()), Times.Once);
-        selection.CurrentRoomId.Should().Be(hosted.Id);
+        fixture.Selection.CurrentRoomId.Should().Be(hosted.Id);
+    }
+
+    /// <summary>
+    /// Порт должен предварительно сдвигаться на число уже запущенных комнат
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPrefillNextPortByOnlineRoomsCount()
+    {
+        fixture.SetupRooms(
+            fixture.CreateRoom("A", online: true),
+            fixture.CreateRoom("B", online: true),
+            fixture.CreateRoom("C", online: false));
+        SetupHosting(fixture.CreateRoom("MinChess"));
+
+        await CreateCommand().ExecuteAsync(["--name", "MinChess"], CancellationToken.None);
+
+        lifecycle.Verify(s => s.StartHostingAsync(
+            It.IsAny<RoomInfo>(),
+            It.Is<NetworkOptions>(no => no.PrefferredPort == 5552),
+            It.IsAny<string?>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
@@ -53,7 +75,8 @@ public class CreateCommandTests
     [Fact]
     public async Task ExecuteShouldUseExplicitPort()
     {
-        SetupHosting(new Room { Name = "MinChess" });
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        SetupHosting(fixture.CreateRoom("MinChess"));
 
         await CreateCommand().ExecuteAsync(["--name", "MinChess", "--port", "7000"], CancellationToken.None);
 
@@ -70,7 +93,8 @@ public class CreateCommandTests
     [Fact]
     public async Task ExecuteShouldUseExplicitMaximumParticipants()
     {
-        SetupHosting(new Room { Name = "MinChess" });
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        SetupHosting(fixture.CreateRoom("MinChess"));
 
         await CreateCommand().ExecuteAsync(["--name", "MinChess", "--max", "15"], CancellationToken.None);
 
@@ -87,7 +111,8 @@ public class CreateCommandTests
     [Fact]
     public async Task ExecuteShouldPassPassword()
     {
-        SetupHosting(new Room { Name = "MinChess" });
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        SetupHosting(fixture.CreateRoom("MinChess"));
 
         await CreateCommand().ExecuteAsync(["--name", "MinChess", "--password", "secret"], CancellationToken.None);
 

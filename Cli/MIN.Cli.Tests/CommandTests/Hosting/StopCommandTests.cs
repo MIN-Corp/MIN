@@ -1,11 +1,11 @@
 ﻿using FluentAssertions;
 using MIN.Cli.Commands.Hosting;
+using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Core.Entities;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
-using MIN.Core.Stores.Contracts.Interfaces;
 using Moq;
 using Xunit;
 
@@ -16,12 +16,11 @@ namespace MIN.Cli.Tests.CommandTests.Hosting;
 /// </summary>
 public class StopCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
-    private readonly Mock<IRoomStore> roomStore = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new StopCommand(lifecycle.Object, roomStore.Object, selection, console);
+    private ICliCommand CreateCommand() =>
+        new StopCommand(lifecycle.Object, fixture.RoomStore.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);
 
     /// <summary>
     /// Остановка должна останавливать текущую комнату и сбрасывать выбор
@@ -29,16 +28,33 @@ public class StopCommandTests
     [Fact]
     public async Task ExecuteShouldStopCurrentRoomAndClearSelection()
     {
-        var room = new Room { Name = "MinChess" };
-        selection.SetRoom(room.Id);
-        var current = room;
-        roomStore.Setup(s => s.TryGetRoom(current.Id, out current)).Returns(true);
+        var room = fixture.CreateRoom("MinChess");
+        fixture.Selection.SetRoom(room.Id);
+        fixture.SetupRooms(room);
 
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
         lifecycle.Verify(s => s.StopHostingAsync(room.Id), Times.Once);
-        selection.CurrentRoomId.Should().BeNull();
-        console.Output.Should().Contain("MinChess").And.Contain("остановлена");
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+        fixture.Console.Output.Should().Contain("MinChess").And.Contain("остановлена");
+    }
+
+    /// <summary>
+    /// Остановка клиентской комнаты должна отклоняться
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnClientRoom()
+    {
+        var room = fixture.CreateRoom("ClientRoom", hosted: false);
+        fixture.Selection.SetRoom(room.Id);
+        fixture.SetupRooms(room);
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync([], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*не являетесь хостом*");
+        lifecycle.Verify(s => s.StopHostingAsync(It.IsAny<Guid>()), Times.Never);
     }
 
     /// <summary>
@@ -50,6 +66,6 @@ public class StopCommandTests
         await CreateCommand().ExecuteAsync([], CancellationToken.None);
 
         lifecycle.Verify(s => s.StopHostingAsync(It.IsAny<Guid>()), Times.Never);
-        console.Output.Should().Contain("Комната не выбрана");
+        fixture.Console.Output.Should().Contain("Комната не выбрана");
     }
 }

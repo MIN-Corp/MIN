@@ -1,6 +1,7 @@
 ﻿using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
+using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Hosting;
@@ -12,6 +13,7 @@ public class RoomsCommand : ICliCommand
 {
     private readonly IRoomStore roomStore;
     private readonly IRoomFactory roomFactory;
+    private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
@@ -20,11 +22,13 @@ public class RoomsCommand : ICliCommand
     /// </summary>
     public RoomsCommand(IRoomStore roomStore,
         IRoomFactory roomFactory,
+        IIdentityService identityService,
         IRoomSelection selection,
         IConsole console)
     {
         this.roomStore = roomStore;
         this.roomFactory = roomFactory;
+        this.identityService = identityService;
         this.selection = selection;
         this.console = console;
     }
@@ -49,9 +53,12 @@ public class RoomsCommand : ICliCommand
         {
             var room = rooms[i];
             var marker = room.IsOnline ? "*" : " ";
+            var role = roomStore.GetRoomHostParticipantId(room.Id) == identityService.SelfParticipant.Id
+                ? "вы хост"
+                : "вы клиент";
             var current = room.Id == selection.CurrentRoomId ? "  <-- текущая" : string.Empty;
 
-            console.WriteLine($"{i + 1}. [{marker}] {room.Name} ({room.Id}) — {room.ParticipantCount} уч., {(room.IsOnline ? "онлайн" : "офлайн")}{current}");
+            console.WriteLine($"{i + 1}. [{marker}] {room.Name} ({room.Id}) — {room.ParticipantCount} уч., {(room.IsOnline ? "онлайн" : "офлайн")}, {role}{current}");
         }
 
         console.WriteLine("Для выбора: use <номер|id>");

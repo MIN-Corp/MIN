@@ -73,6 +73,7 @@ public class NetworkCommand : ICliCommand
         chatRoomService.UpdateNetworkOutOfSettings(new RoomInfo(room), room.ConnectionAddresses, options, room.LocalRoomSettings.NetworkOptions, ct);
 
         console.WriteLine("Сетевые настройки обновлены:");
+        room.LocalRoomSettings.NetworkOptions = options;
         Show(room);
 
         if (args[0].Equals("port", StringComparison.OrdinalIgnoreCase))

@@ -5,11 +5,8 @@ using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Messaging;
 using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Messaging.Contracts.Interfaces;
-using MIN.Core.Stores.Contracts.Interfaces;
-using MIN.Core.Stores.Contracts.Models;
-using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Messaging.RoomRelated;
 using Moq;
 using Xunit;
 
@@ -20,27 +17,11 @@ namespace MIN.Cli.Tests.CommandTests.Chat;
 /// </summary>
 public class DeleteCommandTests
 {
+    private readonly CommandFixture fixture = new();
     private readonly Mock<IChatMessageService> chatMessageService = new();
-    private readonly Mock<IRoomFactory> roomFactory = new();
-    private readonly RoomSelection selection = new();
-    private readonly FakeConsole console = new();
 
-    private ICliCommand CreateCommand() => new DeleteCommand(chatMessageService.Object, roomFactory.Object, selection, console);
-
-    private Guid SetupContext(params IMessage[] messages)
-    {
-        var roomId = Guid.NewGuid();
-        selection.SetRoom(roomId);
-        var messageStore = new Mock<IMessageStore>();
-        messageStore.Setup(s => s.GetRecentHistory(It.IsAny<int>())).Returns(messages);
-        var services = new Mock<IServiceProvider>();
-        services.Setup(sp => sp.GetService(typeof(IMessageStore))).Returns(messageStore.Object);
-        services.Setup(sp => sp.GetService(typeof(IParticipantStore))).Returns(Mock.Of<IParticipantStore>());
-        services.Setup(sp => sp.GetService(typeof(IParticipantConnectionRegistry))).Returns(Mock.Of<IParticipantConnectionRegistry>());
-        services.Setup(sp => sp.GetService(typeof(ISubRoomManager))).Returns(Mock.Of<ISubRoomManager>());
-        roomFactory.Setup(f => f.GetOrCreateContext(roomId)).Returns(new RoomContext(roomId, services.Object));
-        return roomId;
-    }
+    private ICliCommand CreateCommand() =>
+        new DeleteCommand(chatMessageService.Object, fixture.RoomFactory.Object, fixture.Identity.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
 
     /// <summary>
     /// Удаление должно работать по номеру из `chat`
@@ -50,12 +31,15 @@ public class DeleteCommandTests
     {
         var m1 = new ChatTextMessage { Content = "первое" };
         var m2 = new ChatTextMessage { Content = "второе" };
-        var roomId = SetupContext(m1, m2);
+        var room = fixture.CreateRoom(online: true, hosted: true);
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        fixture.SetupContext(room.Id, m1, m2);
 
         await CreateCommand().ExecuteAsync(["2"], CancellationToken.None);
 
-        chatMessageService.Verify(s => s.DeleteMessageAsync(roomId, m2.Id, It.IsAny<CancellationToken>()), Times.Once);
-        console.Output.Should().Contain("удалено");
+        chatMessageService.Verify(s => s.DeleteMessageAsync(room.Id, m2.Id, It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Console.Output.Should().Contain("удалено");
     }
 
     /// <summary>
@@ -65,11 +49,54 @@ public class DeleteCommandTests
     public async Task ExecuteShouldDeleteMessageById()
     {
         var m = new ChatTextMessage();
-        var roomId = SetupContext(m);
+        var room = fixture.CreateRoom(online: true, hosted: true);
+        fixture.SetupRooms(room);
+        fixture.Selection.SetRoom(room.Id);
+        fixture.SetupContext(room.Id, m);
 
         await CreateCommand().ExecuteAsync([m.Id.ToString()], CancellationToken.None);
 
-        chatMessageService.Verify(s => s.DeleteMessageAsync(roomId, m.Id, It.IsAny<CancellationToken>()), Times.Once);
+        chatMessageService.Verify(s => s.DeleteMessageAsync(room.Id, m.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Системные и служебные сообщения удалять нельзя
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnSystemMessage()
+    {
+        var system = new SystemTextMessage { Content = "Комната создана" };
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, system);
+        fixture.SetupRooms(fixture.CreateRoom(online: true, hosted: true));
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*удалять нельзя*");
+        chatMessageService.Verify(s => s.DeleteMessageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Клиент не может удалять чужие сообщения
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnForeignMessageAsClient()
+    {
+        var foreign = new ChatTextMessage { Content = "чужое", SenderId = Guid.NewGuid() };
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, foreign);
+        fixture.SetupRooms(fixture.CreateRoom(online: true, hosted: false));
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*отправителю или хосту*");
+        chatMessageService.Verify(s => s.DeleteMessageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
@@ -78,7 +105,10 @@ public class DeleteCommandTests
     [Fact]
     public async Task ExecuteShouldFailOnUnknownTarget()
     {
-        SetupContext(new ChatTextMessage());
+        var roomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(roomId);
+        fixture.SetupContext(roomId, new ChatTextMessage());
+        fixture.SetupRooms(fixture.CreateRoom());
 
         // Act
         var act = () => CreateCommand().ExecuteAsync(["Ghost"], CancellationToken.None);
@@ -96,7 +126,7 @@ public class DeleteCommandTests
     {
         await CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
 
-        roomFactory.Verify(f => f.GetOrCreateContext(It.IsAny<Guid>()), Times.Never);
-        console.Output.Should().Contain("Комната не выбрана");
+        fixture.RoomFactory.Verify(f => f.GetOrCreateContext(It.IsAny<Guid>()), Times.Never);
+        fixture.Console.Output.Should().Contain("Комната не выбрана");
     }
 }
