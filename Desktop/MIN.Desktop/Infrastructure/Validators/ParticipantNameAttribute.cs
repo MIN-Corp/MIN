@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using System.IO;
 using System.Linq;
+using MIN.Core.Identity.Contracts.Helpers;
 
 namespace MIN.Desktop.Infrastructure.Validators;
 
@@ -9,10 +9,6 @@ namespace MIN.Desktop.Infrastructure.Validators;
 /// </summary>
 public sealed class ParticipantNameAttribute : TypedValidationAttribute<string>
 {
-    private const int MaxParticipantName = 70;
-
-    readonly static internal char[] InvalidPathCharacters = Path.GetInvalidFileNameChars();
-
     /// <inheritdoc />
     protected override ValidationResult? IsValid(string? value, ValidationContext context)
     {
@@ -20,16 +16,14 @@ public sealed class ParticipantNameAttribute : TypedValidationAttribute<string>
         {
             return ValidationResult.Success;
         }
-        if (value.Length > MaxParticipantName)
+        if (value.Length > ParticipantNameSanitizer.MaxNameLength)
         {
-            return new ValidationResult($"{context.DisplayName} не может быть больше {MaxParticipantName} символов");
+            return new ValidationResult($"{context.DisplayName} не может быть больше {ParticipantNameSanitizer.MaxNameLength} символов");
         }
-        var indexOfAny = value.IndexOfAny(InvalidPathCharacters);
-        if (indexOfAny > -1)
-        {
-            return new ValidationResult($"{context.DisplayName} не может содержать '{value[indexOfAny]}'. Вот запрещённые символы: {string.Join(' ', InvalidPathCharacters.Where(c => c > 31))}");
-        }
-
-        return ValidationResult.Success;
+        var indexOfAny = value.IndexOfAny(ParticipantNameSanitizer.ForbiddenCharacters);
+        return indexOfAny > -1
+            ? new ValidationResult($"{context.DisplayName} не может содержать '{value[indexOfAny]}'." +
+                                   $"Вот запрещённые символы: {string.Join(' ', ParticipantNameSanitizer.ForbiddenCharacters.Where(c => c > 31))}")
+            : ValidationResult.Success;
     }
 }

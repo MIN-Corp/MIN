@@ -151,4 +151,60 @@ public class IdentityServiceTests
         paths.CryptographyDirectory.Should().Contain("cryptography");
         paths.FilesDirectory.Should().Contain("files");
     }
+
+    /// <summary>
+    /// Загрузка очищает имя в файле от запрещённых символов
+    /// </summary>
+    [Fact]
+    public void LoadShouldSanitizeNameFromFile()
+    {
+        // Arrange
+        using var appData = new TestAppDataProvider();
+        using (var first = new IdentityService(appData, new TestLoggerProvider()))
+        {
+            _ = ((IIdentityService)first).SelfParticipant.Id;
+        }
+        var identityPath = Path.Combine(appData.SharedDirectory, "identity", "uuid.json");
+        using (var doc = JsonDocument.Parse(File.ReadAllText(identityPath)))
+        {
+            var entries = doc.RootElement.GetProperty("data").EnumerateArray().ToList();
+            var tampered = entries.Select(e => new
+            {
+                slot = e.GetProperty("slot").GetInt32(),
+                id = e.GetProperty("id").GetString(),
+                name = "Плох<о>й|имя",
+                hash = e.GetProperty("hash").GetString(),
+            });
+            File.WriteAllText(identityPath, JsonSerializer.Serialize(new { schemaVersion = 1, data = tampered }));
+        }
+
+        // Act
+        using var second = new IdentityService(appData, new TestLoggerProvider());
+        var name = ((IIdentityService)second).SelfParticipant.Name;
+
+        // Assert
+        name.Should().Be("Плохойимя");
+    }
+
+    /// <summary>
+    /// Сохранение очищает имя от запрещённых символов
+    /// </summary>
+    [Fact]
+    public async Task SaveParticipantShouldSanitizeName()
+    {
+        // Arrange
+        using var appData = new TestAppDataProvider();
+        using (var service = new IdentityService(appData, new TestLoggerProvider()))
+        {
+            IIdentityService identity = service;
+            var id = identity.SelfParticipant.Id;
+
+            // Act
+            await identity.SaveParticipant(new ParticipantInfo { Id = id, Name = "  Ми<ша>?  " });
+        }
+
+        // Assert
+        using var verifier = new IdentityService(appData, new TestLoggerProvider());
+        ((IIdentityService)verifier).SelfParticipant.Name.Should().Be("Миша");
+    }
 }

@@ -80,6 +80,6 @@ public class DestroyCommand : ICliCommand
             selection.Clear();
         }
 
-        console.WriteLine($"Комната \"{room.Name}\" уничтожена, файл комнаты удалён");
+        console.WriteLine($"Комната \"{room.Name}\" успешно уничтожена");
     }
 }

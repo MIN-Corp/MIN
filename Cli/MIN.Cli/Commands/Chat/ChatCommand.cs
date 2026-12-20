@@ -48,9 +48,11 @@ public class ChatCommand : ICliCommand
             ? context.Messages.GetRecentHistory(a.Count.Value)
             : context.Messages.GetRecentHistory();
 
+        var index = 1;
         foreach (var message in messages)
         {
-            console.WriteLine(FormatMessage(message, a.ShowIds));
+            console.WriteLine($"{index} - {FormatMessage(message, a.ShowIds)}");
+            index++;
         }
 
         return Task.CompletedTask;

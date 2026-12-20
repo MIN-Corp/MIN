@@ -293,6 +293,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
 
         allRooms.Add(card);
         RecentRooms.Add(card);
+        RebuildRecentRooms();
         SelectChatCard(card);
     }
 

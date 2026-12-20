@@ -83,6 +83,23 @@ public class ChatCommandTests
         console.Output.Should().Contain("Комната не выбрана");
     }
 
+    /// <summary>
+    /// Строки истории должны нумероваться как для edit/delete
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldNumberHistoryLines()
+    {
+        var first = new ChatTextMessage { Content = "первое", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 1, 0) };
+        var second = new ChatTextMessage { Content = "второе", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 2, 0) };
+        var roomId = Guid.NewGuid();
+        selection.SetRoom(roomId);
+        SetupContext(roomId, first, second);
+
+        await CreateCommand().ExecuteAsync([], CancellationToken.None);
+
+        console.Output.Should().Contain("1 - [12:01] Боб: первое").And.Contain("2 - [12:02] Боб: второе");
+    }
+
     private void SetupContext(Guid roomId, params IMessage[] messages)
     {
         var messageStore = new Mock<IMessageStore>();

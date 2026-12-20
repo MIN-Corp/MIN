@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using MIN.Core.Entities.Contracts.Interfaces;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Identity.Contracts.Constants;
+using MIN.Core.Identity.Contracts.Helpers;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Models;
 using MIN.Helpers.Contracts.Helpers;
@@ -72,7 +73,7 @@ public sealed class IdentityFileStore : IDisposable
 
             if (VerifyHash(foundEntry.Id, foundEntry.Hash))
             {
-                return new ParticipantInfo { Id = foundEntry.Id, Name = foundEntry.Name };
+                return new ParticipantInfo { Id = foundEntry.Id, Name = ParticipantNameSanitizer.Sanitize(foundEntry.Name) };
             }
 
             logger.Log($"Хеш участника в слоте {appSlot} не совпал — возможно ручное изменение. id пересоздан.", LogLevel.Warning);
@@ -111,7 +112,7 @@ public sealed class IdentityFileStore : IDisposable
             }
 
             entry.Id = participant.Id;
-            entry.Name = participant.Name;
+            entry.Name = ParticipantNameSanitizer.Sanitize(participant.Name);
             entry.Hash = ComputeHash(entry.Id);
 
             if (wasNull)
