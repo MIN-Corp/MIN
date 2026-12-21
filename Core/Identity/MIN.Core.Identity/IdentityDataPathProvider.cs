@@ -6,8 +6,6 @@ namespace MIN.Core.Identity;
 /// <inheritdoc cref="IIdentityDataPathProvider"/>
 public sealed class IdentityDataPathProvider : IIdentityDataPathProvider
 {
-    private readonly string identityPath;
-
     /// <inheritdoc />
     public string RoomsDirectory { get; }
 
@@ -22,9 +20,9 @@ public sealed class IdentityDataPathProvider : IIdentityDataPathProvider
     /// </summary>
     public IdentityDataPathProvider(IAppDataProvider appDataProvider, IIdentityService identityService)
     {
-        identityPath = Path.Combine(appDataProvider.SharedDirectory, "identities", $"{identityService.SelfParticipant.Id}");
-        RoomsDirectory = Path.Combine(identityPath, "rooms");
-        CryptographyDirectory = Path.Combine(identityPath, "cryptography");
-        FilesDirectory = Path.Combine(identityPath, "files");
+        var identityPath1 = Path.Combine(appDataProvider.SharedDirectory, "identities", $"{identityService.SelfParticipant.Id}");
+        RoomsDirectory = Path.Combine(identityPath1, "rooms");
+        CryptographyDirectory = Path.Combine(identityPath1, "cryptography");
+        FilesDirectory = Path.Combine(identityPath1, "files");
     }
 }

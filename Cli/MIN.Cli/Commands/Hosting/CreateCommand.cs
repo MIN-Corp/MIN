@@ -49,6 +49,11 @@ public class CreateCommand : ICliCommand
             throw new CliArgsException($"Порт должен быть в диапазоне 0..{ushort.MaxValue}");
         }
 
+        if (a.MaximumParticipants is < 0)
+        {
+            throw new CliArgsException("Максимум участников должен быть 0 (без лимита) или положительным числом");
+        }
+
         var roomInfo = new RoomInfo
         {
             Name = a.Name,
@@ -91,7 +96,7 @@ public class CreateCommand : ICliCommand
         /// <summary>
         /// Лимит участников
         /// </summary>
-        [CliOption("max", Meta = "N", Description = "Максимум участников")]
+        [CliOption("max", Meta = "N", Description = "Максимум участников (0 — без лимита)")]
         public int? MaximumParticipants { get; init; }
     }
 }

@@ -310,7 +310,7 @@ public partial class CreateRoomViewModel : ModalViewModelBase
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private void Create()
     {
-        if (!IsNew && roomCurrentParticipantCount > RoomMaxPlayers)
+        if (!IsNew && RoomMaxPlayers > 0 && roomCurrentParticipantCount > RoomMaxPlayers)
         {
             InAppNotifier.Error("Вы не можете поставить максимальное количество участников меньше, чем их текущее кол-во");
             return;

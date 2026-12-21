@@ -90,21 +90,6 @@ public class SetCommandTests
     }
 
     /// <summary>
-    /// Нулевой лимит участников должен отклоняться
-    /// </summary>
-    [Fact]
-    public async Task ExecuteShouldFailOnZeroMax()
-    {
-        SetupRoom();
-
-        // Act
-        var act = () => CreateCommand().ExecuteAsync(["max", "0"], CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*не меньше 1*");
-    }
-
-    /// <summary>
     /// Нечисловой лимит участников должен отклоняться
     /// </summary>
     [Fact]
@@ -116,7 +101,7 @@ public class SetCommandTests
         var act = () => CreateCommand().ExecuteAsync(["max", "abc"], CancellationToken.None);
 
         // Assert
-        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*не меньше 1*");
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*Ожидается*число*");
     }
 
     /// <summary>
@@ -206,6 +191,38 @@ public class SetCommandTests
 
         // Assert
         await act.Should().ThrowAsync<CliArgsException>().WithMessage("*Ожидается ключ*");
+    }
+
+    /// <summary>
+    /// Нулевой лимит участников должен означать отсутствие лимита
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldAcceptZeroMax()
+    {
+        SetupRoom();
+
+        await CreateCommand().ExecuteAsync(["max", "0"], CancellationToken.None);
+
+        chatRoomService.Verify(s => s.SendUpdatedRoomInfoAsync(
+            It.Is<RoomInfo>(ri => ri.MaximumParticipants == 0),
+            It.IsAny<IEnumerable<MIN.Core.Transport.Contracts.Interfaces.IEndpoint>>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        console.Output.Should().Contain("без лимита");
+    }
+
+    /// <summary>
+    /// Отрицательный лимит участников должен отклоняться
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnNegativeMax()
+    {
+        SetupRoom();
+
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["max", "-1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*без лимита*");
     }
 
     /// <summary>

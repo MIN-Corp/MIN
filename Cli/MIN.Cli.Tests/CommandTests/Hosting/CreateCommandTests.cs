@@ -147,4 +147,36 @@ public class CreateCommandTests
         await act.Should().ThrowAsync<CliArgsException>().WithMessage("*Порт*");
         lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    /// <summary>
+    /// Нулевой лимит участников должен означать комнату без лимита
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldUseZeroMaximumParticipants()
+    {
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        SetupHosting(fixture.CreateRoom("MinChess"));
+
+        await CreateCommand().ExecuteAsync(["--name", "MinChess", "--max", "0"], CancellationToken.None);
+
+        lifecycle.Verify(s => s.StartHostingAsync(
+            It.Is<RoomInfo>(ri => ri.MaximumParticipants == 0),
+            It.IsAny<NetworkOptions>(),
+            It.IsAny<string?>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Отрицательный лимит участников должен быть отклонён
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldFailOnNegativeMaximumParticipants()
+    {
+        // Act
+        var act = () => CreateCommand().ExecuteAsync(["--name", "MinChess", "--max", "-1"], CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<CliArgsException>().WithMessage("*Максимум участников*");
+        lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

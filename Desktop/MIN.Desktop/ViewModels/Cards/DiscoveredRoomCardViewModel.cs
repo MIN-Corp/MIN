@@ -84,7 +84,7 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         joined = asJoined;
 
         RenderConnectionAddreses(endpoints);
-        ManageConnectButtonAccessability();
+        ManageConnectButtonAccessibility();
         SubscribeToEvents(eventBus);
     }
 
@@ -133,13 +133,15 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
 
     private Task OnParticipantJoined(ParticipantJoinedEvent eventMessage, CancellationToken cancellationToken)
     {
+        room.OnlineParticipantsCount++;
+
         if (eventMessage.IsRejoin)
         {
             return Task.CompletedTask;
         }
 
         room.ParticipantCount++;
-        ManageConnectButtonAccessability();
+        ManageConnectButtonAccessibility();
         return Task.CompletedTask;
     }
 
@@ -151,14 +153,15 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         }
 
         room.ParticipantCount--;
-        ManageConnectButtonAccessability();
+        room.OnlineParticipantsCount = Math.Max(0, room.OnlineParticipantsCount - 1);
+        ManageConnectButtonAccessibility();
         return Task.CompletedTask;
     }
 
     private Task RoomWentOffline(RoomWentOfflineEvent eventMessage, CancellationToken cancellationToken)
     {
         joined = true;
-        ManageConnectButtonAccessability();
+        ManageConnectButtonAccessibility();
         return Task.CompletedTask;
     }
 
@@ -176,8 +179,9 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         room.Name = eventMessage.RoomInfo.Name;
         room.MaximumParticipants = eventMessage.RoomInfo.MaximumParticipants;
         room.ParticipantCount = eventMessage.RoomInfo.ParticipantCount;
+        room.OnlineParticipantsCount = eventMessage.RoomInfo.OnlineParticipantsCount;
 
-        ManageConnectButtonAccessability();
+        ManageConnectButtonAccessibility();
         return Task.CompletedTask;
     }
 
@@ -193,13 +197,13 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         room.ParticipantCount = eventMessage.RoomInfo.ParticipantCount;
 
         RenderConnectionAddreses(eventMessage.Endpoints);
-        ManageConnectButtonAccessability();
+        ManageConnectButtonAccessibility();
         return Task.CompletedTask;
     }
 
-    private void ManageConnectButtonAccessability()
+    private void ManageConnectButtonAccessibility()
     {
-        var isFull = room.ParticipantCount >= room.MaximumParticipants;
+        var isFull = room.MaximumParticipants > 0 && room.ParticipantCount >= room.MaximumParticipants;
         var isNotAccessible = isFull || asHost || joined;
 
         IsAccessible = !isNotAccessible;

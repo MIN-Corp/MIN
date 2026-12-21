@@ -1,4 +1,5 @@
-﻿using MIN.Core.Entities.Contracts.Interfaces;
+﻿using MIN.Core.Entities.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Interfaces;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Interfaces;
@@ -21,6 +22,10 @@ public class Room : IRoomData
 
     /// <inheritdoc />
     public int ParticipantCount => CurrentParticipants.Count;
+
+    /// <inheritdoc />
+    public int OnlineParticipantsCount => CurrentParticipants
+        .Count(x => x.CurrentStatus is OnlineStatus.Online or OnlineStatus.Typing);
 
     /// <inheritdoc />
     public int TotalMessageCount { get; set; }
@@ -72,9 +77,9 @@ public class Room : IRoomData
     public List<IMessage> ChatHistory { get; set; } = [];
 
     /// <summary>
-    /// Заполнена ли комната
+    /// Заполнена ли комната (0 в лимите — без лимита)
     /// </summary>
-    public bool IsFull => CurrentParticipants.Count >= MaximumParticipants;
+    public bool IsFull => MaximumParticipants > 0 && CurrentParticipants.Count >= MaximumParticipants;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="Room"/>

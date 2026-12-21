@@ -10,8 +10,8 @@ public sealed class RoomCapacityAttribute : ValidationAttribute
 {
     /// <inheritdoc />
     protected override ValidationResult? IsValid(object? value, ValidationContext context)
-        => value is int v && v >= 1 && v <= DesktopConstants.MaximumParticipantsInRoom
+        => value is int v && v >= 0 && v <= DesktopConstants.MaximumParticipantsInRoom
             ? ValidationResult.Success
             : new ValidationResult(
-            $"Количество участников должно быть от 1 до {DesktopConstants.MaximumParticipantsInRoom}");
+                $"Количество участников должно быть 0 (без лимита) или от 1 до {DesktopConstants.MaximumParticipantsInRoom}");
 }

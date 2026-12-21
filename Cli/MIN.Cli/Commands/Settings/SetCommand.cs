@@ -94,14 +94,19 @@ public class SetCommand : ICliCommand
 
     private async Task SetMax(Room room, string[] valueArgs, CancellationToken ct)
     {
-        if (valueArgs.Length != 1 || !int.TryParse(valueArgs[0], out var max) || max < 1)
+        if (valueArgs.Length != 1 || !int.TryParse(valueArgs[0], out var max) || max < 0)
         {
-            throw new CliArgsException("Ожидается число участников не меньше 1: set max <N>");
+            throw new CliArgsException("Ожидается 0 (без лимита) или число участников: set max <N>");
         }
 
         await ApplyRoomInfoUpdate(room, ri => ri.MaximumParticipants = max, ct);
-        console.WriteLine($"Лимит участников обновлён: {max}");
+        console.WriteLine($"Лимит участников обновлён: {FormatMax(max)}");
     }
+
+    /// <summary>
+    /// Ноль означает отсутствие лимита
+    /// </summary>
+    private static string FormatMax(int max) => max == 0 ? "0 (без лимита)" : max.ToString();
 
     private async Task SetPassword(Room room, string[] valueArgs, CancellationToken ct)
     {

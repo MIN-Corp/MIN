@@ -58,7 +58,9 @@ public class RoomsCommand : ICliCommand
                 : "вы клиент";
             var current = room.Id == selection.CurrentRoomId ? "  <-- текущая" : string.Empty;
 
-            console.WriteLine($"{i + 1}. [{marker}] {room.Name} ({room.Id}) — {room.ParticipantCount} уч., {(room.IsOnline ? "онлайн" : "офлайн")}, {role}{current}");
+            var limit = room.MaximumParticipants > 0 ? $", лимит: {room.MaximumParticipants}" : string.Empty;
+
+            console.WriteLine($"{i + 1}. [{marker}] {room.Name} ({room.Id}) — {room.OnlineParticipantsCount}/{room.ParticipantCount} уч.{limit}, {(room.IsOnline ? "онлайн" : "офлайн")}, {role}{current}");
         }
 
         console.WriteLine("Для выбора: use <номер|id>");

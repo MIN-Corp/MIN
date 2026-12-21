@@ -23,13 +23,14 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
     private Guid lastMessageId;
     private IEventScope roomScope = null!;
 
+    private int onlineAmount;
     private int currentAmount;
     private int maximumAmount;
 
     /// <summary>
     /// Идентификатор комнаты
     /// </summary>
-    public Guid RoomId { get; set; }
+    public Guid RoomId { get; }
 
     /// <summary>
     /// Имя комнаты
@@ -38,10 +39,28 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
     public partial string RoomName { get; set; }
 
     /// <summary>
-    /// Информация об подключенных участниках в формете (подключено)/(максимум)
+    /// Кол-во участников в сети
     /// </summary>
     [ObservableProperty]
-    public partial string ParticipantsInfo { get; set; } = string.Empty;
+    public partial int OnlineParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Всего участников в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial int TotalParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Максимальное кол-во участников (0 — без лимита)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMaxParticipantsCount))]
+    public partial int MaxParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Показывать ли сегмент лимита участников (при 0 лимита нет)
+    /// </summary>
+    public bool ShowMaxParticipantsCount => MaxParticipantsCount > 0;
 
     /// <summary>
     /// Последнее сообщение
@@ -89,6 +108,7 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
 
         RoomId = roomInfo.Id;
         RoomName = roomInfo.Name;
+        onlineAmount = roomInfo.OnlineParticipantsCount;
         currentAmount = roomInfo.ParticipantCount;
         maximumAmount = roomInfo.MaximumParticipants;
 
@@ -146,6 +166,7 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
         }
 
         currentAmount++;
+        onlineAmount++;
         UpdateParticipantsInfo();
         return Task.CompletedTask;
     }
@@ -158,6 +179,7 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
         }
 
         currentAmount--;
+        onlineAmount = Math.Max(0, onlineAmount - 1);
         UpdateParticipantsInfo();
         return Task.CompletedTask;
     }
@@ -206,6 +228,8 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
     {
         RoomName = eventMessage.RoomInfo.Name;
         roomInfo.Name = eventMessage.RoomInfo.Name;
+        currentAmount = eventMessage.RoomInfo.ParticipantCount;
+        onlineAmount = eventMessage.RoomInfo.OnlineParticipantsCount;
         maximumAmount = eventMessage.RoomInfo.MaximumParticipants;
 
         UpdateParticipantsInfo();
@@ -214,7 +238,9 @@ public partial class RecentRoomCardViewModel : CardViewModelBase
 
     private void UpdateParticipantsInfo()
     {
-        ParticipantsInfo = $"{currentAmount}/{maximumAmount}";
+        OnlineParticipantsCount = onlineAmount;
+        TotalParticipantsCount = currentAmount;
+        MaxParticipantsCount = maximumAmount;
     }
 
     /// <inheritdoc cref="IDisposable.Dispose"/>

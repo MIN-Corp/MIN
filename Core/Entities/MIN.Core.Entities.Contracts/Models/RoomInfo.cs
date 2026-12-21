@@ -23,6 +23,14 @@ public record RoomInfo : IRoomData
     public int MaximumParticipants { get; set; }
 
     /// <inheritdoc />
+    public int OnlineParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Есть ли лимит участников (0 означает отсутствие лимита)
+    /// </summary>
+    public bool HasParticipantsLimit => MaximumParticipants > 0;
+
+    /// <inheritdoc />
     public bool IsOnline { get; init; } = true;
 
     /// <inheritdoc />
@@ -46,6 +54,7 @@ public record RoomInfo : IRoomData
         Name = room.Name;
         HostParticipant = room.HostParticipant;
         ParticipantCount = room.ParticipantCount;
+        OnlineParticipantsCount = room.OnlineParticipantsCount;
         TotalMessageCount = room.TotalMessageCount;
         MaximumParticipants = room.MaximumParticipants;
         IsOnline = room.IsOnline;
