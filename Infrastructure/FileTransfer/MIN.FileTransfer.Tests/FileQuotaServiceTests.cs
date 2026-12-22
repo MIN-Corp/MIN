@@ -1,6 +1,7 @@
 ﻿﻿using FluentAssertions;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
+using MIN.Core.Events.Events;
 using MIN.Core.Events.Services;
 using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Services;
@@ -244,6 +245,30 @@ public class FileQuotaServiceTests : IDisposable
 
         // Assert
         allowed.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Уход комнаты в оффлайн должен снимать резервы по файлам, а не только счётчики комнаты
+    /// </summary>
+    [Fact]
+    public async Task RoomOfflineShouldReleasePendingFileReservations()
+    {
+        // Arrange
+        var limits = new RoomLimits { MaxTotalStorageBytes = 150 };
+        var firstFileId = Guid.NewGuid();
+        var secondFileId = Guid.NewGuid();
+
+        service.TryReserveFileSlot(roomId, 100, firstFileId, limits, out _);
+        var rejected = service.TryReserveFileSlot(roomId, 100, secondFileId, limits, out var storageError);
+
+        // Act
+        await eventBus.PublishAsync(new RoomWentOfflineEvent { RoomId = roomId });
+        var allowedAfterOffline = service.TryReserveFileSlot(roomId, 100, secondFileId, limits, out _);
+
+        // Assert
+        rejected.Should().BeFalse();
+        storageError.Should().Contain("хранилища");
+        allowedAfterOffline.Should().BeTrue();
     }
 
     /// <summary>

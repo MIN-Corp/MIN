@@ -117,6 +117,7 @@ internal sealed class PingService : IDisposable
             pingTimer.Stop();
         }
         lastPingSeen.Remove(new PingContext(role, roomId, connectionId), out _);
+        pingTravel.TryRemove(new PingContext(role, roomId, connectionId), out _);
         return Task.CompletedTask;
     }
 

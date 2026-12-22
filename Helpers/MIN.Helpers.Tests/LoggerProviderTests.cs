@@ -75,4 +75,42 @@ public class LoggerProviderTests
         page0[0].Message.Should().Contain("сообщение 9");
         page1[0].Message.Should().Contain("сообщение 6");
     }
+
+    /// <summary>
+    /// История логов должна ограничиваться: старые записи вытесняются, новые сохраняются
+    /// </summary>
+    [Fact]
+    public void LogShouldKeepOnlyLastMaxHistoryEntries()
+    {
+        // Arrange
+        ILoggerProvider logger = new LoggerProvider();
+
+        // Act
+        for (var i = 0; i < LoggerProvider.MaxLogHistory + 50; i++)
+        {
+            logger.Log($"сообщение {i}", callerType: typeof(LoggerProviderTests));
+        }
+
+        // Assert
+        var history = logger.GetRecentLogHistory(null, null).ToList();
+        history.Should().HaveCount(LoggerProvider.MaxLogHistory);
+        history[0].Message.Should().Contain("сообщение 50");
+        history[^1].Message.Should().Contain($"сообщение {LoggerProvider.MaxLogHistory + 49}");
+    }
+
+    /// <summary>
+    /// Параллельная запись логов не должна ломать историю
+    /// </summary>
+    [Fact]
+    public void LogShouldBeThreadSafe()
+    {
+        // Arrange
+        ILoggerProvider logger = new LoggerProvider();
+
+        // Act
+        Parallel.For(0, 2000, i => logger.Log($"сообщение {i}", callerType: typeof(LoggerProviderTests)));
+
+        // Assert
+        logger.GetRecentLogHistory(null, null).Should().HaveCount(LoggerProvider.MaxLogHistory);
+    }
 }

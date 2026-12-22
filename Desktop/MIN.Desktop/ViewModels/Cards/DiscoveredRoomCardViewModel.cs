@@ -117,6 +117,7 @@ public partial class DiscoveredRoomCardViewModel : CardViewModelBase
         roomScope.Subscribe<RoomWentOfflineEvent>(RoomWentOffline);
         roomScope.Subscribe<RoomDestroyedEvent>(OnRoomDestroyed);
         roomScope.Subscribe<RoomJoinedEvent>(OnRoomJoined);
+        Subscriptions.Add(roomScope);
         Subscriptions.Add(eventBus.Subscribe<ErrorOccurredEvent>(OnErrorOccured));
     }
 

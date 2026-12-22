@@ -41,4 +41,9 @@ public sealed class TransferInfo
     /// Источник токена отмены для остановки передачи
     /// </summary>
     public CancellationTokenSource? CancellationTokenSource { get; set; }
+
+    /// <summary>
+    /// Подписка на событие готовности файла; освобождается при удалении передачи
+    /// </summary>
+    public IDisposable? SubscriptionToken { get; set; }
 }

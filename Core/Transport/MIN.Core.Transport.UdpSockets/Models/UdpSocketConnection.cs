@@ -20,6 +20,11 @@ internal sealed class UdpSocketConnection : BaseConnection, IAsyncDisposable
     private bool disposed;
 
     /// <summary>
+    /// Время последней датаграммы (UTC)
+    /// </summary>
+    public DateTime LastSeenUtc { get; private set; } = DateTime.UtcNow;
+
+    /// <summary>
     /// Активно ли соединение
     /// </summary>
     public override bool IsConnected => !disposed;
@@ -37,7 +42,11 @@ internal sealed class UdpSocketConnection : BaseConnection, IAsyncDisposable
     /// <summary>
     /// Обновляет удалённую точку по адресу источника последней датаграммы (важно для NAT)
     /// </summary>
-    public void UpdateRemoteEndPoint(IPEndPoint endpoint) => remoteEndPoint = endpoint;
+    public void UpdateRemoteEndPoint(IPEndPoint endpoint)
+    {
+        remoteEndPoint = endpoint;
+        LastSeenUtc = DateTime.UtcNow;
+    }
 
     /// <summary>
     /// Отправляет данные

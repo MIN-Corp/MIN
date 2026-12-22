@@ -226,4 +226,62 @@ public class ConsoleEventPrinterTests
 
         console.Output.Should().NotContain("первое").And.Contain("второе");
     }
+
+    /// <summary>
+    /// Флуд событий одной категории должен подавляться после лимита с суммарным уведомлением
+    /// </summary>
+    [Fact]
+    public async Task FloodShouldBeCoalescedWithSuppressionNotice()
+    {
+        // Arrange
+        _ = CreatePrinter();
+        var roomId = SetupRoom();
+
+        // Act
+        for (var i = 0; i < 30; i++)
+        {
+            await bus.PublishAsync(new ChatTextMessageReceivedEvent
+            {
+                RoomId = roomId,
+                Message = new ChatTextMessage { Content = $"флуд {i}", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 0, 0) },
+                Sender = new ParticipantInfo { Name = "Боб" },
+            });
+        }
+
+        // Assert — в первом окне напечатаны только первые 20 строк, без уведомления
+        console.Output.Split('\n').Count(line => line.Contains("флуд")).Should().Be(20);
+        console.Output.Should().NotContain("подавлено");
+
+        // Act — после окна следующее событие сначала выводит суммарное уведомление, затем печатается само
+        await Task.Delay(1100);
+        await bus.PublishAsync(new ChatTextMessageReceivedEvent
+        {
+            RoomId = roomId,
+            Message = new ChatTextMessage { Content = "после окна", SenderName = "Боб", Timestamp = new DateTime(2026, 12, 13, 12, 0, 0) },
+            Sender = new ParticipantInfo { Name = "Боб" },
+        });
+
+        // Assert
+        console.Output.Should().Contain("+10 событий подавлено");
+        console.Output.Should().Contain("после окна");
+    }
+
+    /// <summary>
+    /// Ошибки не должны подавляться даже при спаме
+    /// </summary>
+    [Fact]
+    public async Task ErrorsShouldNeverBeSuppressed()
+    {
+        // Arrange
+        _ = CreatePrinter();
+
+        // Act
+        for (var i = 0; i < 30; i++)
+        {
+            await bus.PublishAsync(new ErrorOccurredEvent { RoomId = Guid.NewGuid(), ErrorMessage = $"ошибка {i}" });
+        }
+
+        // Assert
+        console.Output.Split('\n').Count(line => line.Contains("ошибка")).Should().Be(30);
+    }
 }

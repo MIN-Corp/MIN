@@ -306,4 +306,26 @@ public class MessageStoreTests
         // Assert
         store.GetMessageCount().Should().Be(1000);
     }
+
+    /// <summary>
+    /// Превышение лимита сообщений должно вытеснять самые старые
+    /// </summary>
+    [Fact]
+    public void AddMessageShouldTrimOldestOverCap()
+    {
+        // Arrange
+        var first = Text("самое старое");
+        store.AddMessage(first);
+
+        // Act
+        for (var i = 0; i < StoreConstants.MaxStoredMessages; i++)
+        {
+            store.AddMessage(Text($"наполнение {i}"));
+        }
+
+        // Assert
+        store.GetMessageCount().Should().Be(StoreConstants.MaxStoredMessages);
+        store.GetMessageById(first.Id).Should().BeNull();
+        store.GetLastMessage().Should().NotBeNull();
+    }
 }

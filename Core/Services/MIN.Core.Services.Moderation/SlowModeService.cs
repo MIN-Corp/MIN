@@ -36,4 +36,17 @@ public sealed class SlowModeService : ISlowModeService
 
     void ISlowModeService.ClearRoom(Guid roomId)
         => lastActionTimesByRoom.TryRemove(roomId, out _);
+
+    void ISlowModeService.ClearParticipant(Guid roomId, Guid participantId)
+    {
+        if (!lastActionTimesByRoom.TryGetValue(roomId, out var lastActionTimes))
+        {
+            return;
+        }
+
+        lock (lastActionTimes)
+        {
+            lastActionTimes.TryRemove(participantId, out _);
+        }
+    }
 }

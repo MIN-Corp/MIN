@@ -33,9 +33,9 @@ public interface IFileTransferService
     void RegisterPendingMetadata(Guid transferId, string fileName);
 
     /// <summary>
-    /// Попытаться получить имя входящего файла
+    /// Удалить метаданные файла из реестра
     /// </summary>
-    bool TryGetPendingFileName(Guid transferId, out string fileName);
+    void RemoveFileMetadata(Guid fileMetadataId);
 
     /// <summary>
     /// Зарегистрировать информацию о файле по Id сообщения метаданных
@@ -46,9 +46,4 @@ public interface IFileTransferService
     /// Получить информацию о файле по Id сообщения метаданных
     /// </summary>
     bool TryGetFileMetadata(Guid fileMetadataId, out FileMetadataInfo info);
-
-    /// <summary>
-    /// Начать приём файла из потока (вызывается при сборке чанков)
-    /// </summary>
-    Task OnFileDataReceivedAsync(Guid transferId, byte[] data, CancellationToken cancellationToken = default);
 }

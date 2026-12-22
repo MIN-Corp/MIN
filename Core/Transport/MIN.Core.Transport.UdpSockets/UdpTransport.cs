@@ -67,6 +67,8 @@ public class UdpTransport : IAsyncDisposable
             await server.DisposeAsync();
             PortProvider.ReleasePort(server.Port, TransportType.Udp);
         }
+
+        cachedServerEndpoints.TryRemove(connectionId, out _);
     }
 
     /// <summary>

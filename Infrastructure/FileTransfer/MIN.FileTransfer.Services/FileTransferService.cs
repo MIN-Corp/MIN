@@ -25,6 +25,13 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
     private bool disposed;
 
     /// <summary>
+    /// Максимальное количество записей в реестре метаданных файлов
+    /// </summary>
+    private const int MaximumRegisteredFileMetadata = 500;
+
+    private readonly ConcurrentQueue<Guid> fileMetadataOrder = new();
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="FileTransferService"/>
     /// </summary>
     public FileTransferService(IEventBus eventBus,
@@ -67,6 +74,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         logger.Log($"Удаляю transfer {transferId}");
         if (activeTransfers.TryRemove(transferId, out var info))
         {
+            info.SubscriptionToken?.Dispose();
             chunkBufferAssembler.TryRemoveStream(transferId);
             info.CancellationTokenSource?.Cancel();
         }
@@ -79,9 +87,6 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         pendingMetadata[transferId] = fileName;
     }
 
-    bool IFileTransferService.TryGetPendingFileName(Guid transferId, out string fileName)
-        => pendingMetadata.TryGetValue(transferId, out fileName!);
-
     void IFileTransferService.RegisterFileMetadata(Guid fileMetadataId, Guid roomId, string fileName, string? originalFilePath)
     {
         logger.Log($"Регистрирую метаданные файла: FileId={fileMetadataId}, Room={roomId}, File={fileName}, Path={originalFilePath ?? "RoomFiles"}");
@@ -93,10 +98,25 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
             OriginalPath = originalFilePath,
             IsStoredOnServer = originalFilePath == null,
         };
+
+        fileMetadataOrder.Enqueue(fileMetadataId);
+
+        while (fileMetadataRegistry.Count > MaximumRegisteredFileMetadata && fileMetadataOrder.TryDequeue(out var oldestId))
+        {
+            fileMetadataRegistry.TryRemove(oldestId, out _);
+        }
     }
 
     bool IFileTransferService.TryGetFileMetadata(Guid fileMetadataId, out FileMetadataInfo info)
         => fileMetadataRegistry.TryGetValue(fileMetadataId, out info!);
+
+    void IFileTransferService.RemoveFileMetadata(Guid fileMetadataId)
+    {
+        if (fileMetadataRegistry.TryRemove(fileMetadataId, out _))
+        {
+            logger.Log($"Удаляю метаданные файла {fileMetadataId}");
+        }
+    }
 
     private async Task OnMessageAssembled(MessageAssembledEventArgs e, CancellationToken cancellationToken)
     {
@@ -138,8 +158,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         }, cancellationToken);
     }
 
-    /// <inheritdoc />
-    public async Task OnFileDataReceivedAsync(Guid transferId, byte[] data, CancellationToken cancellationToken = default)
+    private async Task OnFileDataReceivedAsync(Guid transferId, byte[] data, CancellationToken cancellationToken = default)
     {
         if (!TryGetTransferInfo(transferId, out var info))
         {
@@ -319,5 +338,6 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         activeTransfers.Clear();
         pendingMetadata.Clear();
         fileMetadataRegistry.Clear();
+        fileMetadataOrder.Clear();
     }
 }

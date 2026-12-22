@@ -104,18 +104,24 @@ internal sealed class HostRoomService
         protocolPhase.Add(e.ConnectionId);
         logger.Log($"Новое подключение к комнате {roomId}: {e.RemoteEndPoint ?? "unknown"}");
 
-        var roomInfo = new RoomInfo(roomStore.GetRoom(roomId));
-        var result = await hostHandshake.HandleServerAsync(
-            e.ServerConnectionId!.Value, e.ConnectionId, roomInfo, roomCancellationTokenSources[roomId].Token);
-
-        if (!result.IsSuccess)
+        try
         {
-            logger.Log($"Клиент {e.RemoteEndPoint} не прошёл протокол: {result.ErrorMessage}");
-            await transport.DisconnectClientAsync(e.ConnectionId, e.ServerConnectionId, DisconnectReason.ProtocolError);
-            return false;
+            var roomInfo = new RoomInfo(roomStore.GetRoom(roomId));
+            var result = await hostHandshake.HandleServerAsync(
+                e.ServerConnectionId!.Value, e.ConnectionId, roomInfo, roomCancellationTokenSources[roomId].Token);
+
+            if (!result.IsSuccess)
+            {
+                logger.Log($"Клиент {e.RemoteEndPoint} не прошёл протокол: {result.ErrorMessage}");
+                await transport.DisconnectClientAsync(e.ConnectionId, e.ServerConnectionId, DisconnectReason.ProtocolError);
+                return false;
+            }
+        }
+        finally
+        {
+            protocolPhase.Remove(e.ConnectionId);
         }
 
-        protocolPhase.Remove(e.ConnectionId);
         if (e.RemoteEndPoint.TryGetCanonicalIp(out var clientIp))
         {
             var context = roomFactory.GetOrCreateContext(roomId);
@@ -143,6 +149,7 @@ internal sealed class HostRoomService
             return false;
         }
         context.Connections.Unregister(e.ConnectionId);
+        slowModeService.ClearParticipant(roomId, leavingParticipant.Id);
 
         var hostParticipantId = roomStore.GetRoomHostParticipantId(roomId);
         var needToDisconnect = hostParticipantId == leavingParticipant.Id;
@@ -444,7 +451,7 @@ internal sealed class HostRoomService
             stoppedRoom.IsOnline = false;
         }
 
-        await eventBus.PublishAsync(new RoomWentOfflineEvent() { RoomId = roomId });
+        await eventBus.PublishAsync(new RoomWentOfflineEvent { RoomId = roomId });
     }
 
     public async Task ForgetRoom(Guid roomId)
@@ -460,8 +467,9 @@ internal sealed class HostRoomService
         roomFactory.DestroyContext(roomId);
         slowModeService.ClearRoom(roomId);
         joinFloodService.ClearRoom(roomId);
-        await eventBus.PublishAsync(new RoomWentOfflineEvent() { RoomId = roomId });
-        await eventBus.PublishAsync(new RoomDestroyedEvent() { RoomId = roomId });
+        markedParticipantsAsLeft.RemoveWhere(x => x.Item1 == roomId);
+        await eventBus.PublishAsync(new RoomWentOfflineEvent { RoomId = roomId });
+        await eventBus.PublishAsync(new RoomDestroyedEvent { RoomId = roomId });
     }
 
     private static List<IEndpoint> MergeCustomEndpoints(IEnumerable<IEndpoint> endpoints, LocalRoomSettings localRoomSettings)

@@ -143,6 +143,8 @@ public sealed class FileMonitorService : IHostedService
             await fileStorageService.DeleteFileAsync(eventMessage.RoomId, metadataInfo.FileName, cancellationToken);
             fileQuotaService.ClearRoom(eventMessage.RoomId);
         }
+
+        fileTransferService.RemoveFileMetadata(eventMessage.MessageId);
     }
 
     Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

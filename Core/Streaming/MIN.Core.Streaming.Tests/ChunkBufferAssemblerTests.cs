@@ -301,4 +301,32 @@ public class ChunkBufferAssemblerTests
         // Assert
         removed.Should().BeFalse();
     }
+
+    /// <summary>
+    /// Флуд новыми потоками сверх лимита на комнату отклоняется, а существующие потоки продолжают собираться
+    /// </summary>
+    [Fact]
+    public async Task StreamFloodShouldBeCappedPerRoom()
+    {
+        // Arrange
+        var firstStreamId = Guid.NewGuid();
+        await assembler.ProcessStreamChunk(
+            BuildChunk(firstStreamId, StreamChunkFlags.Start | StreamChunkFlags.Mid, 0, 2, [1]),
+            roomId, connectionId, null, CancellationToken.None);
+
+        Guid rejectedStreamId = Guid.Empty;
+
+        // Act
+        for (var i = 0; i < StreamingConstants.MaximumConcurrentStreamsPerRoom; i++)
+        {
+            rejectedStreamId = Guid.NewGuid();
+            await assembler.ProcessStreamChunk(
+                BuildChunk(rejectedStreamId, StreamChunkFlags.Start | StreamChunkFlags.Mid, 0, 2, [2]),
+                roomId, connectionId, null, CancellationToken.None);
+        }
+
+        // Assert
+        assembler.TryRemoveStream(firstStreamId).Should().BeTrue();
+        assembler.TryRemoveStream(rejectedStreamId).Should().BeFalse();
+    }
 }

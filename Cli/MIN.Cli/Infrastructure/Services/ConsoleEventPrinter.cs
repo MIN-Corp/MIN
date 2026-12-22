@@ -1,4 +1,5 @@
-﻿using MIN.Cli.Contracts.Interfaces;
+﻿using System.Collections.Concurrent;
+using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Events;
 using MIN.Cli.Contracts.Enums;
 using MIN.Core.Events.Contracts.Interfaces;
@@ -19,6 +20,18 @@ public class ConsoleEventPrinter : IDisposable
     private readonly HashSet<PrinterCategory> categories = [.. Enum.GetValues<PrinterCategory>()];
     private readonly IRoomStore roomStore;
     private Guid? roomFilter;
+
+    private const int MaxEventsPerWindow = 20;
+    private readonly static TimeSpan floodWindow = TimeSpan.FromSeconds(1);
+
+    private sealed class FloodState
+    {
+        public DateTime WindowStart = DateTime.UtcNow;
+        public int PrintedInWindow;
+        public int Suppressed;
+    }
+
+    private readonly ConcurrentDictionary<(PrinterCategory Category, Guid? RoomId), FloodState> floodStates = new();
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ConsoleEventPrinter"/>
@@ -107,6 +120,7 @@ public class ConsoleEventPrinter : IDisposable
         }
 
         subscriptions.Clear();
+        floodStates.Clear();
     }
 
     private Task Show(PrinterCategory category, Guid? roomId, string message)
@@ -120,8 +134,56 @@ public class ConsoleEventPrinter : IDisposable
             }
         }
 
+        if (category == PrinterCategory.Errors)
+        {
+            console.WriteLine(Prefix(roomId) + message);
+            return Task.CompletedTask;
+        }
+
+        if (ShouldSuppress(category, roomId))
+        {
+            return Task.CompletedTask;
+        }
+
         console.WriteLine(Prefix(roomId) + message);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Ограничить флуд: не более MaxEventsPerWindow строк в секунду на категорию и комнату;
+    /// излишки подавляются, при следующем окне выводится суммарное уведомление
+    /// </summary>
+    private bool ShouldSuppress(PrinterCategory category, Guid? roomId)
+    {
+        var state = floodStates.GetOrAdd((category, roomId), _ => new FloodState());
+
+        lock (state)
+        {
+            var now = DateTime.UtcNow;
+
+            if (now - state.WindowStart >= floodWindow)
+            {
+                if (state.Suppressed > 0)
+                {
+                    console.WriteLine(Prefix(roomId) + $"... (+{state.Suppressed} событий подавлено)");
+                }
+
+                state.WindowStart = now;
+                state.PrintedInWindow = 0;
+                state.Suppressed = 0;
+            }
+
+            state.PrintedInWindow++;
+
+            if (state.PrintedInWindow <= MaxEventsPerWindow)
+            {
+                return false;
+            }
+
+            state.Suppressed++;
+            return true;
+
+        }
     }
 
     /// <summary>

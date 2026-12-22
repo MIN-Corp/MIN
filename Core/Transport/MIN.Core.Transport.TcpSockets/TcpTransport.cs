@@ -81,6 +81,8 @@ public class TcpTransport : ITransport, IAsyncDisposable
             await server.DisposeAsync();
             PortProvider.ReleasePort(server.Port, TransportType.Tcp);
         }
+
+        cachedServerEndpoints.TryRemove(connectionId, out _);
     }
 
     /// <inheritdoc />
@@ -99,6 +101,7 @@ public class TcpTransport : ITransport, IAsyncDisposable
         };
         client.OnDisconnected += reason =>
         {
+            clients.TryRemove(client.ConnectionId, out _);
             var args = new ConnectionStateChangedEventArgs(client.ConnectionId, false, reason);
             ConnectionStateChanged?.Invoke(this, args);
         };

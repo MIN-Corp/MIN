@@ -170,7 +170,7 @@ internal sealed class FileMetadataHandler : BaseHandler
         LogInfo($"Хост: регистрирую загрузку файла {metadata.FileName} (TransferId: {metadata.TransferId})");
 
         fileTransferService.RegisterPendingMetadata(metadata.TransferId, metadata.FileName);
-        eventBus.Subscribe(async (FilePendingMetaDataReceivedEvent e, CancellationToken _) =>
+        var pendingSubscription = eventBus.Subscribe(async (FilePendingMetaDataReceivedEvent e, CancellationToken _) =>
         {
             if (e.TransferId != metadata.TransferId)
             {
@@ -194,6 +194,7 @@ internal sealed class FileMetadataHandler : BaseHandler
             SenderId = metadata.SenderId,
             Direction = FileTransferDirection.Upload,
             FileName = metadata.FileName,
+            SubscriptionToken = pendingSubscription,
         });
 
         await eventBus.PublishAsync(new FileTransferStartedEvent

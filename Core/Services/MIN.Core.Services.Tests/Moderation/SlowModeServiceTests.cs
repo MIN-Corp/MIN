@@ -137,4 +137,23 @@ public class SlowModeServiceTests
         // Assert
         allowed.Should().BeTrue();
     }
+
+    /// <summary>
+    /// Сброс участника должен снимать таймер сразу
+    /// </summary>
+    [Fact]
+    public void ClearParticipantShouldResetCooldown()
+    {
+        // Arrange
+        var roomId = Guid.NewGuid();
+        var participantId = Guid.NewGuid();
+        service.TryAcquire(roomId, participantId, TimeSpan.FromSeconds(10), out _);
+
+        // Act
+        service.ClearParticipant(roomId, participantId);
+
+        // Assert
+        var allowed = service.TryAcquire(roomId, participantId, TimeSpan.FromSeconds(10), out _);
+        allowed.Should().BeTrue();
+    }
 }
