@@ -675,7 +675,7 @@ public partial class ChatViewModel
         IsRehosting = true;
         createRoomCts = CancellationTokenSource.CreateLinkedTokenSource(roomCts.Token);
 
-        var hostResult = await roomConnectionUiService.HostAsync(new RoomHostArgs()
+        var hostResult = await roomConnectionUiService.HostAsync(new RoomHostArgs
         {
             RoomInfo = new RoomInfo(room),
             NetworkOptions = room.LocalRoomSettings.NetworkOptions,
@@ -688,6 +688,7 @@ public partial class ChatViewModel
 
         if (hostResult.Failure != null)
         {
+            await featureCollection.Core.Lifecycle.StopHostingAsync(RoomId);
             await featureCollection.Discovery.DiscoveryService.StopDiscoveryAsync(RoomId);
             InAppNotifier.Info(hostResult.ErrorMessage ?? "Не удалось захостить комнату");
         }

@@ -39,7 +39,7 @@
                     </Panel>
                 </Border>
 
-                <ScrollViewer Classes="main horizontal"
+                <ScrollViewer Classes="main"
                      MaxWidth="840"
                      MaxHeight="780">
                     <ItemsControl ItemsSource="{Binding AvaibleSessions}">
@@ -104,19 +104,25 @@
                                                 Text="{Binding MaximumParticipantInfo}" />
 
                                             <TextBlock Grid.Row="4"
-                                                IsVisible="{Binding !IsCreateTunnelCard}"
                                                 VerticalAlignment="Center">
                                                     <TextBlock VerticalAlignment="Top"
                                                         Text="Ссылка: " />
                                                     <TextBlock Classes="link"
-                                                    HorizontalAlignment="Center"
-                                                    Text="{Binding DownloadLink}" />
+                                                        HorizontalAlignment="Center"
+                                                        Text="{Binding DownloadLink}" />
                                                     <Interaction.Behaviors>
                                                     <EventTriggerBehavior EventName="PointerPressed">
                                                         <InvokeCommandAction
                                                             Command="{Binding CopyLinkCommand}" />
                                                     </EventTriggerBehavior>
                                                 </Interaction.Behaviors>
+
+                                                <TextBlock.IsVisible>
+                                                    <MultiBinding Converter="{StaticResource AndMultiConverter}">
+                                                        <Binding Path="!IsCreateTunnelCard" />
+                                                        <Binding Path="!IsTunnelSession" />
+                                                    </MultiBinding>
+                                                </TextBlock.IsVisible>
                                             </TextBlock>
 
                                             <TextBlock Grid.Row="5"

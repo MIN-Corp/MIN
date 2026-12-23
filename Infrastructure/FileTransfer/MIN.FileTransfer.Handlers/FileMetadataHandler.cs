@@ -194,6 +194,7 @@ internal sealed class FileMetadataHandler : BaseHandler
             SenderId = metadata.SenderId,
             Direction = FileTransferDirection.Upload,
             FileName = metadata.FileName,
+            FileSize = metadata.FileSize,
             SubscriptionToken = pendingSubscription,
         });
 

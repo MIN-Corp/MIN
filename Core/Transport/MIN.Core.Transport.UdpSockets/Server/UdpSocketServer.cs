@@ -171,7 +171,14 @@ internal sealed class UdpSocketServer : IAsyncDisposable
 
         if (receiveLoop != null)
         {
-            await receiveLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await receiveLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Receive-loop мог не запуститься вовсе: токен был отменён до старта Task.Run
+            }
         }
 
         listener.Dispose();

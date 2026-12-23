@@ -13,6 +13,7 @@ using MIN.Core.Protocol.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Constants;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
+using MIN.Core.Services.Contracts.Interfaces.Persistence;
 using MIN.Core.Stores.Contracts.Exceptions;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
@@ -39,6 +40,7 @@ internal sealed class HostRoomService
     private readonly IMessageRouter messageRouter;
     private readonly ISlowModeService slowModeService;
     private readonly IJoinFloodService joinFloodService;
+    private readonly IRoomPersistenceService persistenceService;
     private readonly ILoggerProvider logger;
     private readonly PingService pingService;
 
@@ -58,6 +60,7 @@ internal sealed class HostRoomService
         IMessageRouter messageRouter,
         ISlowModeService slowModeService,
         IJoinFloodService joinFloodService,
+        IRoomPersistenceService persistenceService,
         ILoggerProvider logger,
         PingService pingService)
     {
@@ -72,6 +75,7 @@ internal sealed class HostRoomService
         this.messageRouter = messageRouter;
         this.slowModeService = slowModeService;
         this.joinFloodService = joinFloodService;
+        this.persistenceService =  persistenceService;
         this.logger = logger;
         this.pingService = pingService;
     }
@@ -205,7 +209,7 @@ internal sealed class HostRoomService
         }
     }
 
-    public async Task<Room> StartHostingAsync(RoomInfo roomInfo, NetworkOptions networkOptions, string? password, CancellationToken cancellationToken)
+        public async Task<Room> StartHostingAsync(RoomInfo roomInfo, NetworkOptions networkOptions, string? password, CancellationToken cancellationToken)
     {
         if (registry.GetServerConnectionCount() + 1 > ServicesConstants.MaximumRoomHosts)
         {
@@ -224,77 +228,105 @@ internal sealed class HostRoomService
         var connectionId = await transport.StartHostingAsync(preferredPort: networkOptions.PrefferredPort,
             sequentialAttempts: ServicesConstants.MaximumRoomHosts, cancellationToken: cancellationToken);
 
-        if (roomStore.TryGetRoom(roomId, out var existingRoom))
+        try
         {
-            existingRoom.IsOnline = true;
-            existingRoom.LocalRoomSettings.NetworkOptions = networkOptions;
-            existingRoom.ConnectionAddresses = MergeCustomEndpoints(
-                await transport.SetUpEndpoints(connectionId, networkOptions, cancellationToken: cancellationToken),
-                existingRoom.LocalRoomSettings);
+            if (roomStore.TryGetRoom(roomId, out var existingRoom))
+            {
+                existingRoom.IsOnline = true;
+                existingRoom.LocalRoomSettings.NetworkOptions = networkOptions;
+                existingRoom.ConnectionAddresses = MergeCustomEndpoints(
+                    await transport.SetUpEndpoints(connectionId, networkOptions, cancellationToken: cancellationToken),
+                    existingRoom.LocalRoomSettings);
+
+                if (password != null)
+                {
+                    existingRoom.LocalRoomSettings.PasswordHash = passwordHasher.HashPassword(password, roomId);
+                }
+
+                existingRoom.HasPassword = existingRoom.LocalRoomSettings.PasswordHash != null;
+
+                roomCancellationTokenSources[roomId] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+                var existingContext = roomFactory.GetOrCreateContext(roomId);
+                existingContext.Connections.RegisterLocalParticipant(localParticipant);
+                existingRoom.TotalMessageCount = existingContext.Messages.GetMessageCount();
+
+                registry.RegisterServerConnection(roomId, connectionId);
+
+                return existingRoom;
+            }
+
+            roomInfo.HostParticipant = localParticipant;
+            var room = new Room(roomInfo)
+            {
+                ConnectionAddresses = [],
+                Limits = roomInfo.Limits ?? new RoomLimits(),
+                LocalRoomSettings = { NetworkOptions = networkOptions }
+            };
 
             if (password != null)
             {
-                existingRoom.LocalRoomSettings.PasswordHash = passwordHasher.HashPassword(password, roomId);
+                room.LocalRoomSettings.PasswordHash = passwordHasher.HashPassword(password, roomId);
             }
 
-            existingRoom.HasPassword = existingRoom.LocalRoomSettings.PasswordHash != null;
+            room.HasPassword = room.LocalRoomSettings.PasswordHash != null;
+
+            room.ConnectionAddresses = MergeCustomEndpoints(
+                await transport.SetUpEndpoints(connectionId, networkOptions, cancellationToken: cancellationToken),
+                room.LocalRoomSettings);
 
             roomCancellationTokenSources[roomId] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-            var existingContext = roomFactory.GetOrCreateContext(roomId);
-            existingContext.Connections.RegisterLocalParticipant(localParticipant);
-            existingRoom.TotalMessageCount = existingContext.Messages.GetMessageCount();
+            var context = roomFactory.GetOrCreateContext(roomId);
+            context.Connections.RegisterLocalParticipant(localParticipant);
+
+            roomStore.Register(room);
+
+            context.Messages.AddMessage(new SystemTextMessage()
+            {
+                Content = $"Комната {roomInfo.Name} была создана в {DateTime.Now.ToShortTimeString()}",
+            });
+
+            context.Messages.AddMessage(new ParticipantJoinedMessage()
+            {
+                Participant = new Participant(localParticipant)
+            });
+
+            room.TotalMessageCount = context.Messages.GetMessageCount();
+
+            context.Participants.AddParticipant(new Participant(localParticipant));
+
+            logger.Log($"Комната создана: {string.Join(',', room.ConnectionAddresses)} ({roomInfo.Name})");
 
             registry.RegisterServerConnection(roomId, connectionId);
 
-            return existingRoom;
+            return roomStore.GetRoom(roomId);
         }
-
-        roomInfo.HostParticipant = localParticipant;
-        var room = new Room(roomInfo)
+        catch
         {
-            ConnectionAddresses = [],
-            Limits = roomInfo.Limits ?? new RoomLimits(),
-            LocalRoomSettings = { NetworkOptions = networkOptions }
-        };
+            // Комната ещё не зарегистрирована в registry — StopHostingAsync снаружи не сработает
+            try
+            {
+                await transport.StopHostingAsync(connectionId);
+            }
+            catch (Exception cleanupException)
+            {
+                logger.Log($"Не удалось остановить транспорт после ошибки хостинга: {cleanupException.Message}", LogLevel.Warning);
+            }
 
-        if (password != null)
-        {
-            room.LocalRoomSettings.PasswordHash = passwordHasher.HashPassword(password, roomId);
+            if (roomCancellationTokenSources.Remove(roomId, out var cancelledSource))
+            {
+                cancelledSource.Cancel();
+                cancelledSource.Dispose();
+            }
+
+            if (roomStore.TryGetRoom(roomId, out var failedRoom))
+            {
+                failedRoom.IsOnline = false;
+            }
+
+            throw;
         }
-
-        room.HasPassword = room.LocalRoomSettings.PasswordHash != null;
-
-        room.ConnectionAddresses = MergeCustomEndpoints(
-            await transport.SetUpEndpoints(connectionId, networkOptions, cancellationToken: cancellationToken),
-            room.LocalRoomSettings);
-
-        roomCancellationTokenSources[roomId] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-        var context = roomFactory.GetOrCreateContext(roomId);
-        context.Connections.RegisterLocalParticipant(localParticipant);
-
-        roomStore.Register(room);
-
-        context.Messages.AddMessage(new SystemTextMessage()
-        {
-            Content = $"Комната {roomInfo.Name} была создана в {DateTime.Now.ToShortTimeString()}",
-        });
-
-        context.Messages.AddMessage(new ParticipantJoinedMessage()
-        {
-            Participant = new Participant(localParticipant)
-        });
-
-        room.TotalMessageCount = context.Messages.GetMessageCount();
-
-        context.Participants.AddParticipant(new Participant(localParticipant));
-
-        logger.Log($"Комната создана: {string.Join(',', room.ConnectionAddresses)} ({roomInfo.Name})");
-
-        registry.RegisterServerConnection(roomId, connectionId);
-
-        return roomStore.GetRoom(roomId);
     }
 
     public async Task<IEnumerable<IEndpoint>> UpdateNetworkOptions(Guid roomId, NetworkOptions newNetworkOptions, CancellationToken cancellationToken)
@@ -303,12 +335,15 @@ internal sealed class HostRoomService
 
         if (!registry.TryGetServerConnectionIdByRoomId(roomId, out var connectionId))
         {
+            persistenceService.MarkDirty(roomId);
+            room.LocalRoomSettings.NetworkOptions = newNetworkOptions;
             return room.ConnectionAddresses;
         }
 
         var newEndpoints = await transport.SetUpEndpoints(connectionId, newNetworkOptions, room.LocalRoomSettings.NetworkOptions, cancellationToken);
         room.ConnectionAddresses = MergeCustomEndpoints(newEndpoints, room.LocalRoomSettings);
         room.LocalRoomSettings.NetworkOptions = newNetworkOptions;
+        persistenceService.MarkDirty(roomId);
 
         return room.ConnectionAddresses;
     }

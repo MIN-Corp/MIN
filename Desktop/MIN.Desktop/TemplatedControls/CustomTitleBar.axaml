@@ -105,13 +105,11 @@
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Opacity" Value="1" />
 
-                <!--  This selector force overrides button style. TODO: fix ButtonStyle.axaml so this isn't necessary and move setters out of this selector.  -->
                 <Style Selector="^:nth-child(1n)">
                     <Setter Property="CornerRadius" Value="0" />
                     <Setter Property="Background" Value="{DynamicResource Primary}" />
                 </Style>
 
-                <!--  Button[IsVisible=True]:nth-child(1) doesn't work to filter only visible buttons. Here, leftOff1 is used to check if previous button is on and leftOff2 is the next one over that.  -->
                 <Style Selector="^.leftOff1.leftOff2">
                     <Setter Property="CornerRadius" Value="0 0 0 5" />
                 </Style>

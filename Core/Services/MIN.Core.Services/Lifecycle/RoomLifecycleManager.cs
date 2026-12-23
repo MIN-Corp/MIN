@@ -11,6 +11,7 @@ using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
+using MIN.Core.Services.Contracts.Interfaces.Persistence;
 using MIN.Core.Services.Contracts.Models;
 using MIN.Core.Services.Services;
 using MIN.Core.Stores.Contracts.Interfaces;
@@ -51,6 +52,7 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
         IEventBus eventBus,
         ISlowModeService slowModeService,
         IJoinFloodService joinFloodService,
+        IRoomPersistenceService persistenceService,
         ILoggerProvider logger)
     {
         this.transport = transport;
@@ -63,7 +65,7 @@ public sealed class RoomLifecycleManager : IRoomLifecycleManager
             messageSender, identityService, encryptor, passwordHasher, registry, versionProvider, eventBus, logger, pingService);
 
         hostService = new HostRoomService(roomFactory, hostHandshake, transport, roomStore, eventBus, passwordHasher,
-            registry, identityService, messageRouter, slowModeService, joinFloodService, logger, pingService);
+            registry, identityService, messageRouter, slowModeService, joinFloodService, persistenceService, logger, pingService);
 
         SubscribeToEvents();
     }

@@ -126,7 +126,7 @@ public sealed class ChatSessionService : IChatSessionService
     {
         if (message == null)
         {
-            throw new NotImplementedException();
+            throw new NullReferenceException();
         }
 
         await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);

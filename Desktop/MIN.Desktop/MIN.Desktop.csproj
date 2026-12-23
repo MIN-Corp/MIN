@@ -7,13 +7,16 @@
       <ApplicationManifest>app.manifest</ApplicationManifest>
       <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
       <SelfContained>true</SelfContained>
-      <PublishSingleFile>true</PublishSingleFile>
       <ApplicationIcon>Assets/Icons/logo.ico</ApplicationIcon>
       <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
       <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
       <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
       <DefineConstants Condition="'$(TargetFramework)' == 'net8.0-windows10.0.19041.0'">$(DefineConstants);MIN_WINDOWS</DefineConstants>
   </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+        <PublishSingleFile>true</PublishSingleFile>
+    </PropertyGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />

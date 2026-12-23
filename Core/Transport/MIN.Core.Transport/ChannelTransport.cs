@@ -67,8 +67,20 @@ public class ChannelTransport : ITransport, IAsyncDisposable
     {
         // Один id сервера на комнату для обеих ног
         var connectionId = serverConnectionId ?? Guid.NewGuid();
-        await secureTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
-        await fastTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+
+        try
+        {
+            await secureTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+            await fastTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+        }
+        catch
+        {
+            // Если вторая нога упала после успешной первой — откатываем обе,
+            await secureTransport.StopHostingAsync(connectionId);
+            await fastTransport.StopHostingAsync(connectionId);
+            throw;
+        }
+
         return connectionId;
     }
 

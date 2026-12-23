@@ -38,6 +38,11 @@ public sealed class TransferInfo
     public string FileName { get; init; } = string.Empty;
 
     /// <summary>
+    /// Заявленный размер файла из метаданных; null — проверка размера не выполняется
+    /// </summary>
+    public long? FileSize { get; init; }
+
+    /// <summary>
     /// Источник токена отмены для остановки передачи
     /// </summary>
     public CancellationTokenSource? CancellationTokenSource { get; set; }

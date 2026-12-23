@@ -67,7 +67,17 @@ public class TcpTransport : ITransport, IAsyncDisposable
             ConnectionStateChanged?.Invoke(this, args);
         };
 
-        await server.StartAsync(cancellationToken);
+        try
+        {
+            await server.StartAsync(cancellationToken);
+        }
+        catch
+        {
+            await server.DisposeAsync();
+            PortProvider.ReleasePort(port, TransportType.Tcp);
+            throw;
+        }
+
         servers.TryAdd(connectionId, server);
 
         return connectionId;

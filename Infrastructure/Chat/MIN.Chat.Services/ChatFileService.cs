@@ -93,6 +93,7 @@ public sealed class ChatFileService : IChatFileService
                 SenderId = identityService.SelfParticipant.Id,
                 Direction = FileTransferDirection.Upload,
                 FileName = fileName,
+                FileSize = fileSize
             };
             fileFeatureCollection.FileTransferService.RegisterTransfer(info);
         }
@@ -130,6 +131,7 @@ public sealed class ChatFileService : IChatFileService
             SenderId = identityService.SelfParticipant.Id,
             Direction = FileTransferDirection.Download,
             FileName = fileMetadataMessage.FileName,
+            FileSize = fileMetadataMessage.FileSize
         };
 
         fileFeatureCollection.FileTransferService.RegisterTransfer(info);

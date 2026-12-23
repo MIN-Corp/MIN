@@ -344,6 +344,28 @@ public class TcpTransportTests
         await act.Should().ThrowAsync<ArgumentException>();
     }
 
+    /// <summary>
+    /// Отмена до старта не мешает полностью освободить порт при последующей остановке
+    /// </summary>
+    [Fact]
+    public async Task StartHostingAsyncShouldKeepPortReleasableWhenCancelledBeforeStart()
+    {
+        // Arrange
+        var transport = new TcpTransport(logger);
+        var port = PortProvider.AllocatePort(TransportType.Tcp);
+        PortProvider.ReleasePort(port, TransportType.Tcp);
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        // Act
+        var connectionId = await transport.StartHostingAsync(null, (ushort)port, 1, cts.Token);
+
+        // Assert
+        await transport.StopHostingAsync(connectionId);
+        PortProvider.IsPortFree(port, TransportType.Tcp).Should().BeTrue();
+    }
+
     private static async Task<bool> WaitEofAsync(NetworkStream stream)
     {
         try

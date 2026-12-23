@@ -8,6 +8,7 @@ using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Services.Contracts.Interfaces;
 using MIN.FileTransfer.Services.Contracts.Models;
 using MIN.Helpers.Contracts.Interfaces;
+using MIN.Helpers.Contracts.Models.Enums;
 
 namespace MIN.FileTransfer.Services;
 
@@ -170,6 +171,23 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
 
         try
         {
+            if (info.FileSize.HasValue && data.Length != info.FileSize.Value)
+            {
+                logger.Log($"Размер полученных данных {data.Length} байт не совпадает с заявленным {info.FileSize.Value} для transfer {transferId} — отклоняю", LogLevel.Warning);
+
+                await eventBus.PublishAsync(new FileTransferFailedEvent
+                {
+                    RoomId = info.RoomId,
+                    SenderId = info.SenderId,
+                    FileMetadataId = info.FileMetadataId,
+                    TransferId = transferId,
+                    ErrorMessage = "Размер полученного файла не совпадает с заявленным",
+                }, cancellationToken);
+
+                RemoveTransfer(transferId);
+                return;
+            }
+
             await using var ms = new MemoryStream(data);
             var finalFileName = await fileStorageService.SaveFileAsync(info.RoomId, ms, info.FileName, cancellationToken);
 
@@ -224,6 +242,25 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         }
 
         var fileSize = new FileInfo(tempFilePath).Length;
+
+        if (info.FileSize.HasValue && fileSize != info.FileSize.Value)
+        {
+            logger.Log($"Размер полученного файла {fileSize} байт не совпадает с заявленным {info.FileSize.Value} для transfer {transferId} — отклоняю", LogLevel.Warning);
+            File.Delete(tempFilePath);
+
+            await eventBus.PublishAsync(new FileTransferFailedEvent
+            {
+                RoomId = info.RoomId,
+                SenderId = info.SenderId,
+                FileMetadataId = info.FileMetadataId,
+                TransferId = transferId,
+                ErrorMessage = "Размер полученного файла не совпадает с заявленным",
+            }, cancellationToken);
+
+            RemoveTransfer(transferId);
+            return;
+        }
+
         logger.Log($"Перемещаю файл {info.FileName} ({fileSize} байт) из временного пути для transfer {transferId}");
 
         var movingCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken,

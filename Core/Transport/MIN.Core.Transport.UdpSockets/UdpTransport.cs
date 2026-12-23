@@ -51,7 +51,17 @@ public class UdpTransport : IAsyncDisposable
             RawMessageReceived?.Invoke(this, args);
         };
 
-        await server.StartAsync(cancellationToken);
+        try
+        {
+            await server.StartAsync(cancellationToken);
+        }
+        catch
+        {
+            await server.DisposeAsync();
+            PortProvider.ReleasePort(port, TransportType.Udp);
+            throw;
+        }
+
         servers.TryAdd(connectionId, server);
 
         return connectionId;
