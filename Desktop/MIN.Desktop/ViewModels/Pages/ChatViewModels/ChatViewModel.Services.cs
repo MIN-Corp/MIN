@@ -644,8 +644,6 @@ public partial class ChatViewModel
         IsOnline = room.IsOnline;
         IsAvailableForNetwork = IsOnline || IsHost;
 
-        await UpdateChatFlow();
-
         if (!IsHost)
         {
             await RequestStateActionsAsync();

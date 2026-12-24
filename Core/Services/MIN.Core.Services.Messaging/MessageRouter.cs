@@ -18,7 +18,7 @@ public sealed class MessageRouter : IMessageRouter
     private readonly IRoomFactory roomFactory;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="MessageRouter"/>
+    /// Инициализирует новый экземпляр <see cref="MessageRouter"/>
     /// </summary>
     public MessageRouter(IRoomConnectionRegistry registry,
         IRoomStore roomStore,

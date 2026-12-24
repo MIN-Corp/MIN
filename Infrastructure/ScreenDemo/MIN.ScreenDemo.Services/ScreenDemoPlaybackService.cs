@@ -1,9 +1,12 @@
 ﻿using System.ComponentModel;
 using System.Threading.Channels;
 using MIN.Audio.Services;
+using MIN.Core.Identity.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces.SettingsServices;
 using MIN.Helpers.Contracts.Models;
+using MIN.ScreenDemo.Messaging;
 using MIN.ScreenDemo.Services.Contracts.Constants;
 using MIN.ScreenDemo.Services.Contracts.Interfaces;
 using MIN.ScreenDemo.Services.Contracts.Models;
@@ -19,11 +22,14 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
     private readonly IScreenVideoCodec codec;
     private readonly PlaybackDeviceManager deviceManager;
     private readonly ISettingsProvider settingsProvider;
+    private readonly IMessageRouter messageRouter;
+    private readonly IIdentityService identityService;
     private readonly ILoggerProvider logger;
     private readonly object gate = new();
     private readonly Dictionary<(Guid RoomId, Guid SharerId), DemoStreamState> streams = [];
     private readonly Dictionary<(Guid RoomId, Guid SharerId), DemoAudioChannel> audioChannels = [];
     private readonly Dictionary<(Guid RoomId, Guid SharerId), float> requestedStreamVolumes = [];
+    private readonly Dictionary<(Guid RoomId, Guid SharerId), long> lastKeyframeRequestUtc = [];
     private readonly Channel<DecodedJob> decodeQueue;
     private readonly CancellationTokenSource decodeCts = new();
     private readonly Thread decodeThread;
@@ -38,11 +44,15 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
     public ScreenDemoPlaybackService(IScreenVideoCodec codec,
         PlaybackDeviceManager deviceManager,
         ISettingsProvider settingsProvider,
+        IMessageRouter messageRouter,
+        IIdentityService identityService,
         ILoggerProvider logger)
     {
         this.codec = codec;
         this.deviceManager = deviceManager;
         this.settingsProvider = settingsProvider;
+        this.messageRouter = messageRouter;
+        this.identityService = identityService;
         this.logger = logger;
 
         appVolume = settingsProvider.GetSettings().OutputDeviceVolume / 100.0f;
@@ -62,7 +72,7 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
 
         // Живая смена громкости приложения без пересохранения настроек
         settingsProvider.GetSettings().PropertyChanged += OnSettingsPropertyChanged;
-        settingsProvider.OnSettingsSaved += OnSettingsSaved;
+        settingsProvider.OnSettingsSaved += UpdateAppVolume;
     }
 
     void IScreenDemoPlaybackService.AddStream(Guid roomId, Guid sharerId)
@@ -89,7 +99,7 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
         }
     }
 
-    void IScreenDemoPlaybackService.SubmitFragment(Guid roomId, Guid sharerId, long frameId, int fragmentIndex,
+    void IScreenDemoPlaybackService.SubmitFragment(Guid roomId, Guid sharerId, int subRoomId, long frameId, int fragmentIndex,
         int fragmentCount, bool isKeyframe, int width, int height, byte[] data)
     {
         if (width is < 1 or > 4096 || height is < 1 or > 2160)
@@ -119,6 +129,7 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
                 {
                     var lost = state.FragmentCount - state.FragmentsReceived;
                     logger.Log($"Кадр {state.CurrentFrameId} от {sharerId} потерян (не хватило {lost} фрагментов), ждём ключевой кадр");
+                    RequestKeyframe(roomId, sharerId, subRoomId);
                 }
 
                 if (fragmentCount is < 1 or > ScreenDemoConstants.MaxFragmentsPerFrame)
@@ -167,6 +178,33 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
 
         // Декодирование вне блокировки — через очередь декодеру
         decodeQueue.Writer.TryWrite(new DecodedJob(roomId, sharerId, assembled, state.StreamWidth, state.StreamHeight));
+    }
+
+    /// <summary>
+    /// Запрашивает ключевой кадр у демонстрирующего (не чаще раза в 2 секунды на поток)
+    /// </summary>
+    private void RequestKeyframe(Guid roomId, Guid sharerId, int subRoomId)
+    {
+        var key = (roomId, sharerId);
+        var now = DateTime.UtcNow.Ticks;
+        long last;
+
+        lock (gate)
+        {
+            last = lastKeyframeRequestUtc.GetValueOrDefault(key);
+            if (now - last < TimeSpan.FromSeconds(2).Ticks)
+            {
+                return;
+            }
+
+            lastKeyframeRequestUtc[key] = now;
+        }
+
+        _ = messageRouter.RouteAsync(new ScreenDemoKeyframeRequestMessage
+        {
+            RecipientId = sharerId,
+            SubRoomId = subRoomId,
+        }, roomId, identityService.SelfParticipant.Id, CancellationToken.None);
     }
 
      void IScreenDemoPlaybackService.SubmitAudioSamples(Guid roomId, Guid sharerId, long sequenceNumber, long timestampMs, byte[] data)
@@ -238,22 +276,19 @@ public class ScreenDemoPlaybackService : IScreenDemoPlaybackService
 
             audioChannels.Clear();
             requestedStreamVolumes.Clear();
+            lastKeyframeRequestUtc.Clear();
         }
     }
 
     void IDisposable.Dispose()
     {
         settingsProvider.GetSettings().PropertyChanged -= OnSettingsPropertyChanged;
-        settingsProvider.OnSettingsSaved -= OnSettingsSaved;
+        settingsProvider.OnSettingsSaved -= UpdateAppVolume;
 
         Clear();
         decodeCts.Cancel();
         decodeThread.Join();
         decodeCts.Dispose();
-    }
-    private void OnSettingsSaved()
-    {
-        UpdateAppVolume();
     }
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)

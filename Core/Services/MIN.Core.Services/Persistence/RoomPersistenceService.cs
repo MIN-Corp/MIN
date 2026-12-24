@@ -98,7 +98,8 @@ public class RoomPersistenceService : IRoomPersistenceService
     }
 
     /// <inheritdoc />
-    public void MarkDirty(Guid roomId) => dirtyRoomIds.TryAdd(roomId, 0);
+    public void MarkDirty(Guid roomId)
+        => dirtyRoomIds.TryAdd(roomId, 0);
 
     private async void AutosaveTimer_Elapsed(object? sender, ElapsedEventArgs e)
     {
@@ -109,9 +110,10 @@ public class RoomPersistenceService : IRoomPersistenceService
         }
     }
 
-    private async Task OnRoomWentOffline(RoomWentOfflineEvent e, CancellationToken ct)
+    private Task OnRoomWentOffline(RoomWentOfflineEvent e, CancellationToken ct)
     {
-        await SaveRoomAsync(e.RoomId);   // final save regardless of aliveness
+        MarkDirty(e.RoomId);
+        return Task.CompletedTask;
     }
 
     private Task OnRoomDestroyed(RoomDestroyedEvent e, CancellationToken ct)

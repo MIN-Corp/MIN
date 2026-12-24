@@ -40,6 +40,10 @@ public sealed class TestLoggerProvider : ILoggerProvider
     }
 
     /// <inheritdoc />
+    public void ExportLogHistory(string filePath)
+        => throw new NotImplementedException();
+
+    /// <inheritdoc />
     /// <inheritdoc />
     public IEnumerable<LogItem> GetRecentLogHistory(int? page, int? pageSize)
     {

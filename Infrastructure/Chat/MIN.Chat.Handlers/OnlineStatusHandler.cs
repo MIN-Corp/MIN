@@ -13,7 +13,7 @@ namespace MIN.Chat.Handlers;
 internal sealed class OnlineStatusHandler : BaseHandler
 {
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="ChatTextHandler"/>
+    /// Инициализирует новый экземпляр <see cref="ChatTextHandler"/>
     /// </summary>
     public OnlineStatusHandler(ILoggerProvider logger) : base(logger) { }
 

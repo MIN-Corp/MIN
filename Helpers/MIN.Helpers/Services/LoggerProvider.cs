@@ -62,6 +62,11 @@ public class LoggerProvider : ILoggerProvider
         OnLogReceived?.Invoke(this, item);
     }
 
+    void ILoggerProvider.ExportLogHistory(string filePath)
+    {
+        File.WriteAllLines(filePath, messages.Snapshot().Select(i => i.Message), Encoding.UTF8);
+    }
+
     private LogLevel GetLevelOutOfDuration(double duration)
     {
         LogLevel result = LogLevel.Information;

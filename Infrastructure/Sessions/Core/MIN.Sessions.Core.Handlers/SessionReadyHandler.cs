@@ -15,7 +15,7 @@ internal sealed class SessionReadyHandler : BaseHandler
     private readonly ISessionScanner sessionScanner;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="SessionReadyHandler"/>
+    /// Инициализирует новый экземпляр <see cref="SessionReadyHandler"/>
     /// </summary>
     public SessionReadyHandler(ISessionScanner sessionScanner,
         ILoggerProvider logger) : base(logger)

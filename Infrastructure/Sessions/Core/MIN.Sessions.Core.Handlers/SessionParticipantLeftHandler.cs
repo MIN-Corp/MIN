@@ -14,7 +14,7 @@ internal sealed class SessionParticipantLeftHandler : BaseHandler
     private readonly ISessionInstanceManager sessionInstanceManager;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="SessionParticipantLeftHandler"/>
+    /// Инициализирует новый экземпляр <see cref="SessionParticipantLeftHandler"/>
     /// </summary>
     public SessionParticipantLeftHandler(ISessionInstanceManager sessionInstanceManager,
         ILoggerProvider logger) : base(logger)

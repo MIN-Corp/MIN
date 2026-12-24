@@ -1,4 +1,5 @@
-﻿using System.Threading.Channels;
+﻿using System.Diagnostics;
+using System.Threading.Channels;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Models.SubRooms;
@@ -28,6 +29,9 @@ public class VoiceDataTransmitter : IVoiceDataTransmitter
     private int subRoomId;
     private long sequenceNumber;
     private bool isActive;
+
+    private long sentFrames;
+    private readonly Stopwatch sendHeartbeat = Stopwatch.StartNew();
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="VoiceDataTransmitter"/>
@@ -146,6 +150,15 @@ public class VoiceDataTransmitter : IVoiceDataTransmitter
                 try
                 {
                     await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);
+
+                    Interlocked.Increment(ref sentFrames);
+                    if (sendHeartbeat.ElapsedMilliseconds <= 5_000)
+                    {
+                        continue;
+                    }
+
+                    logger.Log($"[VoiceData] Отправлено кадров за 5с: {Interlocked.Exchange(ref sentFrames, 0)}");
+                    sendHeartbeat.Restart();
                 }
                 catch (OperationCanceledException)
                 {

@@ -15,7 +15,7 @@ internal sealed class VoiceCallParticipantLeftHandler : BaseHandler
     private readonly IVoicePlaybackService voicePlaybackService;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallParticipantLeftHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallParticipantLeftHandler"/>
     /// </summary>
     public VoiceCallParticipantLeftHandler(IVoiceCallStateService voiceCallStateService,
         IVoicePlaybackService voicePlaybackService,

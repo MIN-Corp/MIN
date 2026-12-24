@@ -11,7 +11,7 @@ namespace MIN.Voice.Handlers;
 internal sealed class VoiceMuteStateHandler : BaseHandler
 {
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceMuteStateHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceMuteStateHandler"/>
     /// </summary>
     public VoiceMuteStateHandler(ILoggerProvider logger) : base(logger) { }
 

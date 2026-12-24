@@ -108,12 +108,6 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
     public partial int ChosenNoiseReduction { get; set; }
 
     /// <summary>
-    /// Это дебаг версия
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsDebug { get; set; }
-
-    /// <summary>
     /// Инициализирует новый экземпляр <see cref="SettingsSideBarViewModel"/>
     /// </summary>
     public SettingsSideBarViewModel(IMinFeatureCollection featureCollection,
@@ -126,10 +120,6 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
         {
             return;
         }
-
-        #if DEBUG
-        IsDebug = true;
-        #endif
 
         var inputDeviceNames = featureCollection.Audio.AudioDeviceService.GetInputDevices(asDecoded: true).Select(x => x.Name);
         foreach (var name in inputDeviceNames)
@@ -202,8 +192,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
     /// <summary>
     /// Открыть окно логов
     /// </summary>
-    [RelayCommand]
-    private async Task OpenLogsAsync()
+    public async Task OpenLogsAsync()
     {
         await dialogService.ShowAsync<LogViewModel>();
         ChangeViewToPrevious();

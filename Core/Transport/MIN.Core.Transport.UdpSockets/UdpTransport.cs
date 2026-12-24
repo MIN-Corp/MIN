@@ -122,7 +122,7 @@ public class UdpTransport : IAsyncDisposable
             return;
         }
 
-        logger.Log("Попытка отправить сообщение, не подключившись, игнорю", LogLevel.Warning);
+        logger.Log($"UDP-отправка невозможна: получатель {recipientConnectionId} не найден (server {serverConnectionId ?? Guid.Empty}), сообщение {data.Length} байт потеряно", LogLevel.Warning);
     }
 
     /// <summary>
