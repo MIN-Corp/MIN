@@ -57,6 +57,10 @@ public class ConsoleEventPrinter : IDisposable
                 : $"== передача завершена: {e.FilePath}")));
         subscriptions.Add(bus.Subscribe<FileTransferFailedEvent>((e, _) =>
             Show(PrinterCategory.Files, e.RoomId, $"! передача не удалась: {e.ErrorMessage ?? "без причины"}")));
+        subscriptions.Add(bus.Subscribe<RoomWentOfflineEvent>((e, _) =>
+            Show(PrinterCategory.System, e.RoomId, e.Reason is null
+                ? "комната недоступна"
+                : $"комната недоступна: {e.Reason}")));
         subscriptions.Add(bus.Subscribe<ErrorOccurredEvent>((e, _) =>
             Show(PrinterCategory.Errors, e.RoomId, $"[ошибка] {e.ErrorMessage}")));
     }

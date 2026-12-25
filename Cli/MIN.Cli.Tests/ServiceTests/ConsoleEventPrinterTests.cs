@@ -284,4 +284,18 @@ public class ConsoleEventPrinterTests
         // Assert
         console.Output.Split('\n').Count(line => line.Contains("ошибка")).Should().Be(30);
     }
+
+    /// <summary>
+    /// Принтер должен сообщать о недоступности комнаты
+    /// </summary>
+    [Fact]
+    public async Task PrinterShouldPrintRoomWentOffline()
+    {
+        _ = CreatePrinter();
+        var roomId = SetupRoom();
+
+        await bus.PublishAsync(new RoomWentOfflineEvent { RoomId = roomId, Reason = "потеря связи" });
+
+        console.Output.Should().Contain("[cli] комната недоступна: потеря связи");
+    }
 }

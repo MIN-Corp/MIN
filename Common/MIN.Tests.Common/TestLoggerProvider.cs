@@ -41,7 +41,7 @@ public sealed class TestLoggerProvider : ILoggerProvider
 
     /// <inheritdoc />
     public void ExportLogHistory(string filePath)
-        => throw new NotImplementedException();
+        => throw new NotSupportedException();
 
     /// <inheritdoc />
     /// <inheritdoc />
