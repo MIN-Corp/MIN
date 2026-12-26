@@ -47,7 +47,14 @@ public class StopCommand : ICliCommand
             return;
         }
 
-        var name = roomStore.TryGetRoom(roomId, out var room) ? room.Name : roomId.ToString();
+        if (!roomStore.TryGetRoom(roomId, out var room))
+        {
+            console.WriteLine("Выбранная комната больше не существует.");
+            selection.Clear();
+            return;
+        }
+
+        var name = room.Name;
 
         if (roomStore.GetRoomHostParticipantId(room.Id) != identityService.SelfParticipant.Id)
         {

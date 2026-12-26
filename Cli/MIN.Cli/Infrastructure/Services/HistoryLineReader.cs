@@ -7,6 +7,8 @@ namespace MIN.Cli.Infrastructure.Services;
 /// </summary>
 public class HistoryLineReader
 {
+    private const int PollIntervalMilliseconds = 50;
+
     private readonly IInputHistory history;
     private readonly ICliLifetime lifetime;
     private readonly List<string> historyList = [];
@@ -45,8 +47,16 @@ public class HistoryLineReader
 
         Redraw(startX, startY);
 
-        while (true)
+        // Читаем через опрос KeyAvailable, а не блокирующий ReadKey:
+        // отмену (SIGINT / docker stop) иначе не заметить до нажатия клавиши
+        while (!lifetime.ReplToken.IsCancellationRequested)
         {
+            if (!Console.KeyAvailable)
+            {
+                Thread.Sleep(PollIntervalMilliseconds);
+                continue;
+            }
+
             var key = Console.ReadKey(intercept: true);
 
             switch (key.Key)
@@ -171,6 +181,11 @@ public class HistoryLineReader
                     break;
             }
         }
+
+        // Токен отмены сработал (SIGINT / docker stop): выходим из чтения,
+        // чтобы REPL дошёл до сохранения .mr-файлов комнат
+        Console.Out.Write(Environment.NewLine);
+        return null;
     }
 
     private void ReloadHistory()

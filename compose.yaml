@@ -1,7 +1,0 @@
-﻿services:
-  min.cli:
-    image: min.cli
-    build:
-      context: .
-      dockerfile: Cli/MIN.Cli/Dockerfile
-

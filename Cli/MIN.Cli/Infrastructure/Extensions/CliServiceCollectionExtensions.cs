@@ -27,6 +27,7 @@ public static class CliServiceCollectionExtensions
         services.RegisterAsImplementedInterfaces<FileInputHistory>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<RoomSelection>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<RoomJoinService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<StartupCommandRunner>(ServiceLifetime.Singleton);
         services.RegisterMultipleInterfacesAssignableFromAnchor<ICliCommand, ICliCommandsAnchor>(ServiceLifetime.Singleton);
         services.AddSingleton<Func<IEnumerable<ICliCommand>>>(sp => sp.GetServices<ICliCommand>);
         return services;

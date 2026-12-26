@@ -1,0 +1,38 @@
+﻿services:
+  min-cli:
+    build:
+      context: ..
+      dockerfile: Cli/MIN.Cli/Dockerfile
+    image: min-cli:local
+    container_name: min-cli
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    stop_grace_period: 2m
+    environment:
+      - MIN_CLI_STARTUP=${MIN_CLI_STARTUP:-}
+      - TZ=${TZ:-UTC}
+    ports:
+      - "5550-5555:5550-5555"
+    volumes:
+      - min-data:/home/app/.local/share/MIN
+
+  web:
+    image: caddy:2-alpine
+    container_name: min-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:?DOMAIN is required in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SITE_DIR:-/opt/min-site}:/srv:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  min-data:
+  caddy-data:
+  caddy-config:

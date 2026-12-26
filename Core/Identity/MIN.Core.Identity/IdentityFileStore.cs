@@ -23,14 +23,15 @@ public sealed class IdentityFileStore : IDisposable
     private readonly IdentityAppInstanceResolver appInstanceResolver;
     private readonly SchemaFileStore schemaFileStore;
     private readonly SemaphoreSlim localKeyLock = new(1, 1);
-    private readonly Mutex fileMutex = new(false, "Global\\MIN-Identity-File");
+    private readonly CrossProcessFileLock fileLock;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="IdentityService"/>
     /// </summary>
     public IdentityFileStore(IAppDataProvider appDataProvider, ILoggerProvider logger)
     {
-        identityPath = Path.Combine(appDataProvider.SharedDirectory, "identity", "uuid.json");
+        var identityDirectory = Path.Combine(appDataProvider.SharedDirectory, "identity");
+        identityPath = Path.Combine(identityDirectory, "uuid.json");
 
         var jsonOptions = new JsonSerializerOptions
         {
@@ -43,7 +44,8 @@ public sealed class IdentityFileStore : IDisposable
         schemaFileStore = new SchemaFileStore(1, jsonOptions, logger);
 
         this.logger = logger;
-        appInstanceResolver = new IdentityAppInstanceResolver();
+        fileLock = CrossProcessFileLock.Create(Path.Combine(identityDirectory, "identity.lock"));
+        appInstanceResolver = new IdentityAppInstanceResolver(Path.Combine(identityDirectory, "slots"));
         appSlot = appInstanceResolver.Slot;
     }
 
@@ -53,7 +55,7 @@ public sealed class IdentityFileStore : IDisposable
     public ParticipantInfo? LoadParticipant()
     {
         localKeyLock.Wait();
-        fileMutex.WaitOne();
+        fileLock.Wait();
 
         try
         {
@@ -83,7 +85,7 @@ public sealed class IdentityFileStore : IDisposable
         finally
         {
             localKeyLock.Release();
-            fileMutex.ReleaseMutex();
+            fileLock.Release();
         }
     }
 
@@ -93,7 +95,7 @@ public sealed class IdentityFileStore : IDisposable
     public void SaveParticipant(IParticipantData participant)
     {
         localKeyLock.Wait();
-        fileMutex.WaitOne();
+        fileLock.Wait();
         try
         {
             var entries = schemaFileStore.LoadOrCreate<List<IdentityEntry>>(identityPath, () => []);
@@ -125,7 +127,7 @@ public sealed class IdentityFileStore : IDisposable
         finally
         {
             localKeyLock.Release();
-            fileMutex.ReleaseMutex();
+            fileLock.Release();
         }
     }
 
@@ -151,7 +153,7 @@ public sealed class IdentityFileStore : IDisposable
     /// <inheritdoc cref="IDisposable.Dispose"/>
     public void Dispose()
     {
-        fileMutex.Dispose();
+        fileLock.Dispose();
         appInstanceResolver.Dispose();
     }
 }

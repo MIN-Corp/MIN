@@ -2,9 +2,7 @@
 using MIN.Cli.Commands.Hosting;
 using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
-using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
-using MIN.Core.Entities;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using Moq;
 using Xunit;
@@ -67,5 +65,24 @@ public class StopCommandTests
 
         lifecycle.Verify(s => s.StopHostingAsync(It.IsAny<Guid>()), Times.Never);
         fixture.Console.Output.Should().Contain("Комната не выбрана");
+    }
+
+    /// <summary>
+    /// Комната, исчезнувшая из хранилища, не должна ронять команду
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldClearSelectionWhenRoomMissing()
+    {
+        // Arrange
+        var missingRoomId = Guid.NewGuid();
+        fixture.Selection.SetRoom(missingRoomId);
+
+        // Act
+        await CreateCommand().ExecuteAsync([], CancellationToken.None);
+
+        // Assert
+        lifecycle.Verify(s => s.StopHostingAsync(It.IsAny<Guid>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+        fixture.Console.Output.Should().Contain("не существует");
     }
 }

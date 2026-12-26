@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/MIN-Corp/MIN?style=flat-square)](https://github.com/MIN-Corp/MIN/blob/main/LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-Latest-blue?style=flat-square&logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
-[![Tests](https://img.shields.io/badge/tests-674-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
+[![Tests](https://img.shields.io/badge/tests-921-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
 
 [English](README.md) • [Русский](README.ru.md)
 
@@ -21,6 +21,8 @@
 - [Архитектура](#архитектура)
 - [Технологический стек](#технологический-стек)
 - [Установка и запуск](#установка-и-запуск)
+- [Консольный CLI](#консольный-cli)
+- [Развертывание в Docker](#развертывание-в-docker)
 - [Тестирование](#тестирование)
 - [Структура проекта](#структура-проекта)
 - [Безопасность](#безопасность)
@@ -58,6 +60,7 @@
 | **Демонстрация экрана** | Демонстрируйте монитор или окно приложения участникам комнаты со звуком системы |
 | **Звонки** | Конференции по звонку со всеми участниками комнаты |
 | **Desktop UI** | Интуитивный интерфейс на Avalonia |
+| **Консольный CLI** | Хостинг и управление комнатами из терминала — лёгкий вариант для серверов и VPS |
 
 ---
 
@@ -90,11 +93,18 @@ flowchart TB
     classDef coreLayer fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#5b21b6
     classDef component fill:#ffffff,stroke:#c7d2fe,stroke-width:1.5px,color:#312e81
     classDef highlight fill:#c7d2fe,stroke:#4f46e5,stroke-width:3px,color:#312e81
+    classDef cliLayer fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
     
     subgraph UI["UI Layer (Avalonia)"]
         direction TB
         A["ChatPanel<br>Сообщения и комнаты"]
         B["DiscoveryPanel<br>Обнаружение комнат"]
+    end
+
+    subgraph CLIL["CLI Layer (Console)"]
+        direction TB
+        CL1["ReplLoop<br>REPL и история ввода"]
+        CL2["CommandRouter<br>29 команд и биндинг аргументов"]
     end
     
     subgraph INF["Infrastructure Layer"]
@@ -123,12 +133,15 @@ flowchart TB
     end
     
     class A highlight;
+    class CL1,CL2 cliLayer;
     class B,C,D,E,F,V,SD,AU,G,H,I,J,K,L,M,N,O,P component
     class UI uiLayer;
+    class CLIL cliLayer;
     class INF infraLayer;
     class CORE coreLayer
     
     UI --> INF
+    CLIL --> INF
     INF --> CORE
 ```
 
@@ -169,6 +182,11 @@ flowchart TB
 |--------|------------|
 | `MIN.Desktop` | Avalonia десктопное приложение |
 
+#### CLI (Консоль)
+| Модуль | Назначение |
+|--------|------------|
+| `MIN.Cli` | Консольный хост: REPL, роутер команд, управление комнатами на том же движке |
+
 #### Cross-Cutting (Сквозные)
 | Модуль | Назначение |
 |--------|------------|
@@ -194,7 +212,9 @@ flowchart TB
 | Захват экрана | Windows Graphics Capture / WASAPI | Захват экрана и системного звука (Windows) |
 | Шумоподавление | Onnx | Убирает фоновый шум |
 | Модульность | MIN.Common.Mvc | Система модулей/плагинов |
-| Тестирование | xUnit, FluentAssertions, Moq | 674 юнит- и интеграционных теста |
+| CLI | .NET Console | Интерактивный терминальный хост для управления комнатами |
+| Деплой | Docker + Caddy | Контейнеризированный хостинг комнат и статический сайт с авто-HTTPS |
+| Тестирование | xUnit, FluentAssertions, Moq | 921 юнит- и интеграционных теста |
 | Стиль | .editorconfig | Единый код-стайл |
 
 ---
@@ -208,6 +228,7 @@ flowchart TB
 
 - [.NET SDK 8.0](https://dotnet.microsoft.com/download/dotnet/8.0) или выше
 - Windows 10/11
+- Linux-сервер (опционально, для хостинга комнат через CLI / Docker)
 - Локальная сеть (для обнаружения комнат)
 - Виртуальная сеть (Radmin, Hamachi) (Если хочется подключиться вне сети не используя UPnP)
 
@@ -228,15 +249,43 @@ dotnet build
 dotnet run --project Desktop/MIN.Desktop/MIN.Desktop.csproj
 ```
 
+### Консольный CLI
+
+Хост без GUI для серверов и терминалов (Windows/Linux/macOS):
+
+```bash
+dotnet run --project Cli/MIN.Cli/MIN.Cli.csproj
+```
+
+- Введите `help` в приглашении `min>`, чтобы увидеть все команды
+- Комнаты хостятся по TCP (порт 5550 по умолчанию) и восстанавливаются из зашифрованных `.mr`-файлов после перезапуска
+- Переменная окружения `MIN_CLI_STARTUP` задаёт команду автозапуска, например `MIN_CLI_STARTUP=host 1`
+
+---
+
+## Развертывание в Docker
+
+Папка [`deploy/`](deploy) содержит готовый сетап для VPS: контейнер `min-cli`, хостящий комнату (TCP 5550-5555), и контейнер Caddy со статическим сайтом и автоматическим HTTPS (80/443).
+
+```bash
+git clone https://github.com/MIN-Corp/MIN.git /opt/min
+cd /opt/min/deploy
+cp .env.example .env   # укажите DOMAIN
+docker compose up -d --build
+```
+
+> [!TIP]
+> Полный гайд — первый запуск, создание комнаты, автозапуск, обновления и ежедневные операции — в [deploy/README.md](deploy/README.md).
+
 ---
 
 ## Тестирование
 
-Решение покрыто **674 тестами** в 18 тестовых проектах — от криптографии, сериализации и транспорта до обработчиков, сервисов модерации и инфраструктурных модулей.
+Решение покрыто **921 тестами** в **19** тестовых проектах — от криптографии, сериализации и транспорта до обработчиков, CLI-команд, сервисов модерации и инфраструктурных модулей.
 
 ```bash
 # Запуск всех тестов
-find Core Infrastructure Helpers Common -name '*.Tests.csproj' -not -path '*/obj/*' | while read p; do dotnet test "$p"; done
+find Core Infrastructure Helpers Common Cli -name '*.Tests.csproj' -not -path '*/obj/*' | while read p; do dotnet test "$p"; done
 
 # Запуск одного тестового проекта
 dotnet test Core/Events/MIN.Core.Events.Tests/MIN.Core.Events.Tests.csproj
@@ -255,6 +304,7 @@ flowchart TB
     classDef coreFolder fill:#ede9fe,stroke:#7c3aed,color:#5b21b6
     classDef infraFolder fill:#e0e7ff,stroke:#4f46e5,color:#3730a3
     classDef deskFolder fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef cliFolder fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef folder fill:#f5f3ff,stroke:#c7c2ea,color:#312e81
     classDef file fill:#fff,stroke:#c7d2fe,color:#4338ca
     
@@ -291,6 +341,10 @@ flowchart TB
             X["Components/"]
             Y["Resources/"]
         end
+        subgraph CLID["Cli/"]
+            CLIM["MIN.Cli/"]
+            CLIT["MIN.Cli.Tests/"]
+        end
         Z["Common/"]
         AA["Helpers/"]
         AB["DI/"]
@@ -299,7 +353,8 @@ flowchart TB
     class CORE coreFolder
     class INF infraFolder
     class DESK deskFolder
-    class G,H,I,J,K,L,M,N,O,P,ID,EN,ST,SM,DI,Q,R,S,T,SCR,AUD,U,V,W,X,Y,Z,AA,AB file
+    class G,H,I,J,K,L,M,N,O,P,ID,EN,ST,SM,DI,Q,R,S,T,SCR,AUD,U,V,W,X,Y,Z,AA,AB,CLIM,CLIT file
+    class CLID cliFolder
 ```
 
 > [!NOTE]
@@ -594,7 +649,7 @@ MIN поддерживает UPnP (Universal Plug and Play) проброс по�
 > [!TIP]
 > **Сделано с любовью командой CasCade**
 
-*MIN — Распределлёный мессенджер*
+*MIN — Распределённый мессенджер*
 
 ---
 

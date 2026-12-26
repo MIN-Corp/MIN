@@ -60,6 +60,11 @@ internal sealed class Program
             }, lifetime.ReplToken);
         }
 
+        var startupRunner = provider.GetRequiredService<StartupCommandRunner>();
+        await startupRunner.ExecuteAsync(
+            Environment.GetEnvironmentVariable("MIN_CLI_STARTUP"),
+            lifetime.ReplToken);
+
         var repl = provider.GetRequiredService<ReplLoop>();
         var exitCode = await repl.RunAsync(lifetime.ReplToken);
 
