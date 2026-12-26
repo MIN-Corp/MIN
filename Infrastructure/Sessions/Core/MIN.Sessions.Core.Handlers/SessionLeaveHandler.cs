@@ -17,7 +17,7 @@ internal sealed class SessionLeaveHandler : BaseHandler
     private readonly IEventBus eventBus;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="SessionLeaveHandler"/>
+    /// Инициализирует новый экземпляр <see cref="SessionLeaveHandler"/>
     /// </summary>
     public SessionLeaveHandler(IMessageRouter messageRouter,
         IEventBus eventBus,

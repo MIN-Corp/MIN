@@ -14,7 +14,7 @@
     <Design.DataContext>
         <design:DesignerMainSideBarViewModel/>
     </Design.DataContext>
-         
+
     <Border Classes="appear-from-left"
             Background="{DynamicResource SidebarBackground}"
             CornerRadius="16"
@@ -68,11 +68,27 @@
                                     Margin="0,6">
                                 <StackPanel Spacing="8">
                                     <DockPanel HorizontalSpacing="8">
-                                        <TextBlock
-                                            Classes="card-text"
-                                            Classes.card-text-selected="{Binding IsSelected}"
-                                            DockPanel.Dock="Right"
-                                            Text="{Binding ParticipantsInfo}" />
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <TextBlock
+                                                Classes="card-text"
+                                                Classes.card-text-selected="{Binding IsSelected}"
+                                                Foreground="{DynamicResource StatusSuccess}"
+                                                Text="{Binding OnlineParticipantsCount}" />
+                                            <TextBlock
+                                                Classes="card-text"
+                                                Classes.card-text-selected="{Binding IsSelected}"
+                                                Text="/" />
+                                            <TextBlock
+                                                Classes="card-text"
+                                                Classes.card-text-selected="{Binding IsSelected}"
+                                                Text="{Binding TotalParticipantsCount}" />
+                                            <TextBlock
+                                                Classes="card-text"
+                                                Classes.card-text-selected="{Binding IsSelected}"
+                                                Foreground="{DynamicResource StatusError}"
+                                                IsVisible="{Binding ShowMaxParticipantsCount}"
+                                                Text="{Binding MaxParticipantsCount, StringFormat='/{0}'}" />
+                                        </StackPanel>
 
                                         <TextBlock
                                             Classes="card-text"
@@ -113,7 +129,7 @@
                                                     Text="{Binding MissedMessagesCount}" />
                                             </Border>
                                         </Panel>
-                                        
+
 
                                         <TextBlock
                                             Classes="card-text"

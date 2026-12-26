@@ -70,9 +70,12 @@
                         HorizontalAlignment="Center"
                         Orientation="Horizontal">
                         <TextBlock Margin="0,0,8,0" Text="Подключено: " />
-                        <TextBlock Text="{Binding ActualRoom.ParticipantCount}" />
+                        <TextBlock Foreground="{DynamicResource StatusSuccess}" Text="{Binding ActualRoom.OnlineParticipantsCount}" />
                         <TextBlock Text="/" />
-                        <TextBlock Text="{Binding ActualRoom.MaximumParticipants}" />
+                        <TextBlock Text="{Binding ActualRoom.ParticipantCount}" />
+                        <TextBlock Foreground="{DynamicResource StatusError}"
+                                   IsVisible="{Binding ActualRoom.HasParticipantsLimit}"
+                                   Text="{Binding ActualRoom.MaximumParticipants, StringFormat='/{0}'}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

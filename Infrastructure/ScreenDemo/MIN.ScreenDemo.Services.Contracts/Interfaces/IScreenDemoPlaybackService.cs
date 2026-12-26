@@ -41,7 +41,7 @@ public interface IScreenDemoPlaybackService : IDisposable
     /// Передать полученный фрагмент кадра на сборку и декодирование.
     /// Кадр с недостающими фрагментами отбрасывается целиком — ждём следующий ключевой кадр
     /// </summary>
-    void SubmitFragment(Guid roomId, Guid sharerId, long frameId, int fragmentIndex,
+    void SubmitFragment(Guid roomId, Guid sharerId, int subRoomId, long frameId, int fragmentIndex,
         int fragmentCount, bool isKeyframe, int width, int height, byte[] data);
 
     /// <summary>

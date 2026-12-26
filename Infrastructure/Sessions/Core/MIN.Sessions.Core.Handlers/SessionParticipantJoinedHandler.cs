@@ -18,7 +18,7 @@ internal sealed class SessionParticipantJoinedHandler : BaseHandler
     private readonly IMessageRouter messageRouter;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="SessionParticipantJoinedHandler"/>
+    /// Инициализирует новый экземпляр <see cref="SessionParticipantJoinedHandler"/>
     /// </summary>
     public SessionParticipantJoinedHandler(ISessionInstanceManager sessionInstanceManager,
         IMessageRouter messageRouter,

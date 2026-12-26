@@ -301,24 +301,14 @@ public enum MessageTypeTag : byte
     FileTransferResponse = 130,
 
     /// <summary>
-    /// пакет (фрагмент) файла.
-    /// </summary>
-    FileChunk = 131,
-
-    /// <summary>
-    /// Подтверждение получения пакета.
-    /// </summary>
-    FileChunkAck = 132,
-
-    /// <summary>
     /// Завершение передачи файла.
     /// </summary>
-    FileTransferComplete = 133,
+    FileTransferComplete = 131,
 
     /// <summary>
     /// Отмена передачи файла.
     /// </summary>
-    FileTransferCancel = 134,
+    FileTransferCancel = 132,
 
     // ===== Сообщения для звонков (143-159) =====
 
@@ -444,6 +434,11 @@ public enum MessageTypeTag : byte
     /// Отправляется только пока есть зрители
     /// </summary>
     ScreenDemoAudioData = 171,
+
+    /// <summary>
+    /// Запрос ключевого кадра от зрителя к демонстрирующему
+    /// </summary>
+    ScreenDemoKeyframeRequest = 172
 
     // ===== Зарезервировано (175-255) =====
     // Свободные диапазоны для будущих категорий

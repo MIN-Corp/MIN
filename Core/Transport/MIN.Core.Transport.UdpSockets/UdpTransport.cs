@@ -51,7 +51,17 @@ public class UdpTransport : IAsyncDisposable
             RawMessageReceived?.Invoke(this, args);
         };
 
-        await server.StartAsync(cancellationToken);
+        try
+        {
+            await server.StartAsync(cancellationToken);
+        }
+        catch
+        {
+            await server.DisposeAsync();
+            PortProvider.ReleasePort(port, TransportType.Udp);
+            throw;
+        }
+
         servers.TryAdd(connectionId, server);
 
         return connectionId;
@@ -67,6 +77,8 @@ public class UdpTransport : IAsyncDisposable
             await server.DisposeAsync();
             PortProvider.ReleasePort(server.Port, TransportType.Udp);
         }
+
+        cachedServerEndpoints.TryRemove(connectionId, out _);
     }
 
     /// <summary>
@@ -110,7 +122,7 @@ public class UdpTransport : IAsyncDisposable
             return;
         }
 
-        logger.Log("Попытка отправить сообщение, не подключившись, игнорю", LogLevel.Warning);
+        logger.Log($"UDP-отправка невозможна: получатель {recipientConnectionId} не найден (server {serverConnectionId ?? Guid.Empty}), сообщение {data.Length} байт потеряно", LogLevel.Warning);
     }
 
     /// <summary>

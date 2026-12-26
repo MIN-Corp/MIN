@@ -1,4 +1,5 @@
 ﻿using MIN.Core.Messaging.Contracts.Interfaces;
+using MIN.Core.Stores.Contracts.Constants;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Core.Stores.Services;
@@ -19,12 +20,22 @@ public sealed class MessageStore : IMessageStore
             else
             {
                 messages.Add(message);
+
+                if (messages.Count > StoreConstants.MaxStoredMessages)
+                {
+                    messages.RemoveAt(0);
+                }
             }
         }
     }
 
     IMessage? IMessageStore.GetMessageById(Guid id)
-        => messages.FirstOrDefault(p => p.Id == id);
+    {
+        lock (messages)
+        {
+            return messages.FirstOrDefault(p => p.Id == id);
+        }
+    }
 
     void IMessageStore.UpdateMessage(Guid id, IMessage message)
     {

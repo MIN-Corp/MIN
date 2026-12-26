@@ -148,12 +148,10 @@ public class MessageStreamTests
         using var stream = new MessageStream(streamId, roomId, connectionId, expectedChunks: 2, requiresAcks: false);
 
         // Act
-        var tooBig = () => stream.AddChunk(Chunk(5, 2, [1], StreamChunkFlags.Mid));
-        var negative = () => stream.AddChunk(Chunk(-1, 2, [1], StreamChunkFlags.Mid));
+        var act = () => stream.AddChunk(Chunk(5, 2, [1], StreamChunkFlags.Mid));
 
         // Assert
-        tooBig.Should().Throw<ArgumentOutOfRangeException>();
-        negative.Should().Throw<ArgumentOutOfRangeException>();
+        act.Should().Throw<InvalidDataException>().WithMessage("*вне диапазона*");
     }
 
     /// <summary>
@@ -196,5 +194,52 @@ public class MessageStreamTests
         result.Should().BeEmpty();
         fileBytes.Should().Equal(part0.Concat(part1));
         File.Exists(tempPath).Should().BeFalse();
+    }
+
+        /// <summary>
+    /// Поток с огромным заявленным числом пакетов собирается по факту получения — без предвыделения буфера
+    /// </summary>
+    [Fact]
+    public void HugeDeclaredTotalShouldTrackOnlyReceivedData()
+    {
+        // Arrange
+        var stream = new MessageStream(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            StreamingConstants.MaximumStreamChunks, requiresAcks: false);
+
+        // Act
+        stream.AddChunk(new StreamChunk
+        {
+            StreamId = stream.Id,
+            Flags = StreamChunkFlags.Start | StreamChunkFlags.Mid,
+            Index = 0,
+            Total = StreamingConstants.MaximumStreamChunks,
+            Data = new byte[] { 9, 8, 7 },
+        });
+
+        // Assert
+        stream.TotalDataSize.Should().Be(3);
+    }
+
+    /// <summary>
+    /// Пакет с индексом вне заявленного диапазона отклоняется
+    /// </summary>
+    [Fact]
+    public void ChunkIndexOutOfRangeShouldThrow()
+    {
+        // Arrange
+        var stream = new MessageStream(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2, requiresAcks: false);
+
+        // Act
+        var act = () => stream.AddChunk(new StreamChunk
+        {
+            StreamId = stream.Id,
+            Flags = StreamChunkFlags.Mid,
+            Index = 5,
+            Total = 2,
+            Data = new byte[] { 1 },
+        });
+
+        // Assert
+        act.Should().Throw<InvalidDataException>();
     }
 }

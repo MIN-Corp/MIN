@@ -109,10 +109,7 @@ public partial class ChatVoiceCallMessageViewModel : BaseUpdateableChatMessageVi
 
     private Task OnVoiceCallEnded(VoiceCallEndedEvent eventMessage, CancellationToken cancellationToken)
     {
-        callTimer.Stop();
-        callTimer.Tick -= OnCallTimerTick;
-        AsEnded = true;
-        Description = (voiceCallStartedMessage as IDescribable).GetDescription();
+        EndCall();
         return Task.CompletedTask;
     }
 
@@ -127,17 +124,32 @@ public partial class ChatVoiceCallMessageViewModel : BaseUpdateableChatMessageVi
     public override void Update(IMessage newMessage)
     {
         base.Update(newMessage);
-        if (newMessage is IDescribable describable)
+
+        switch (newMessage)
         {
-            Description = describable.GetDescription();
+            case VoiceCallStartedMessage started when started.IsEnded && !AsEnded:
+                EndCall();
+                return;
+            case IDescribable describable:
+                Description = describable.GetDescription();
+                break;
         }
     }
 
-    [RelayCommand]
-    private void JoinVoiceCall()
+    /// <summary>
+    /// Переводит карточку в состояние завершённого звонка
+    /// </summary>
+    private void EndCall()
     {
-        OnJoinRequested?.Invoke();
+        callTimer.Stop();
+        callTimer.Tick -= OnCallTimerTick;
+        AsEnded = true;
+        AsJoined = false;
+        Description = (voiceCallStartedMessage as IDescribable).GetDescription();
     }
+
+    [RelayCommand]
+    private void JoinVoiceCall() => OnJoinRequested?.Invoke();
 
     [RelayCommand]
     private void LeaveOrRejectVoiceCall()

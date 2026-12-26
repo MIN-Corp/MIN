@@ -8,10 +8,10 @@ namespace MIN.Core.Streaming.Contracts.Models;
 /// </summary>
 public sealed class MessageStream : IDisposable
 {
-    private readonly byte[]? memoryBuffer;
     private readonly FileStream? fileStream;
     private readonly string? tempFilePath;
     private readonly HashSet<int> receivedIndices = [];
+    private readonly Dictionary<int, byte[]> receivedChunks = [];
     private readonly object lockObj = new();
     private long totalDataSize;
     private bool disposed;
@@ -94,18 +94,14 @@ public sealed class MessageStream : IDisposable
         CreatedAt = DateTime.UtcNow;
         LastChunkReceivedAt = CreatedAt;
 
-        if (isRawPayload)
+        if (!isRawPayload)
         {
-            tempFilePath = Path.Combine(Path.GetTempPath(), $"min_stream_{Guid.NewGuid()}");
-            var bufferSize = (long)expectedChunks * StreamingConstants.ChunkDataSize;
-            fileStream = new FileStream(tempFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920);
-            fileStream.SetLength(bufferSize);
-            totalDataSize = 0;
+            return;
         }
-        else
-        {
-            memoryBuffer = new byte[ExpectedChunks * StreamingConstants.ChunkDataSize];
-        }
+
+        tempFilePath = Path.Combine(Path.GetTempPath(), $"min_stream_{Guid.NewGuid()}");
+        fileStream = new FileStream(tempFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920);
+        totalDataSize = 0;
     }
 
     /// <summary>
@@ -120,23 +116,28 @@ public sealed class MessageStream : IDisposable
                 return null;
             }
 
+            if (chunk.Index < 0 || chunk.Index >= ExpectedChunks)
+            {
+                throw new InvalidDataException(
+                    $"Поток {Id} получил пакет с индексом {chunk.Index} вне диапазона 0..{ExpectedChunks - 1}");
+            }
+
             if (!receivedIndices.Add(chunk.Index))
             {
                 return null;
             }
 
-            var offset = chunk.Index * StreamingConstants.ChunkDataSize;
             if (IsRawPayload && fileStream != null)
             {
-                fileStream.Position = offset;
+                fileStream.Position = (long)chunk.Index * StreamingConstants.ChunkDataSize;
                 fileStream.Write(chunk.Data.Span);
-                totalDataSize += chunk.Data.Length;
             }
-            else if (memoryBuffer != null)
+            else
             {
-                chunk.Data.Span.CopyTo(memoryBuffer.AsSpan(offset));
-                totalDataSize += chunk.Data.Length;
+                receivedChunks[chunk.Index] = chunk.Data.ToArray();
             }
+
+            totalDataSize += chunk.Data.Length;
 
             LastChunkReceivedAt = DateTime.UtcNow;
             GottenChunks++;
@@ -162,14 +163,36 @@ public sealed class MessageStream : IDisposable
 
             if (!IsRawPayload || fileStream == null)
             {
-                return memoryBuffer![..(int)totalDataSize].ToArray();
+                return AssembleFromChunks();
             }
 
             fileStream.SetLength(totalDataSize);
-            fileStream?.Dispose();
+            fileStream.Dispose();
             return [];
 
         }
+    }
+
+    /// <summary>
+    /// Собрать итоговое сообщение из полученных пакетов (вызывается один раз при завершении)
+    /// </summary>
+    private byte[] AssembleFromChunks()
+    {
+        var result = new byte[totalDataSize];
+        var written = 0;
+
+        for (var index = 0; index < ExpectedChunks; index++)
+        {
+            if (!receivedChunks.TryGetValue(index, out var data))
+            {
+                continue;
+            }
+
+            data.CopyTo(result, written);
+            written += data.Length;
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -187,14 +210,16 @@ public sealed class MessageStream : IDisposable
         disposed = true;
         fileStream?.Dispose();
 
-        if (tempFilePath != null && File.Exists(tempFilePath))
+        if (tempFilePath == null || !File.Exists(tempFilePath))
         {
-            try
-            {
-                File.Delete(tempFilePath);
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            return;
         }
+
+        try
+        {
+            File.Delete(tempFilePath);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

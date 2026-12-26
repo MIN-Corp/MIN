@@ -109,8 +109,8 @@ public class UdpDiscoveryServiceTests : IDisposable
     public async Task TotalSizeLimitShouldThrow()
     {
         // Arrange
-        var first = CreateRoom(new string('a', 500));
-        var second = CreateRoom(new string('b', 500));
+        var first = CreateRoom(new string('a', 400));
+        var second = CreateRoom(new string('b', 400));
         await service.StartDiscoveryAsync(new RoomInfo(first), [lanEndpoint], CancellationToken.None);
 
         // Act

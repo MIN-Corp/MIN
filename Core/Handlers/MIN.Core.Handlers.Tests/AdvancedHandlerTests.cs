@@ -289,6 +289,56 @@ public class AdvancedHandlerTests : IDisposable
     }
 
     /// <summary>
+    /// Запрос входа в комнату без лимита (0) принимается при любом количестве участников
+    /// </summary>
+    [Fact]
+    public async Task JoinRequestUnlimitedRoomShouldAccept()
+    {
+        // Arrange
+        var room = RegisterRoom();
+        room.MaximumParticipants = 0;
+        room.CurrentParticipants =
+        [
+            new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Online },
+            new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Typing },
+            new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Offline },
+        ];
+        var handler = factory.GetHandler(MessageTypeTag.RoomJoinRequest);
+
+        // Act
+        var result = await handler.HandleAsync(new RoomJoinRequestMessage { SenderId = Guid.NewGuid() }, CreateContext(Role.Host));
+
+        // Assert
+        result.Response.Should().BeOfType<RoomJoinResponseMessage>();
+    }
+
+    /// <summary>
+    /// Информация о комнате должна переносить количество участников в сети
+    /// </summary>
+    [Fact]
+    public void RoomInfoShouldCopyOnlineParticipantsCount()
+    {
+        // Arrange
+        var room = new Room
+        {
+            HostParticipant = new ParticipantInfo { Id = Guid.NewGuid(), Name = "Хост" },
+            CurrentParticipants =
+            [
+                new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Online },
+                new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Typing },
+                new Participant { Id = Guid.NewGuid(), CurrentStatus = OnlineStatus.Offline },
+            ],
+        };
+
+        // Act
+        var roomInfo = new RoomInfo(room);
+
+        // Assert
+        room.OnlineParticipantsCount.Should().Be(2);
+        roomInfo.OnlineParticipantsCount.Should().Be(2);
+    }
+
+    /// <summary>
     /// Запрос входа от ожидающего кика отклоняется
     /// </summary>
     [Fact]

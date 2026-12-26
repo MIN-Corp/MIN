@@ -1,6 +1,8 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,6 +24,18 @@ public partial class ChatFileMessageViewModel : ChatFileBaseMessageViewModel
 
     [ObservableProperty]
     public partial string UniversalFileStatus { get; set; } = string.Empty;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct Openasinfo
+    {
+        public string? pszFile;
+        public string? pszClass;
+        public int oaifFlags;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Error)]
+    private static extern int SHOpenWithDialog(IntPtr hwndParent, ref Openasinfo info);
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ChatFileMessageViewModel"/>
@@ -110,10 +124,17 @@ public partial class ChatFileMessageViewModel : ChatFileBaseMessageViewModel
 
             try
             {
-                Process.Start(new ProcessStartInfo(path)
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            // ERROR_NO_ASSOCIATION — "Приложение не найдено"
+            catch (Win32Exception)
+            {
+                var info = new Openasinfo { pszFile = path, oaifFlags = 0x1 | 0x4 };
+                var result = SHOpenWithDialog(IntPtr.Zero, ref info);
+                if (result != 0)
                 {
-                    UseShellExecute = true
-                });
+                    InAppNotifier.Error($"Не удалось открыть файл: Приложение не выбрано");
+                }
             }
             catch (Exception ex)
             {

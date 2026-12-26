@@ -16,7 +16,7 @@ internal sealed class SessionSpecificHandler : BaseHandler
     private readonly ISessionInstanceManager sessionInstanceManager;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="SessionSpecificHandler"/>
+    /// Инициализирует новый экземпляр <see cref="SessionSpecificHandler"/>
     /// </summary>
     public SessionSpecificHandler(ISessionInstanceManager sessionInstanceManager,
         ILoggerProvider logger) : base(logger)

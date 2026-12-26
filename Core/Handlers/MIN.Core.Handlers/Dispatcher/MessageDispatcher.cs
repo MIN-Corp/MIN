@@ -174,17 +174,19 @@ public sealed class MessageDispatcher : IMessageDispatcher
                     break;
                 }
 
-                if (context.Role == Role.Host && !routingDone)
+                if (context.Role != Role.Host || routingDone)
                 {
-                    try
-                    {
-                        await HandleServerMessageRouting(message, context, excludeIds).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        // Ровно одна попытка маршрутизации на сообщение, даже если она упала
-                        routingDone = true;
-                    }
+                    continue;
+                }
+
+                try
+                {
+                    await HandleServerMessageRouting(message, context, excludeIds).ConfigureAwait(false);
+                }
+                finally
+                {
+                    // Ровно одна попытка маршрутизации на сообщение, даже если она упала
+                    routingDone = true;
                 }
             }
             catch (Exception ex)
@@ -221,6 +223,11 @@ public sealed class MessageDispatcher : IMessageDispatcher
                 excludeConnectionIds.AddRange(participantsIds.Except(subRoomParticipants)
                     .Where(id => context.RoomContext.Connections.TryGetConnectionIdFromParticipantId(id, out _))
                     .Select(context.RoomContext.Connections.GetConnectionIdFromParticipantId));
+
+                if (participantsIds.Length - excludeConnectionIds.Distinct().Count() <= 0)
+                {
+                    logger.Log($"[Dispatcher] Сообщение {message.TypeTag} в подкомнату {withinSubRoomMessage.SubRoomId} не имеет получателей (все исключены)", LogLevel.Warning);
+                }
             }
 
             try

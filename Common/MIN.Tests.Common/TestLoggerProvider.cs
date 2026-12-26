@@ -1,4 +1,5 @@
-﻿using MIN.Helpers.Contracts.Interfaces;
+﻿using MIN.Helpers.Contracts.Collections;
+using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Models;
 using MIN.Helpers.Contracts.Models.Enums;
 
@@ -9,8 +10,12 @@ namespace MIN.Tests.Common;
 /// </summary>
 public sealed class TestLoggerProvider : ILoggerProvider
 {
-    private readonly List<LogItem> items = [];
-    private readonly object lockObj = new();
+    /// <summary>
+    /// Максимальное количество записей в тестовом логе
+    /// </summary>
+    private const int MaxItems = 5000;
+
+    private readonly BoundedBuffer<LogItem> items = new(MaxItems);
 
     /// <inheritdoc />
     public event EventHandler<LogItem>? OnLogReceived;
@@ -18,16 +23,7 @@ public sealed class TestLoggerProvider : ILoggerProvider
     /// <summary>
     /// Снимок всех записей лога
     /// </summary>
-    public IReadOnlyList<LogItem> Items
-    {
-        get
-        {
-            lock (lockObj)
-            {
-                return items.ToList();
-            }
-        }
-    }
+    public IReadOnlyList<LogItem> Items => items.Snapshot();
 
     /// <summary>
     /// Есть ли среди записей ошибки
@@ -38,26 +34,26 @@ public sealed class TestLoggerProvider : ILoggerProvider
     public void Log(string message, LogLevel logLevel = LogLevel.Information, Type? type = null, double? elapsedMs = null)
     {
         var item = new LogItem(message, logLevel);
-        lock (lockObj)
-        {
-            items.Add(item);
-        }
+        items.Add(item);
 
         OnLogReceived?.Invoke(this, item);
     }
 
     /// <inheritdoc />
+    public void ExportLogHistory(string filePath)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    /// <inheritdoc />
     public IEnumerable<LogItem> GetRecentLogHistory(int? page, int? pageSize)
     {
-        lock (lockObj)
-        {
-            var query = items.AsEnumerable();
-            if (page.HasValue && pageSize.HasValue)
-            {
-                query = query.Skip(page.Value * pageSize.Value).Take(pageSize.Value);
-            }
+        var query = items.Snapshot();
 
-            return query.ToList();
+        if (page.HasValue && pageSize.HasValue)
+        {
+            return query.Skip(page.Value * pageSize.Value).Take(pageSize.Value);
         }
+
+        return query;
     }
 }

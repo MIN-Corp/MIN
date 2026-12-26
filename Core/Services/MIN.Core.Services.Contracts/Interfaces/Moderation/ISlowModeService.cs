@@ -22,4 +22,9 @@ public interface ISlowModeService
     /// Очистить состояние медленного режима комнаты
     /// </summary>
     void ClearRoom(Guid roomId);
+
+    /// <summary>
+    /// Сбросить таймер медленного режима участника (например, при выходе из комнаты)
+    /// </summary>
+    void ClearParticipant(Guid roomId, Guid participantId);
 }

@@ -91,10 +91,28 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         : $"Подключиться · {ChosenConnectAddress.Address}";
 
     /// <summary>
-    /// Информация о кол-ве участников
+    /// Кол-во участников в сети
     /// </summary>
     [ObservableProperty]
-    public partial string ParticipantsInfo { get; set; } = string.Empty;
+    public partial int OnlineParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Всего участников в комнате
+    /// </summary>
+    [ObservableProperty]
+    public partial int TotalParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Максимальное кол-во участников (0 — без лимита)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMaxParticipantsCount))]
+    public partial int MaxParticipantsCount { get; set; }
+
+    /// <summary>
+    /// Показывать ли сегмент лимита участников (при 0 лимита нет)
+    /// </summary>
+    public bool ShowMaxParticipantsCount => MaxParticipantsCount > 0;
 
     /// <summary>
     /// Строка медленного режима
@@ -236,9 +254,25 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
         RenderConnectionAddresses();
 
-        ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
+        UpdateParticipantsInfo();
 
         UpdateLimitsInfo(room.Limits);
+    }
+
+    /// <summary>
+    /// Обновить счётчики участников: онлайн / всего / максимум
+    /// </summary>
+    public void UpdateParticipantsInfo()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(UpdateParticipantsInfo);
+            return;
+        }
+
+        OnlineParticipantsCount = Room.OnlineParticipantsCount;
+        TotalParticipantsCount = Room.ParticipantCount;
+        MaxParticipantsCount = Room.MaximumParticipants;
     }
 
     #region ConnectionAddresses
@@ -477,7 +511,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
             RoomParticipants.Add(card);
         }
 
-        ParticipantsInfo = $"{Room.ParticipantCount}/{Room.MaximumParticipants}";
+        UpdateParticipantsInfo();
     }
 
     /// <summary>

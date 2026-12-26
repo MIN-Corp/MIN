@@ -1,5 +1,4 @@
 <Project>
-
   <!-- Framework properties -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
@@ -11,8 +10,9 @@
     <Nullable>annotations</Nullable>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
-    <PathMap>$(MSBuildProjectDirectory)=$(MSBuildProjectName)</PathMap>
+    <PathMap Condition="'$(Configuration)' != 'Debug'">$(MSBuildProjectDirectory)=$(MSBuildProjectName)</PathMap>
     <CETCompat>false</CETCompat>
+    <WindowsSdkPackageVersion>10.0.19041.56</WindowsSdkPackageVersion>
   </PropertyGroup>
 
   <!-- MIN specific properties -->

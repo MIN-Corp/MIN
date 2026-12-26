@@ -67,8 +67,20 @@ public class ChannelTransport : ITransport, IAsyncDisposable
     {
         // Один id сервера на комнату для обеих ног
         var connectionId = serverConnectionId ?? Guid.NewGuid();
-        await secureTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
-        await fastTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+
+        try
+        {
+            await secureTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+            await fastTransport.StartHostingAsync(connectionId, preferredPort, sequentialAttempts, cancellationToken);
+        }
+        catch
+        {
+            // Если вторая нога упала после успешной первой — откатываем обе,
+            await secureTransport.StopHostingAsync(connectionId);
+            await fastTransport.StopHostingAsync(connectionId);
+            throw;
+        }
+
         return connectionId;
     }
 
@@ -78,20 +90,13 @@ public class ChannelTransport : ITransport, IAsyncDisposable
         await fastTransport.StopHostingAsync(connectionId);
     }
 
-    async Task<Guid> ITransport.ConnectAsync(IEndpoint endpoint, Guid? connectionId, CancellationToken cancellationToken)
-    {
-        if (endpoint is TcpEndpoint)
+    async Task<Guid> ITransport.ConnectAsync(IEndpoint endpoint, Guid? connectionId, CancellationToken cancellationToken) =>
+        endpoint switch
         {
-            return await secureTransport.ConnectAsync(endpoint, connectionId, cancellationToken);
-        }
-
-        if (endpoint is UdpEndpoint)
-        {
-            return await fastTransport.ConnectAsync(endpoint, connectionId, cancellationToken);
-        }
-
-        throw new ArgumentException($"Неподдерживаемый endpoint: {endpoint.GetType().Name}");
-    }
+            TcpEndpoint => await secureTransport.ConnectAsync(endpoint, connectionId, cancellationToken),
+            UdpEndpoint => await fastTransport.ConnectAsync(endpoint, connectionId, cancellationToken),
+            _ => throw new ArgumentException($"Неподдерживаемый endpoint: {endpoint.GetType().Name}")
+        };
 
     async Task ITransport.SendAsync(ReadOnlyMemory<byte> data, Guid recipientConnectionId, Guid? serverConnectionId, MessageChannel channel, CancellationToken cancellationToken)
     {
@@ -110,6 +115,11 @@ public class ChannelTransport : ITransport, IAsyncDisposable
             {
                 logger.Log($"UDP отправка не удалась, падаю на TCP: {ex.Message}", LogLevel.Warning);
             }
+        }
+
+        if (channel == MessageChannel.Fast)
+        {
+            logger.Log($"UDP не готов для {recipientConnectionId}, отправляю по TCP", LogLevel.Warning);
         }
 
         await secureTransport.SendAsync(data, recipientConnectionId, serverConnectionId, MessageChannel.Secure, cancellationToken);

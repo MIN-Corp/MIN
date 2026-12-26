@@ -15,7 +15,7 @@ internal sealed class VoiceCallLeaveHandler : BaseHandler
     private readonly IMessageRouter messageRouter;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallLeaveHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallLeaveHandler"/>
     /// </summary>
     public VoiceCallLeaveHandler(IMessageRouter messageRouter,
         ILoggerProvider logger) : base(logger)

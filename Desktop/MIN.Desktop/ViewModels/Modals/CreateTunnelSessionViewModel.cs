@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
@@ -40,7 +39,7 @@ public partial class CreateTunnelSessionViewModel : ModalViewModelBase
     public partial string Version { get; set; } = "";
 
     /// <summary>
-    /// Заставка сессии в виде байт (отправляется участникам)
+    /// Заставка сессии в байтах (отправляется участникам)
     /// </summary>
     public byte[]? Thumbnail { get; set; }
 
@@ -132,7 +131,7 @@ public partial class CreateTunnelSessionViewModel : ModalViewModelBase
             ]
         });
 
-        if (files == null || files.Count == 0)
+        if (files.Count == 0)
         {
             return;
         }

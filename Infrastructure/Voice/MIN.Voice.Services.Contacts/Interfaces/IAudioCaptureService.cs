@@ -21,4 +21,9 @@ public interface IAudioCaptureService : IDisposable
     /// Получен frame звука для отправки
     /// </summary>
     event EventHandler<AudioFrame>? FrameCaptured; // 640 байт PCM
+
+    /// <summary>
+    /// Событие сбоя запуска захвата (для уведомления пользователя)
+    /// </summary>
+    public event EventHandler? CaptureFailed;
 }

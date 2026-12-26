@@ -17,6 +17,7 @@ public sealed class FileQuotaService : IFileQuotaService
     private readonly ConcurrentDictionary<Guid, (int Count, long Bytes)> cachedQuotas = new();
     private readonly ConcurrentDictionary<Guid, (int Count, long Bytes)> pendingByRoom = new();
     private readonly ConcurrentDictionary<Guid, long> pendingBytesByFileId = new();
+    private readonly ConcurrentDictionary<Guid, HashSet<Guid>> pendingFileIdsByRoom = new();
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="FileQuotaService"/>
@@ -66,6 +67,13 @@ public sealed class FileQuotaService : IFileQuotaService
 
         pendingByRoom[roomId] = (pendingCount + 1, pendingBytes + reservedBytes);
         pendingBytesByFileId[fileMetadataId] = reservedBytes;
+
+        var pendingFileIds = pendingFileIdsByRoom.GetOrAdd(roomId, _ => []);
+        lock (pendingFileIds)
+        {
+            pendingFileIds.Add(fileMetadataId);
+        }
+
         return true;
     }
 
@@ -84,6 +92,14 @@ public sealed class FileQuotaService : IFileQuotaService
         {
             var pending = pendingByRoom.GetOrAdd(roomId, _ => (0, 0L));
             pendingByRoom[roomId] = (pending.Count - 1, pending.Bytes - reservedBytes);
+
+            if (pendingFileIdsByRoom.TryGetValue(roomId, out var pendingFileIds))
+            {
+                lock (pendingFileIds)
+                {
+                    pendingFileIds.Remove(fileMetadataId.Value);
+                }
+            }
         }
 
         if (fileWasStored)
@@ -108,6 +124,20 @@ public sealed class FileQuotaService : IFileQuotaService
     {
         cachedQuotas.TryRemove(eventMessage.RoomId, out _);
         pendingByRoom.TryRemove(eventMessage.RoomId, out _);
+
+        if (!pendingFileIdsByRoom.TryRemove(eventMessage.RoomId, out var pendingFileIds))
+        {
+            return Task.CompletedTask;
+        }
+
+        lock (pendingFileIds)
+        {
+            foreach (var fileMetadataId in pendingFileIds)
+            {
+                pendingBytesByFileId.TryRemove(fileMetadataId, out _);
+            }
+        }
+
         return Task.CompletedTask;
     }
 

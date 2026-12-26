@@ -11,7 +11,7 @@ namespace MIN.Voice.Handlers;
 internal sealed class VoiceCallStartedHandler : BaseHandler
 {
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallStartedHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallStartedHandler"/>
     /// </summary>
     public VoiceCallStartedHandler(ILoggerProvider logger) : base(logger) { }
 

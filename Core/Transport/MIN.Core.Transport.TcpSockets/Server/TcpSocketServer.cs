@@ -193,7 +193,15 @@ internal sealed class TcpSocketServer : IAsyncDisposable
 
         if (acceptLoop != null)
         {
-            await acceptLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await acceptLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Accept-loop мог не запуститься вовсе: токен был отменён до старта Task.Run.
+                // Это штатная ситуация при отмене хостинга — порт ниже всё равно закроется.
+            }
         }
 
         listener.Stop();

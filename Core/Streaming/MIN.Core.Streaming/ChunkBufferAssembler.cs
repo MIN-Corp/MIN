@@ -68,7 +68,7 @@ public sealed class ChunkBufferAssembler : IChunkBufferAssembler, IDisposable
             await ResendAckIfNeeded(chunk, connectionId, serverConnectionId, cancellationToken);
             return;
         }
-        
+
         if (chunk.Total is < 1 or > StreamingConstants.MaximumStreamChunks)
         {
             logger.Log($"Поток {chunk.StreamId} объявил недопустимое количество пакетов {chunk.Total} — игнорирую",
@@ -90,6 +90,14 @@ public sealed class ChunkBufferAssembler : IChunkBufferAssembler, IDisposable
                 await ResendAckIfNeeded(chunk, connectionId, serverConnectionId, cancellationToken);
                 PruneCompletedStreams();
                 OnMessageAssembled(chunk.StreamId, roomId, connectionId, chunk.Data.ToArray(), null, chunk.Flags.HasFlag(StreamChunkFlags.RawPayload), cancellationToken);
+                return;
+            }
+
+            if (!activeStreams.ContainsKey(chunk.StreamId)
+                && CountRoomStreams(roomId) >= StreamingConstants.MaximumConcurrentStreamsPerRoom)
+            {
+                logger.Log($"Слишком много активных потоков в комнате {roomId} — пакет потока {chunk.StreamId} отклонён",
+                    LogLevel.Warning);
                 return;
             }
 
@@ -167,6 +175,12 @@ public sealed class ChunkBufferAssembler : IChunkBufferAssembler, IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// Количество активных потоков сборки в комнате
+    /// </summary>
+    private int CountRoomStreams(Guid roomId)
+        => activeStreams.Values.Count(x => x.RoomId == roomId);
 
     private async Task ResendAckIfNeeded(StreamChunk chunk, Guid connectionId, Guid? serverConnectionId, CancellationToken cancellationToken)
     {

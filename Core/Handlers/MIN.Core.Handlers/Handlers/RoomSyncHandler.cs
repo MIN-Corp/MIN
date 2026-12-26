@@ -55,14 +55,15 @@ internal sealed class RoomSyncHandler : BaseHandler
                     }, roomId, context.SelfId, cancellationToken: context.CancellationToken);
                 }
 
-                return HandlerResult.WithResponse(new RoomSyncResponseMessage()
+                var enumerableVisible = visible as IMessage[] ?? visible.ToArray();
+                return HandlerResult.WithResponse(new RoomSyncResponseMessage
                 {
                     MissedMessages = context.RoomContext.Messages
                         .GetMessagesNewerThan(syncRequest.MessagesAfterTimestamp, syncRequest.MessagesAfterMessageId)
                         .SanitizeMessagesForParticipant(message.SenderId).ToList(),
                     UpdatedMessages =
-                        visible.Where(m => m is IUpdatableMessage updateable && updateable.UpdatedAt >= syncRequest.MessagesAfterTimestamp).ToList(),
-                    ExistingMessageIds = visible.Select(x => x.Id).Distinct().ToList()
+                        enumerableVisible.Where(m => m is IUpdatableMessage updateable && updateable.UpdatedAt >= syncRequest.MessagesAfterTimestamp).ToList(),
+                    ExistingMessageIds = enumerableVisible.Select(x => x.Id).Distinct().ToList()
                 });
 
             case RoomSyncResponseMessage syncResponse:
@@ -95,7 +96,7 @@ internal sealed class RoomSyncHandler : BaseHandler
 
                 LogInfo($"Получил упущенную информацию о комнате с id {roomId} сообщений {syncResponse.MissedMessages.Count}");
 
-                await eventBus.PublishAsync(new RoomSyncedEvent()
+                await eventBus.PublishAsync(new RoomSyncedEvent
                 {
                     RoomId = roomId,
                     MissedMessages = missedMessages
@@ -104,7 +105,7 @@ internal sealed class RoomSyncHandler : BaseHandler
                 var room = roomStore.GetRoom(roomId);
                 room.IsOnline = true;
 
-                return HandlerResult.WithEvent(new RoomStateChangedEvent()
+                return HandlerResult.WithEvent(new RoomStateChangedEvent
                 {
                     Room = room,
                 });

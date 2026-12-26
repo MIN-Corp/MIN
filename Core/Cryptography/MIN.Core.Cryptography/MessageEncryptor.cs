@@ -18,6 +18,13 @@ public class MessageEncryptor : IMessageEncryptor, IDisposable
     private bool disposed;
 
     /// <summary>
+    /// Максимальное количество секретов партнёров в памяти
+    /// </summary>
+    private const int MaximumSharedSecrets = 256;
+
+    private readonly ConcurrentQueue<Guid> sharedSecretsOrder = new();
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="MessageEncryptor"/>
     /// </summary>
     public MessageEncryptor(ILoggerProvider logger,
@@ -32,6 +39,7 @@ public class MessageEncryptor : IMessageEncryptor, IDisposable
     {
         var sharedSecret = await keyProvider.ComputeSharedSecretAsync(partnerPublicKey);
         sharedSecrets[partnerId] = sharedSecret;
+        TrackSharedSecret(partnerId);
 
         await keyProvider.SavePartnerPublicKeyAsync(partnerId, partnerPublicKey);
     }
@@ -52,7 +60,23 @@ public class MessageEncryptor : IMessageEncryptor, IDisposable
         }
 
         sharedSecrets[partnerId] = sharedSecret;
+        TrackSharedSecret(partnerId);
+
         return true;
+    }
+
+    /// <summary>
+    /// Следить за размером кеша секретов, вытесняя самые старые (партнёрские ключи сохраняются на диске,
+    /// вытесненный секрет вычисляется заново по требованию)
+    /// </summary>
+    private void TrackSharedSecret(Guid partnerId)
+    {
+        sharedSecretsOrder.Enqueue(partnerId);
+
+        while (sharedSecrets.Count > MaximumSharedSecrets && sharedSecretsOrder.TryDequeue(out var oldestPartnerId))
+        {
+            sharedSecrets.TryRemove(oldestPartnerId, out _);
+        }
     }
 
     async Task<byte[]?> IMessageEncryptor.TryGetPartnerKeyFingerprintAsync(Guid partnerId)

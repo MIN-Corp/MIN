@@ -178,7 +178,7 @@ public static class MultiRoutingWindowExtensions
                     break;
 
                 default:
-                    throw new NotImplementedException();
+                    throw new NullReferenceException();
             }
         }
         catch (OperationCanceledException)

@@ -8,6 +8,7 @@ using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Services.Contracts.Interfaces;
 using MIN.FileTransfer.Services.Contracts.Models;
 using MIN.Helpers.Contracts.Interfaces;
+using MIN.Helpers.Contracts.Models.Enums;
 
 namespace MIN.FileTransfer.Services;
 
@@ -23,6 +24,13 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
     private readonly ConcurrentDictionary<Guid, string> pendingMetadata = new();
     private readonly ConcurrentDictionary<Guid, FileMetadataInfo> fileMetadataRegistry = new();
     private bool disposed;
+
+    /// <summary>
+    /// Максимальное количество записей в реестре метаданных файлов
+    /// </summary>
+    private const int MaximumRegisteredFileMetadata = 500;
+
+    private readonly ConcurrentQueue<Guid> fileMetadataOrder = new();
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="FileTransferService"/>
@@ -67,6 +75,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         logger.Log($"Удаляю transfer {transferId}");
         if (activeTransfers.TryRemove(transferId, out var info))
         {
+            info.SubscriptionToken?.Dispose();
             chunkBufferAssembler.TryRemoveStream(transferId);
             info.CancellationTokenSource?.Cancel();
         }
@@ -79,9 +88,6 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         pendingMetadata[transferId] = fileName;
     }
 
-    bool IFileTransferService.TryGetPendingFileName(Guid transferId, out string fileName)
-        => pendingMetadata.TryGetValue(transferId, out fileName!);
-
     void IFileTransferService.RegisterFileMetadata(Guid fileMetadataId, Guid roomId, string fileName, string? originalFilePath)
     {
         logger.Log($"Регистрирую метаданные файла: FileId={fileMetadataId}, Room={roomId}, File={fileName}, Path={originalFilePath ?? "RoomFiles"}");
@@ -93,10 +99,25 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
             OriginalPath = originalFilePath,
             IsStoredOnServer = originalFilePath == null,
         };
+
+        fileMetadataOrder.Enqueue(fileMetadataId);
+
+        while (fileMetadataRegistry.Count > MaximumRegisteredFileMetadata && fileMetadataOrder.TryDequeue(out var oldestId))
+        {
+            fileMetadataRegistry.TryRemove(oldestId, out _);
+        }
     }
 
     bool IFileTransferService.TryGetFileMetadata(Guid fileMetadataId, out FileMetadataInfo info)
         => fileMetadataRegistry.TryGetValue(fileMetadataId, out info!);
+
+    void IFileTransferService.RemoveFileMetadata(Guid fileMetadataId)
+    {
+        if (fileMetadataRegistry.TryRemove(fileMetadataId, out _))
+        {
+            logger.Log($"Удаляю метаданные файла {fileMetadataId}");
+        }
+    }
 
     private async Task OnMessageAssembled(MessageAssembledEventArgs e, CancellationToken cancellationToken)
     {
@@ -138,8 +159,7 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         }, cancellationToken);
     }
 
-    /// <inheritdoc />
-    public async Task OnFileDataReceivedAsync(Guid transferId, byte[] data, CancellationToken cancellationToken = default)
+    private async Task OnFileDataReceivedAsync(Guid transferId, byte[] data, CancellationToken cancellationToken = default)
     {
         if (!TryGetTransferInfo(transferId, out var info))
         {
@@ -151,6 +171,23 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
 
         try
         {
+            if (info.FileSize.HasValue && data.Length != info.FileSize.Value)
+            {
+                logger.Log($"Размер полученных данных {data.Length} байт не совпадает с заявленным {info.FileSize.Value} для transfer {transferId} — отклоняю", LogLevel.Warning);
+
+                await eventBus.PublishAsync(new FileTransferFailedEvent
+                {
+                    RoomId = info.RoomId,
+                    SenderId = info.SenderId,
+                    FileMetadataId = info.FileMetadataId,
+                    TransferId = transferId,
+                    ErrorMessage = "Размер полученного файла не совпадает с заявленным",
+                }, cancellationToken);
+
+                RemoveTransfer(transferId);
+                return;
+            }
+
             await using var ms = new MemoryStream(data);
             var finalFileName = await fileStorageService.SaveFileAsync(info.RoomId, ms, info.FileName, cancellationToken);
 
@@ -205,6 +242,25 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         }
 
         var fileSize = new FileInfo(tempFilePath).Length;
+
+        if (info.FileSize.HasValue && fileSize != info.FileSize.Value)
+        {
+            logger.Log($"Размер полученного файла {fileSize} байт не совпадает с заявленным {info.FileSize.Value} для transfer {transferId} — отклоняю", LogLevel.Warning);
+            File.Delete(tempFilePath);
+
+            await eventBus.PublishAsync(new FileTransferFailedEvent
+            {
+                RoomId = info.RoomId,
+                SenderId = info.SenderId,
+                FileMetadataId = info.FileMetadataId,
+                TransferId = transferId,
+                ErrorMessage = "Размер полученного файла не совпадает с заявленным",
+            }, cancellationToken);
+
+            RemoveTransfer(transferId);
+            return;
+        }
+
         logger.Log($"Перемещаю файл {info.FileName} ({fileSize} байт) из временного пути для transfer {transferId}");
 
         var movingCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken,
@@ -319,5 +375,6 @@ public sealed class FileTransferService : IFileTransferService, IDisposable
         activeTransfers.Clear();
         pendingMetadata.Clear();
         fileMetadataRegistry.Clear();
+        fileMetadataOrder.Clear();
     }
 }

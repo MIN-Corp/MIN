@@ -4,10 +4,12 @@ using System.Net.Sockets;
 using FluentAssertions;
 using MIN.Core.Transport.Contracts.Enum;
 using MIN.Core.Transport.Contracts.Events;
+using MIN.Core.Transport.Contracts.Helpers;
 using MIN.Core.Transport.UdpSockets;
 using MIN.Core.Transport.UdpSockets.Models;
 using MIN.Tests.Common;
 using Xunit;
+using TransportType = MIN.Core.Transport.Contracts.Enum.TransportType;
 
 namespace MIN.Core.Transport.Tests;
 
@@ -191,5 +193,27 @@ public class UdpTransportTests
 
         // Assert
         server.IsReadyToSend(clientId, hostingId).Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Отмена до старта не мешает полностью освободить порт при последующей остановке
+    /// </summary>
+    [Fact]
+    public async Task StartHostingAsyncShouldKeepPortReleasableWhenCancelledBeforeStart()
+    {
+        // Arrange
+        var transport = new UdpTransport(logger);
+        var port = PortProvider.AllocatePort(TransportType.Udp);
+        PortProvider.ReleasePort(port, TransportType.Udp);
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        // Act
+        var connectionId = await transport.StartHostingAsync(null, (ushort)port, 1, cts.Token);
+
+        // Assert
+        await transport.StopHostingAsync(connectionId);
+        PortProvider.IsPortFree(port, TransportType.Udp).Should().BeTrue();
     }
 }

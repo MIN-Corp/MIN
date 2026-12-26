@@ -1,4 +1,5 @@
-﻿using MIN.Core.Entities.Contracts.Enums;
+﻿using System.Diagnostics;
+using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Handlers.Contracts.Base;
 using MIN.Core.Handlers.Contracts.Models;
 using MIN.Core.Messaging.Contracts;
@@ -15,8 +16,11 @@ internal sealed class VoiceDataHandler : BaseHandler
     private readonly IVoiceCallStateService voiceCallStateService;
     private readonly IVoicePlaybackService voicePlaybackService;
 
+    private int receivedFrames;
+    private readonly Stopwatch heartbeat = Stopwatch.StartNew();
+
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceDataHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceDataHandler"/>
     /// </summary>
     public VoiceDataHandler(IVoiceCallStateService voiceCallStateService,
         IVoicePlaybackService voicePlaybackService,
@@ -34,13 +38,26 @@ internal sealed class VoiceDataHandler : BaseHandler
 
         if (!voiceCallStateService.IsInVoiceCall(context.RoomContext.RoomId, voiceData.SubRoomId) && context.Role == Role.Host)
         {
+            LogWarning($"[VoiceData] Дроп на хосте: не в звонке (subroom {voiceData.SubRoomId}, sender {message.SenderId})");
             return Task.FromResult(HandlerResult.Success());
         }
 
-        if (context.SelfId != message.SenderId)
+        if (context.SelfId == message.SenderId)
         {
-            voicePlaybackService.PlaySamples(message.SenderId, voiceData.SequenceNumber, voiceData.Data);
+            return Task.FromResult(HandlerResult.WithEvent(new VoiceDataReceivedEvent()
+            {
+                RoomId = context.RoomContext.RoomId,
+                ParticipantId = message.SenderId
+            }));
         }
+
+        Interlocked.Increment(ref receivedFrames);
+        if (heartbeat.ElapsedMilliseconds > 5_000)
+        {
+            LogInfo($"[VoiceData] Получено кадров за 5с: {Interlocked.Exchange(ref receivedFrames, 0)}");
+            heartbeat.Restart();
+        }
+        voicePlaybackService.PlaySamples(message.SenderId, voiceData.SequenceNumber, voiceData.Data);
 
         return Task.FromResult(HandlerResult.WithEvent(new VoiceDataReceivedEvent()
         {

@@ -44,14 +44,14 @@ internal sealed class VoiceCallEndHandler : BaseHandler
 
         if (voiceCallStateService.IsInVoiceCall(context.RoomContext.RoomId, voiceCallEndedMessage.SubRoomId))
         {
-            await eventBus.PublishAsync(new VoiceCallLeftEvent()
+            await eventBus.PublishAsync(new VoiceCallLeftEvent
             {
                 RoomId = context.RoomContext.RoomId,
                 SubRoomId = voiceCallEndedMessage.SubRoomId
             });
         }
 
-        return HandlerResult.WithEvent(new VoiceCallEndedEvent()
+        return HandlerResult.WithEvent(new VoiceCallEndedEvent
         {
             RoomId = context.RoomContext.RoomId,
             SubRoomId = voiceCallEndedMessage.SubRoomId

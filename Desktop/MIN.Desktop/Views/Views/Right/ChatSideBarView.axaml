@@ -80,7 +80,14 @@
 
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" Text="В сети: " />
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding ParticipantsInfo}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Foreground="{DynamicResource StatusSuccess}" Text="{Binding OnlineParticipantsCount}" />
+                                    <TextBlock Text="/" />
+                                    <TextBlock Text="{Binding TotalParticipantsCount}" />
+                                    <TextBlock Foreground="{DynamicResource StatusError}"
+                                               IsVisible="{Binding ShowMaxParticipantsCount}"
+                                               Text="{Binding MaxParticipantsCount, StringFormat='/{0}'}" />
+                                </StackPanel>
                                 <Rectangle Classes="divider" />
                             </DockPanel>
                         </StackPanel>

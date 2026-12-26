@@ -23,9 +23,14 @@ public interface IRoomData
     ParticipantInfo HostParticipant { get; }
 
     /// <summary>
-    /// Максимальное количество участников
+    /// Максимальное количество участников (0 — без лимита)
     /// </summary>
     int MaximumParticipants { get; }
+
+    /// <summary>
+    /// Количество участников в сети (статусы Online и Typing)
+    /// </summary>
+    int OnlineParticipantsCount { get; }
 
     /// <summary>
     /// Текущее количество участников

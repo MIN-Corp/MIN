@@ -14,7 +14,7 @@ namespace MIN.Voice.Handlers;
 internal sealed class VoiceCallStateHandler : BaseHandler
 {
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallStateHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallStateHandler"/>
     /// </summary>
     public VoiceCallStateHandler(ILoggerProvider logger) : base(logger) { }
 
@@ -26,7 +26,7 @@ internal sealed class VoiceCallStateHandler : BaseHandler
         switch (message)
         {
             case VoiceCallStateRequestMessage _:
-                if (!context.RoomContext.Participants.TryGetParticipantById(message.SenderId, out var sender))
+                if (!context.RoomContext.Participants.TryGetParticipantById(message.SenderId, out _))
                 {
                     return Task.FromResult(HandlerResult.Failure("Получил сообщение от неизвестного отправителя", stopPropagation: false, critical: true));
                 }
@@ -44,16 +44,24 @@ internal sealed class VoiceCallStateHandler : BaseHandler
                     ActiveSubRoomId = voiceCallSubroom?.Id,
                 };
 
-                if (voiceCallSubroom != null)
+                if (voiceCallSubroom == null)
                 {
-                    response.StartedAt = voiceCallSubroom.CreatedAt;
-                    response.CallParticipantIds = voiceCallSubroom.Participants.Select(x => x.Id).ToList();
+                    return Task.FromResult(HandlerResult.WithResponse(response));
                 }
+
+            {
+                response.StartedAt = voiceCallSubroom.CreatedAt;
+                response.CallParticipantIds = voiceCallSubroom.Participants.Select(x => x.Id).ToList();
+            }
 
                 return Task.FromResult(HandlerResult.WithResponse(response));
 
             case VoiceCallStateResponseMessage voiceCallStateResponseMessage:
                 LogInfo($"Получил инфу о текущем звонке: {voiceCallStateResponseMessage.ActiveSubRoomId ?? -1}");
+
+                FinalizeStaleCalls(context,
+                    voiceCallStateResponseMessage.ActiveSubRoomId,
+                    voiceCallStateResponseMessage.StartedAt);
 
                 return Task.FromResult(HandlerResult.WithEvent(new VoiceCallStateReceivedEvent()
                 {
@@ -66,6 +74,59 @@ internal sealed class VoiceCallStateHandler : BaseHandler
 
             default:
                 throw new HandlerTypeMismatch(this, message);
+        }
+    }
+
+    /// <summary>
+    /// Завершает зависшие в истории звонки: активным может быть только один звонок,
+    /// поэтому все VoiceCallStartedMessage с EndedAt == null, кроме новейшего сообщения
+    /// активной подкомнаты, завершаются при синхронизации состояния
+    /// </summary>
+    private static void FinalizeStaleCalls(MessageContext context, int? activeSubRoomId, DateTime? activeStartedAt)
+    {
+        var messages = context.RoomContext.Messages;
+        var now = DateTime.Now;
+
+        var startedCalls = messages.GetHistory()
+            .OfType<VoiceCallStartedMessage>()
+            .OrderBy(x => x.Timestamp)
+            .ToList();
+
+        var newestPerSubRoom = startedCalls
+            .GroupBy(x => x.SubRoomId)
+            .ToDictionary(g => g.Key, g => g.Last());
+
+        for (var i = 0; i < startedCalls.Count; i++)
+        {
+            var started = startedCalls[i];
+
+            if (started.EndedAt != null)
+            {
+                continue;
+            }
+
+            var isActiveCall = activeSubRoomId != null
+                               && newestPerSubRoom.TryGetValue(activeSubRoomId.Value, out var newest)
+                               && newest.Id == started.Id;
+
+            if (isActiveCall)
+            {
+                continue;
+            }
+
+            // Зависший звонок не мог переживать старт следующего звонка (один активный за раз),
+            // а последний зависший — не мог переживать переподключение к комнате
+            var bound = i + 1 < startedCalls.Count
+                ? startedCalls[i + 1].Timestamp
+                : activeStartedAt ?? now;
+
+            if (bound <= started.Timestamp)
+            {
+                bound = now;
+            }
+
+            started.EndedAt = bound;
+            messages.UpdateMessage(started.Id, started);
         }
     }
 }

@@ -58,8 +58,7 @@ public class GitHubUpdateService : IUpdateService
         }
         catch (Exception ex)
         {
-            logger.Log($"Что то неполучилось проверить на обновы: {ex.Message}",
-                LogLevel.Error);
+            logger.Log($"Ошибка получения обновления: {ex.Message}", LogLevel.Error);
             return new UpdateCheckResult();
         }
     }

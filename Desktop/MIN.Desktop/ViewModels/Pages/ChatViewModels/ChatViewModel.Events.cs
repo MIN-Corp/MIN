@@ -422,6 +422,8 @@ public partial class ChatViewModel
 
     private Task OnOnlineStatusChanged(OnlineStatusChangedEvent eventMessage, CancellationToken cancellationToken)
     {
+        chatSideBarViewModel.UpdateParticipantsInfo();
+
         if (eventMessage.Status == OnlineStatus.Online)
         {
             chatSideBarViewModel.ResortOnlineParticipants();

@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/MIN-Corp/MIN?style=flat-square)](https://github.com/MIN-Corp/MIN/blob/main/LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-Latest-blue?style=flat-square&logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
-[![Tests](https://img.shields.io/badge/tests-674-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
+[![Tests](https://img.shields.io/badge/tests-921-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
 
 [English](README.md) • [Русский](README.ru.md)
 
@@ -21,6 +21,8 @@
 - [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
 - [Installation and Running](#installation-and-running)
+- [Console CLI](#console-cli)
+- [Docker Deployment](#docker-deployment)
 - [Testing](#testing)
 - [Project Structure](#project-structure)
 - [Security](#security)
@@ -58,6 +60,7 @@
 | **Screen Demo** | Share a monitor or an app window with room participants, with system sound |
 | **Voice calls** | Start voice calls in room with all participants in it |
 | **Desktop UI** | Intuitive interface using Avalonia |
+| **Console CLI** | Host and manage rooms from a terminal — lightweight option for servers and VPS |
 
 ---
 
@@ -90,11 +93,18 @@ flowchart TB
     classDef coreLayer fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#5b21b6
     classDef component fill:#ffffff,stroke:#c7d2fe,stroke-width:1.5px,color:#312e81
     classDef highlight fill:#c7d2fe,stroke:#4f46e5,stroke-width:3px,color:#312e81
+    classDef cliLayer fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
     
     subgraph UI["UI Layer (Avalonia)"]
         direction TB
         A["ChatPanel<br>Messages and rooms"]
         B["DiscoveryPanel<br>Room discovery"]
+    end
+
+    subgraph CLIL["CLI Layer (Console)"]
+        direction TB
+        CL1["ReplLoop<br>REPL with input history"]
+        CL2["CommandRouter<br>29 commands and args binding"]
     end
     
     subgraph INF["Infrastructure Layer"]
@@ -123,12 +133,15 @@ flowchart TB
     end
     
     class A highlight;
+    class CL1,CL2 cliLayer;
     class B,C,D,E,F,V,SD,AU,G,H,I,J,K,L,M,N,O,P component
     class UI uiLayer;
+    class CLIL cliLayer;
     class INF infraLayer;
     class CORE coreLayer
     
     UI --> INF
+    CLIL --> INF
     INF --> CORE
 ```
 
@@ -169,6 +182,11 @@ flowchart TB
 |--------|---------|
 | `MIN.Desktop` | Avalonia desktop application |
 
+#### CLI (Console)
+| Module | Purpose |
+|--------|---------|
+| `MIN.Cli` | Console host: REPL, command router, room management on the same engine |
+
 #### Cross-Cutting
 | Module | Purpose |
 |--------|---------|
@@ -194,7 +212,9 @@ flowchart TB
 | Screen capture | Windows Graphics Capture / WASAPI | Screen demo capture and system sound (Windows) |
 | Noise reduction | Onnx | Reducing background noise |
 | Modularity | MIN.Common.Mvc | Custom module/plugin system |
-| Testing | xUnit, FluentAssertions, Moq | 674 unit and integration tests |
+| CLI | .NET Console | Interactive terminal host for room management |
+| Deployment | Docker + Caddy | Containerized room hosting and static site with auto-HTTPS |
+| Testing | xUnit, FluentAssertions, Moq | 921 unit and integration tests |
 | Style | .editorconfig | Unified code style |
 
 ---
@@ -208,6 +228,7 @@ flowchart TB
 
 - [.NET SDK 8.0](https://dotnet.microsoft.com/download/dotnet/8.0) or higher
 - Windows 10/11
+- Linux server (optional, for CLI / Docker room hosting)
 - Local network (for room discovery)
 - Virtual networks (Radmin, Hamachi) (if you want to connect outside local network without UPnP)
 
@@ -228,15 +249,43 @@ dotnet build
 dotnet run --project Desktop/MIN.Desktop/MIN.Desktop.csproj
 ```
 
+### Console CLI
+
+A host without a GUI for servers and terminals (Windows/Linux/macOS):
+
+```bash
+dotnet run --project Cli/MIN.Cli/MIN.Cli.csproj
+```
+
+- Type `help` at the `min>` prompt to see all commands
+- Rooms are hosted on TCP (port 5550 by default) and restored from encrypted `.mr` files after restart
+- Set the `MIN_CLI_STARTUP` environment variable to auto-run a command on startup, e.g. `MIN_CLI_STARTUP="host 1"`
+
+---
+
+## Docker Deployment
+
+The [`deploy/`](deploy) folder ships a ready VPS setup: a `min-cli` container hosting a room (TCP 5550-5555) and a Caddy container serving a static site with automatic HTTPS (80/443).
+
+```bash
+git clone https://github.com/MIN-Corp/MIN.git /opt/min
+cd /opt/min/deploy
+cp .env.example .env   # set DOMAIN
+docker compose up -d --build
+```
+
+> [!TIP]
+> The full guide — first run, room creation, autostart, updates and daily operations — is in [deploy/README.md](deploy/README.md).
+
 ---
 
 ## Testing
 
-The solution is covered by **674 tests** across 18 test projects — from cryptography, serialization and transport to handlers, moderation services and infrastructure modules.
+The solution is covered by **921 tests** across **19** test projects — from cryptography, serialization and transport to handlers, CLI commands, moderation services and infrastructure modules.
 
 ```bash
 # Run all tests
-find Core Infrastructure Helpers Common -name '*.Tests.csproj' -not -path '*/obj/*' | while read p; do dotnet test "$p"; done
+find Core Infrastructure Helpers Common Cli -name '*.Tests.csproj' -not -path '*/obj/*' | while read p; do dotnet test "$p"; done
 
 # Run a single test project
 dotnet test Core/Events/MIN.Core.Events.Tests/MIN.Core.Events.Tests.csproj
@@ -255,6 +304,7 @@ flowchart TB
     classDef coreFolder fill:#ede9fe,stroke:#7c3aed,color:#5b21b6
     classDef infraFolder fill:#e0e7ff,stroke:#4f46e5,color:#3730a3
     classDef deskFolder fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef cliFolder fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef folder fill:#f5f3ff,stroke:#c7c2ea,color:#312e81
     classDef file fill:#fff,stroke:#c7d2fe,color:#4338ca
     
@@ -291,6 +341,10 @@ flowchart TB
             X["Components/"]
             Y["Resources/"]
         end
+        subgraph CLID["Cli/"]
+            CLIM["MIN.Cli/"]
+            CLIT["MIN.Cli.Tests/"]
+        end
         Z["Common/"]
         AA["Helpers/"]
         AB["DI/"]
@@ -299,7 +353,8 @@ flowchart TB
     class CORE coreFolder
     class INF infraFolder
     class DESK deskFolder
-    class G,H,I,J,K,L,M,N,O,P,ID,EN,ST,SM,DI,Q,R,S,T,SCR,AUD,U,V,W,X,Y,Z,AA,AB file
+    class G,H,I,J,K,L,M,N,O,P,ID,EN,ST,SM,DI,Q,R,S,T,SCR,AUD,U,V,W,X,Y,Z,AA,AB,CLIM,CLIT file
+    class CLID cliFolder
 ```
 
 > [!NOTE]

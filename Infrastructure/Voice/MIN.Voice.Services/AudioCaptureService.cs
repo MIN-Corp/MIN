@@ -2,6 +2,7 @@
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces.SettingsServices;
 using MIN.Helpers.Contracts.Models;
+using MIN.Helpers.Contracts.Models.Enums;
 using MIN.Voice.Services.Contacts.Constants;
 using MIN.Voice.Services.Contacts.Interfaces;
 using MIN.Voice.Services.Contacts.Models;
@@ -31,10 +32,13 @@ public class AudioCaptureService : IAudioCaptureService
     // read once per frame on the capture thread. A float fits in a machine
     // word so the read/write is already atomic - volatile just guarantees the
     // capture thread doesn't cache a stale value across loop iterations.
-    private volatile float micGain = 1f;
+    private volatile float micGain;
 
     /// <inheritdoc />
     public event EventHandler<AudioFrame>? FrameCaptured;
+
+    /// <inheritdoc />
+    public event EventHandler? CaptureFailed;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="AudioCaptureService"/>
@@ -111,11 +115,25 @@ public class AudioCaptureService : IAudioCaptureService
 
         var bufferSize = frameSampleCount * BufferFrameMultiplier;
 
-        var device = ALC.CaptureOpenDevice(deviceName, VoiceAudioConstants.SampleRate, format, bufferSize);
+        ALCaptureDevice device = ALCaptureDevice.Null;
+
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            device = ALC.CaptureOpenDevice(deviceName, VoiceAudioConstants.SampleRate, format, bufferSize);
+
+            if (device != ALCaptureDevice.Null)
+            {
+                break;
+            }
+
+            logger.Log($"Не удалось открыть устройство захвата '{deviceName ?? "по умолчанию"}' (попытка {attempt}/3)", LogLevel.Error);
+            Thread.Sleep(300);
+        }
 
         if (device == ALCaptureDevice.Null)
         {
-            logger.Log($"Не удалось открыть устройство захвата '{deviceName ?? "по умолчанию"}'");
+            logger.Log($"Захват не запущен: устройство захвата '{deviceName ?? "по умолчанию"}' недоступно", LogLevel.Error);
+            CaptureFailed?.Invoke(this, EventArgs.Empty);
             return;
         }
 

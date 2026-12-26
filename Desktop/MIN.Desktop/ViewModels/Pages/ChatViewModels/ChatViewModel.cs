@@ -201,6 +201,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         if (loadingTcs != null)
         {
             await loadingTcs.Task;
+            await UpdateChatFlow();
         }
     }
 
@@ -250,8 +251,6 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
 
         ApplyRoomLimits(room.Limits);
         SubscribeToEvents(featureCollection.Core.EventBus);
-
-        await UpdateChatFlow();
 
         if (!IsHost && room.IsOnline)
         {

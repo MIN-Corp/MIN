@@ -19,6 +19,8 @@ namespace MIN.Desktop.ViewModels.Modals;
 public partial class LogViewModel : ModalViewModelBase
 {
     private const int LogPageSize = 100;
+    private const int MaxLiveLogItems = 1000;
+    private const int MaxLoadedPages = 20;
 
     private readonly ILoggerProvider loggerProvider;
     private readonly IClipboard? clipboard;
@@ -68,6 +70,11 @@ public partial class LogViewModel : ModalViewModelBase
     private void AddLogMessage(LogItem item)
     {
         LogItems.Insert(0, new LogItemViewModel(item, clipboard));
+
+        if (LogItems.Count > MaxLiveLogItems)
+        {
+            LogItems.RemoveAt(LogItems.Count - 1);
+        }
     }
 
     [RelayCommand]
@@ -92,6 +99,11 @@ public partial class LogViewModel : ModalViewModelBase
     [RelayCommand]
     private async Task LoadMore()
     {
+        if (currentPage >= MaxLoadedPages)
+        {
+            return;
+        }
+
         currentPage++;
         await LoadLogs();
         await ScrollToBottom();

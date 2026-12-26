@@ -24,6 +24,12 @@ internal sealed class UdpSocketServer : IAsyncDisposable
     private CancellationTokenSource? cts;
     private Task? receiveLoop;
 
+    private const int MaximumConnections = 512;
+    private readonly static TimeSpan idleConnectionTimeout = TimeSpan.FromMinutes(5);
+    private readonly static TimeSpan idleSweepInterval = TimeSpan.FromMinutes(1);
+
+    private Timer? idleSweepTimer;
+
     /// <summary>
     /// Порт подключения
     /// </summary>
@@ -53,6 +59,7 @@ internal sealed class UdpSocketServer : IAsyncDisposable
     {
         cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         receiveLoop = Task.Run(ReceiveLoopAsync, cts.Token);
+        idleSweepTimer = new Timer(_ => EvictIdleConnections(), null, idleSweepInterval, idleConnectionTimeout);
         logger.Log($"Стартанул udp сервер на порту: {Port}");
         return Task.CompletedTask;
     }
@@ -72,6 +79,11 @@ internal sealed class UdpSocketServer : IAsyncDisposable
                 {
                     (connectionId, payload) = UdpMessage.Parse(result.Buffer);
 
+                    if (!connections.ContainsKey(connectionId))
+                    {
+                        EvictOverCapConnections();
+                    }
+
                     connection = connections.GetOrAdd(connectionId, _ =>
                     {
                         var conn = new UdpSocketConnection(connectionId, result.RemoteEndPoint, listener);
@@ -88,7 +100,11 @@ internal sealed class UdpSocketServer : IAsyncDisposable
                     continue;
                 }
 
-                if (payload.Length > 0)
+                if (payload.Length <= 0)
+                {
+                    continue;
+                }
+
                 {
                     try
                     {
@@ -105,6 +121,34 @@ internal sealed class UdpSocketServer : IAsyncDisposable
         catch (Exception ex)
         {
             logger.Log($"Произошла ошибка во время приёма udp: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Выселить соединения, от которых давно не было датаграмм
+    /// </summary>
+    private void EvictIdleConnections()
+    {
+        var lastSeenUtcByConnectionId = connections.ToDictionary(x => x.Key, x => x.Value.LastSeenUtc);
+
+        foreach (var connectionId in UdpConnectionEviction.SelectStale(lastSeenUtcByConnectionId, DateTime.UtcNow, idleConnectionTimeout))
+        {
+            logger.Log($"Выселяю неактивное udp соединение {connectionId}");
+            _ = DisconnectConnectionAsync(connectionId, DisconnectReason.Timeout);
+        }
+    }
+
+    /// <summary>
+    /// Выселить наименее активные соединения при переполнении лимита
+    /// </summary>
+    private void EvictOverCapConnections()
+    {
+        var lastSeenUtcByConnectionId = connections.ToDictionary(x => x.Key, x => x.Value.LastSeenUtc);
+
+        foreach (var connectionId in UdpConnectionEviction.SelectLeastActive(lastSeenUtcByConnectionId, MaximumConnections))
+        {
+            logger.Log("Достигнут лимит udp соединений — выселяю наименее активные", LogLevel.Warning);
+            _ = DisconnectConnectionAsync(connectionId, DisconnectReason.Timeout);
         }
     }
 
@@ -127,11 +171,19 @@ internal sealed class UdpSocketServer : IAsyncDisposable
 
         if (receiveLoop != null)
         {
-            await receiveLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await receiveLoop.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException)
+            {
+                // Receive-loop мог не запуститься вовсе: токен был отменён до старта Task.Run
+            }
         }
 
         listener.Dispose();
         connections.Clear();
         cts?.Dispose();
+        idleSweepTimer?.Dispose();
     }
 }

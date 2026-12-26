@@ -38,7 +38,7 @@ internal sealed class RoomInfoHandler : BaseHandler
         {
             case RoomInfoRequestMessage roomInfoRequestMessage:
                 LogInfo($"Отправляю информацию о комнате с id {roomId}");
-                return HandlerResult.WithResponse(new RoomInfoResponseMessage()
+                return HandlerResult.WithResponse(new RoomInfoResponseMessage
                 {
                     Room = roomStore.GetRoomFor(message.SenderId, roomId, roomInfoRequestMessage.IsRejoin),
                 });
@@ -57,7 +57,7 @@ internal sealed class RoomInfoHandler : BaseHandler
                     room.TotalMessageCount = roomInfoResponse.Room.TotalMessageCount;
                     room.Limits = roomInfoResponse.Room.Limits ?? room.Limits;
 
-                    return HandlerResult.WithResponse(new RoomSyncRequestMessage()
+                    return HandlerResult.WithResponse(new RoomSyncRequestMessage
                     {
                         LocalParticipant = context.RoomContext.Participants.GetParticipantById(context.SelfId),
                         MessagesAfterMessageId = lastMessage.Id,
@@ -95,12 +95,12 @@ internal sealed class RoomInfoHandler : BaseHandler
 
                 LogInfo($"Получил информацию о комнате с id {roomInfoResponse.Room.Id} сообщений {roomInfoResponse.Room.TotalMessageCount}");
 
-                await eventBus.PublishAsync(new RoomStateChangedEvent()
+                await eventBus.PublishAsync(new RoomStateChangedEvent
                 {
                     Room = roomInfoResponse.Room,
                 }, context.CancellationToken);
 
-                return HandlerResult.WithEvent(new RoomJoinedEvent()
+                return HandlerResult.WithEvent(new RoomJoinedEvent
                 {
                     RoomId = roomInfoResponse.Room.Id,
                     RoomInfo = new RoomInfo(roomInfoResponse.Room),

@@ -124,8 +124,10 @@
                     <!-- Logs -->
 
                     <Button
-                        Command="{Binding AnnounceErrorAtIssuesCommand}"
+                        x:Name="ReportIssueButton"
+                        Click="IssueButton_OnClick"
                         VerticalAlignment="Center">
+
                         Сообщить о проблеме
                     </Button>
 
@@ -136,14 +138,6 @@
                         желательно указав описание ошибки и какие действия к ней привели
                         (в логах или в уведомлении)
                     </TextBlock>
-
-                    <Button
-                        Classes="secondary"
-                        Command="{Binding OpenLogsCommand}"
-                        IsVisible="{Binding IsDebug}"
-                        VerticalAlignment="Center">
-                        Открыть логи
-                    </Button>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

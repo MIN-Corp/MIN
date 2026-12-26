@@ -15,7 +15,7 @@ internal sealed class VoiceCallParticipantJoinedHandler : BaseHandler
     private readonly IVoicePlaybackService voicePlaybackService;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallParticipantJoinedHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallParticipantJoinedHandler"/>
     /// </summary>
     public VoiceCallParticipantJoinedHandler(IVoiceCallStateService voiceCallStateService,
         IVoicePlaybackService voicePlaybackService,

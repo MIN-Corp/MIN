@@ -81,7 +81,7 @@ public class VoiceCallMonitor : IHostedService
         var activeSubRooms = context.SubRooms.GetRoomSubRooms().Where(x => x.Purpose == SubRoomPurpose.Voice && x.IsActive).ToList();
         foreach (var subRoom in activeSubRooms)
         {
-            await messageRouter.PublishLocally(new VoiceCallEndedMessage()
+            await messageRouter.PublishLocally(new VoiceCallEndedMessage
             {
                 SubRoomId = subRoom.Id,
             }, e.RoomId, null, cancellationToken);

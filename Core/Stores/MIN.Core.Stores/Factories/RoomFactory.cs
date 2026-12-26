@@ -11,7 +11,7 @@ public sealed class RoomFactory : IRoomFactory
     private readonly ConcurrentDictionary<Guid, RoomContext> contexts = new();
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="RoomFactory"/>
+    /// Инициализирует новый экземпляр <see cref="RoomFactory"/>
     /// </summary>
     public RoomFactory(IServiceProvider serviceProvider)
     {

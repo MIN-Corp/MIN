@@ -28,6 +28,11 @@ public interface IScreenDemoTransmitter : IDisposable
     void AddViewer(Guid participantId);
 
     /// <summary>
+    /// Запросить немедленный ключевой кадр (от зрителя при потере кадра)
+    /// </summary>
+    void RequestKeyframe(int subRoomId);
+
+    /// <summary>
     /// Убрать зрителя — когда зрителей не осталось, отправка в сеть прекращается
     /// (захват и предпросмотр продолжаются)
     /// </summary>

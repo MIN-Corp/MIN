@@ -17,6 +17,8 @@ namespace MIN.ScreenDemo.Services;
 /// <inheritdoc cref="IScreenDemoTransmitter"/>
 public class ScreenDemoTransmitter : IScreenDemoTransmitter
 {
+    private const int SendQueueCapacity = 256;
+
     private readonly IScreenCaptureService screenCaptureService;
     private readonly ISystemAudioCaptureService systemAudioCaptureService;
     private readonly IScreenVideoCodec codec;
@@ -43,6 +45,9 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
     private int maxFrameHeight;
     private int targetBitrateKbps;
     private int fps;
+    private long lastKeyframeRequestTimestamp;
+    private long keyframeCount;
+    private long lastKeyframeLogTimestamp;
 
     private readonly object viewersGate = new();
     private readonly HashSet<Guid> viewers = [];
@@ -83,7 +88,10 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
         frameId = 0;
         audioSequenceNumber = 0;
         lastFrameTimestamp = 0;
-        lastWidth = 0;
+        lastFrameTimestamp = 0;
+        lastKeyframeRequestTimestamp = 0;
+        lastKeyframeLogTimestamp = 0;
+        keyframeCount = 0;
         lastHeight = 0;
         forceKeyframe = true;
         this.withSound = withSound;
@@ -102,7 +110,7 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
             FullMode = BoundedChannelFullMode.DropOldest, // кодирование не успевает — роняем старые кадры
         });
 
-        sendQueue = Channel.CreateBounded<ScreenDemoFrameDataMessage>(new BoundedChannelOptions(64)
+        sendQueue = Channel.CreateBounded<ScreenDemoFrameDataMessage>(new BoundedChannelOptions(SendQueueCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
         });
@@ -139,6 +147,24 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
         }
 
         EnsureAudioCaptureStarted();
+    }
+
+    void IScreenDemoTransmitter.RequestKeyframe(int subRoomId)
+    {
+        if (!isActive || subRoomId != context.SubRoomId)
+        {
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        if (now - Interlocked.Read(ref lastKeyframeRequestTimestamp) < 2_000)
+        {
+            return;
+        }
+
+        Interlocked.Exchange(ref lastKeyframeRequestTimestamp, now);
+        forceKeyframe = true;
+        logger.Log("Получен запрос ключевого кадра от зрителя");
     }
 
     void IScreenDemoTransmitter.RemoveViewer(Guid participantId)
@@ -371,6 +397,16 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
             var currentFrameId = Interlocked.Increment(ref frameId);
             var encoded = codec.Encode(scaled, out var isKeyframe);
 
+            if (isKeyframe)
+            {
+                Interlocked.Increment(ref keyframeCount);
+                if (Environment.TickCount64 - Interlocked.Read(ref lastKeyframeLogTimestamp) > 30_000)
+                {
+                    Interlocked.Exchange(ref lastKeyframeLogTimestamp, Environment.TickCount64);
+                    logger.Log($"[ScreenDemo] Ключевых кадров за 30с: {Interlocked.Exchange(ref keyframeCount, 0)} (ожидается ~15)");
+                }
+            }
+
             lastFrameTimestamp = frame.TimestampMs;
 
             if (encoded.Length == 0)
@@ -378,7 +414,21 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
                 return;
             }
 
-            foreach (var fragment in FragmentFrame(currentFrameId, isKeyframe, scaled.Width, scaled.Height, encoded))
+            var fragmentCount = (int)Math.Ceiling(encoded.Length / (double)ScreenDemoConstants.FragmentTargetSize);
+
+            if (fragmentCount > ScreenDemoConstants.MaxFragmentsPerFrame)
+            {
+                logger.Log($"Кадр {currentFrameId} не влез в {ScreenDemoConstants.MaxFragmentsPerFrame} фрагментов ({encoded.Length} байт) — отброшен", LogLevel.Warning);
+                return;
+            }
+
+            if (sendQueue.Reader.Count + fragmentCount > SendQueueCapacity)
+            {
+                logger.Log($"Кадр {currentFrameId} ({fragmentCount} фрагментов) отброшен: очередь отправки заполнена ({sendQueue.Reader.Count})", LogLevel.Warning);
+                return;
+            }
+
+            foreach (var fragment in FragmentFrame(currentFrameId, isKeyframe, scaled.Width, scaled.Height, encoded, fragmentCount))
             {
                 sendQueue.Writer.TryWrite(fragment);
             }
@@ -394,17 +444,8 @@ public class ScreenDemoTransmitter : IScreenDemoTransmitter
         }
     }
 
-    private IEnumerable<ScreenDemoFrameDataMessage> FragmentFrame(long currentFrameId, bool isKeyframe, int width, int height, byte[] encoded)
+    private IEnumerable<ScreenDemoFrameDataMessage> FragmentFrame(long currentFrameId, bool isKeyframe, int width, int height, byte[] encoded, int fragmentCount)
     {
-        var fragmentCount = (int)Math.Ceiling(encoded.Length / (double)ScreenDemoConstants.FragmentTargetSize);
-
-        if (fragmentCount > ScreenDemoConstants.MaxFragmentsPerFrame)
-        {
-            logger.Log($"Кадр {currentFrameId} не влез в {ScreenDemoConstants.MaxFragmentsPerFrame} фрагментов ({encoded.Length} байт) — отброшен",
-                LogLevel.Warning);
-            yield break;
-        }
-
         for (var i = 0; i < fragmentCount; i++)
         {
             var offset = i * ScreenDemoConstants.FragmentTargetSize;

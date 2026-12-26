@@ -24,7 +24,7 @@ internal sealed class VoiceCallJoinHandler : BaseHandler
     private readonly IIdentityService identityService;
 
     /// <summary>
-    /// Инициализирует новый экземлпяр <see cref="VoiceCallJoinHandler"/>
+    /// Инициализирует новый экземпляр <see cref="VoiceCallJoinHandler"/>
     /// </summary>
     public VoiceCallJoinHandler(IEventBus eventBus,
         IMessageRouter messageRouter,

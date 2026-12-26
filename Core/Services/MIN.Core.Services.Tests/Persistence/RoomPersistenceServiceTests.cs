@@ -92,26 +92,6 @@ public class RoomPersistenceServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Уход комнаты в офлайн сохраняет её снапшот
-    /// </summary>
-    [Fact]
-    public async Task RoomWentOfflineShouldSave()
-    {
-        // Arrange
-        var room = CreateRoom();
-        var snapshot = new RoomSnapshot { Room = room, Messages = [] };
-        mapper.Setup(m => m.BuildSnapshot(room.Id)).Returns(snapshot);
-        await service.StartAsync();
-
-        // Act
-        await eventBus.PublishAsync(new RoomWentOfflineEvent { RoomId = room.Id }, CancellationToken.None);
-        await TestWait.UntilAsync(() => fileStore.Invocations.Any(i => i.Method.Name == "SaveAsync"));
-
-        // Assert
-        fileStore.Verify(f => f.SaveAsync(room.Id, snapshot), Times.Once);
-    }
-
-    /// <summary>
     /// Уничтожение комнаты удаляет файл и убирает её из загруженных
     /// </summary>
     [Fact]

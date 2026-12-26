@@ -34,4 +34,10 @@ public class StreamingConstants
     /// </summary>
     /// <remarks>Файлы по умолчанию ограничены 100 МБ (~6.4К чанков) — запас пятикратный</remarks>
     public const int MaximumStreamChunks = 32_768;
+
+    /// <summary>
+    /// Максимум одновременно собираемых потоков на комнату.
+    /// Защита от флуда уникальными StreamId с предвыделением памяти под каждый поток
+    /// </summary>
+    public const int MaximumConcurrentStreamsPerRoom = 32;
 }
