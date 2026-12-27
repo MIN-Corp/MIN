@@ -527,10 +527,13 @@ public partial class ChatViewModel
 
                 if (editFormResult.Room.Name != room.Name
                     || editFormResult.Room.MaximumParticipants != room.MaximumParticipants
-                    || editFormResult.Room.Limits != room.Limits)
+                    || editFormResult.Room.Limits != room.Limits
+                    || editFormResult.Room.Rules != room.Rules)
                 {
                     await featureCollection.Chat.ChatRoomService.SendUpdatedRoomInfoAsync(editFormResult.Room, room.ConnectionAddresses, updatingRoomCts.Token);
                 }
+
+                room.Rules = editFormResult.Room.Rules;
 
                 chatSideBarViewModel.UpdateStats(room);
                 InAppNotifier.Success("Комната успешно была обновлена!");

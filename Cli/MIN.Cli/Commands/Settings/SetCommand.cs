@@ -35,7 +35,7 @@ public class SetCommand : ICliCommand
 
     string ICliCommand.Description => "Изменить настройку комнаты";
 
-    string ICliCommand.Usage => "name <имя> | max <N> | password <пароль|none> | limit <ключ> <значение>";
+    string ICliCommand.Usage => "name <имя> | max <N> | password <пароль|none> | limit <ключ> <значение> | rules <правила|none>";
 
     async Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
@@ -72,6 +72,10 @@ public class SetCommand : ICliCommand
 
             case "limit":
                 await SetLimit(room, args[1..], ct);
+                break;
+
+            case "rules":
+                await SetRules(room, args[1..], ct);
                 break;
 
             default:
@@ -142,6 +146,26 @@ public class SetCommand : ICliCommand
             ApplyLimit(ri.Limits, limitKey, value);
         }, ct);
         console.WriteLine($"Лимит {limitKey} обновлён: {value}");
+    }
+
+    private async Task SetRules(Room room, string[] valueArgs, CancellationToken ct)
+    {
+        var raw = string.Join(' ', valueArgs);
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            throw new CliArgsException("Ожидается текст правил или `none`: set rules <правила|none>");
+        }
+
+        var rules = raw.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : raw;
+
+        if (rules is { Length: > 2000 })
+        {
+            throw new CliArgsException("Правила комнаты должны быть до 2000 символов");
+        }
+
+        await ApplyRoomInfoUpdate(room, ri => ri.Rules = rules, ct);
+        console.WriteLine(rules is null ? "Правила комнаты сняты" : "Правила комнаты обновлены");
     }
 
     /// <summary>

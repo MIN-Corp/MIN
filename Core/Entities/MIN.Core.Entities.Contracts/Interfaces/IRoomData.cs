@@ -61,4 +61,9 @@ public interface IRoomData
     /// Ограничения комнаты, устанавливаемые хостом (null, если неизвестны)
     /// </summary>
     RoomLimits? Limits { get; set; }
+
+    /// <summary>
+    /// Правила комнаты, задаваемые хостом (null — не заданы)
+    /// </summary>
+    string? Rules { get; set; }
 }

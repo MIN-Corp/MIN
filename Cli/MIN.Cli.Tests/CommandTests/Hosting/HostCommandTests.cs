@@ -22,7 +22,13 @@ public class HostCommandTests
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
 
     private ICliCommand CreateCommand() =>
-        new HostCommand(lifecycle.Object, fixture.RoomStore.Object, fixture.RoomFactory.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);
+        new HostCommand(lifecycle.Object,
+            fixture.RoomStore.Object,
+            fixture.RoomFactory.Object,
+            fixture.Identity.Object,
+            fixture.Selection,
+            fixture.Console,
+            fixture.TermsGate.Object);
 
     private void SetupHosting(Room hosted) =>
         lifecycle.Setup(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
@@ -133,5 +139,52 @@ public class HostCommandTests
 
         lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
         fixture.Console.Output.Should().Contain("Комната не выбрана");
+    }
+
+    /// <summary>
+    /// Без принятых условий комната не запускается
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldNotHostWhenTermsDeclined()
+    {
+        // Arrange
+        fixture.TermsGate.Setup(s => s.EnsureAcceptedAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        var room = fixture.CreateRoom("MinChess", online: false, hosted: true);
+        fixture.SetupRooms(room);
+
+        // Act
+        await CreateCommand().ExecuteAsync(["1"], CancellationToken.None);
+
+        // Assert
+        lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(),
+                It.IsAny<NetworkOptions>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Флаг --accept-terms должен передаваться гейту
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPassAcceptTermsFlagToGate()
+    {
+        // Arrange
+        var room = fixture.CreateRoom("MinChess", online: false, hosted: true);
+        fixture.Selection.SetRoom(room.Id);
+        fixture.SetupRooms(room);
+        SetupHosting(room);
+
+        // Act
+        await CreateCommand().ExecuteAsync(["--accept-terms"], CancellationToken.None);
+
+        // Assert
+        fixture.TermsGate.Verify(s => s.EnsureAcceptedAsync(true, It.IsAny<CancellationToken>()), Times.Once);
+        lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(),
+            It.IsAny<NetworkOptions>(),
+            It.IsAny<string?>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 }

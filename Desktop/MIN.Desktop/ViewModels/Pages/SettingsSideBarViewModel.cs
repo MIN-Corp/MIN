@@ -199,6 +199,13 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
     }
 
     /// <summary>
+    /// Показать условия использования
+    /// </summary>
+    [RelayCommand]
+    private async Task ShowTerms()
+        => await dialogService.ShowDialogAsync<TermsViewModel>(vm => vm.IsReviewMode = true);
+
+    /// <summary>
     /// Сообщить об ошибке
     /// </summary>
     [RelayCommand]

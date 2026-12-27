@@ -41,6 +41,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
     private readonly IChatViewsRegistry chatViewsRegistry;
     private readonly IRoomConnectionUiService roomConnectionUiService;
     private readonly IMinFeatureCollection featureCollection;
+    private readonly ITermsAcceptanceService termsAcceptanceService;
     private readonly IDialogService dialogService;
     private readonly CancellationTokenSource lifeTimeCts = null!;
     private readonly ParticipantInfo localParticipant = null!;
@@ -81,6 +82,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
         IChatViewsRegistry chatViewsRegistry,
         IRoomConnectionUiService roomConnectionUiService,
         IMinFeatureCollection featureCollection,
+        ITermsAcceptanceService termsAcceptanceService,
         ICtsProvider ctsProvider,
         IDialogService dialogService)
     {
@@ -88,6 +90,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
         this.chatViewsRegistry = chatViewsRegistry;
         this.roomConnectionUiService = roomConnectionUiService;
         this.featureCollection = featureCollection;
+        this.termsAcceptanceService = termsAcceptanceService;
         this.dialogService = dialogService;
 
         if (Design.IsDesignMode)
@@ -145,6 +148,11 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
 
     private async Task CreateRoom(RoomInfo? loopRoom = null, NetworkOptions? loopNetworkOptions = null)
     {
+        if (!await termsAcceptanceService.EnsureAcceptedAsync())
+        {
+            return;
+        }
+
         var createViewModelResult = await dialogService.ShowDialogAsync<CreateRoomViewModel>(vm =>
         {
             if (loopRoom != null && loopNetworkOptions != null)
@@ -281,6 +289,11 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
     /// </summary>
     public async Task OnRoomJoin(IEndpoint endpoint, Guid? expectedRoomId, string? password = null, bool requiresPassword = false)
     {
+        if (!await termsAcceptanceService.EnsureAcceptedAsync())
+        {
+            return;
+        }
+
         while (true)
         {
             if (expectedRoomId is { } targetId && chatViewsRegistry.TryGet(targetId, out var existingChat))
@@ -333,6 +346,8 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
 
                     await chatViewModel.LoadRoomDataAndRefresh(room, connectionId);
                     RegisterRoom(new RoomInfo(room), chatViewModel);
+
+                    await chatViewModel.ShowRoomRulesIfRequiredAsync();
                 }
             }, connectCts.Token);
 

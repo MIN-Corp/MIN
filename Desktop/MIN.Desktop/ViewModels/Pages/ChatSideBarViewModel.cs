@@ -151,6 +151,18 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
     public partial string FeaturesInfo { get; set; } = string.Empty;
 
     /// <summary>
+    /// Правила комнаты (null — не заданы)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRules))]
+    public partial string? RulesText { get; private set; }
+
+    /// <summary>
+    /// Заданы ли правила комнаты
+    /// </summary>
+    public bool HasRules => !string.IsNullOrWhiteSpace(RulesText);
+
+    /// <summary>
     /// Пинг
     /// </summary>
     [ObservableProperty]
@@ -255,6 +267,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         RenderConnectionAddresses();
 
         UpdateParticipantsInfo();
+        RulesText = room.Rules;
 
         UpdateLimitsInfo(room.Limits);
     }

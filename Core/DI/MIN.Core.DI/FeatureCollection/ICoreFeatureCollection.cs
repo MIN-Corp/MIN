@@ -20,6 +20,9 @@ public interface ICoreFeatureCollection
     /// <inheritdoc cref="IRoomStore"/>
     IRoomStore RoomStore { get; }
 
+    /// <inheritdoc cref="IRoomRulesAcceptanceStore"/>
+    IRoomRulesAcceptanceStore RoomRulesAcceptanceStore { get; }
+
     /// <inheritdoc cref="IRoomPersistenceService"/>
     IRoomPersistenceService RoomPersistence { get; }
 

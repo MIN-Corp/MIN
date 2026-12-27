@@ -14,6 +14,7 @@ using MIN.Core.Handlers.Contracts.Constants;
 using MIN.Core.Services.Contracts.Exceptions;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Models;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Core.Transport.TcpSockets.Models;
 using MIN.Tests.Common;
@@ -45,15 +46,33 @@ public class ConnectCommandTests
     }
 
     private ICliCommand CreateCommand(IConsole? customConsole = null) =>
-        new ConnectCommand(joinService, fixture.RoomStore.Object, fixture.RoomFactory.Object, fixture.Selection, customConsole ?? fixture.Console);
+        new ConnectCommand(joinService,
+            fixture.RoomStore.Object,
+            fixture.RoomFactory.Object,
+            fixture.Selection,
+            customConsole ?? fixture.Console,
+            fixture.TermsGate.Object,
+            fixture.Identity.Object,
+            lifecycle.Object,
+            fixture.Registry.Object,
+            fixture.RulesStore.Object);
 
     /// <summary>
     /// Комната с фиксированным идентификатором
     /// </summary>
-    private static Room RoomWithId(Guid roomId, string name = "cli") =>
-        new(new RoomInfo { Id = roomId, Name = name })
+    private static Room RoomWithId(Guid roomId, string name = "cli", string? rules = null) =>
+        new(new RoomInfo { Id = roomId, Name = name, Rules = rules })
         {
-            HostParticipant = new ParticipantInfo { Name = "Хост" },
+            HostParticipant = new ParticipantInfo { Id = Guid.NewGuid(), Name = "Хост" },
+        };
+
+    /// <summary>
+    /// Комната, хостом которой является локальный участник
+    /// </summary>
+    private Room HostedRoomWithId(Guid roomId, string name = "cli", string? rules = null) =>
+        new(new RoomInfo { Id = roomId, Name = name, Rules = rules })
+        {
+            HostParticipant = new ParticipantInfo { Id = fixture.Self.Id, Name = "Хост" },
         };
 
     /// <summary>
@@ -244,5 +263,152 @@ public class ConnectCommandTests
 
         lifecycle.Verify(s => s.ConnectAsync(It.IsAny<IEndpoint>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
         fixture.Console.Output.Should().Contain("нет сохранённых адресов");
+    }
+
+        /// <summary>
+    /// Без принятых условий подключение не выполняется
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldNotConnectWhenTermsDeclined()
+    {
+        // Arrange
+        fixture.TermsGate.Setup(s => s.EnsureAcceptedAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        connectRoomId = Guid.NewGuid();
+
+        // Act
+        await CreateCommand().ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        lifecycle.Verify(s => s.ConnectAsync(It.IsAny<IEndpoint>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Флаг --accept-terms должен передаваться гейту
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPassAcceptTermsFlagToGate()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = RoomWithId(connectRoomId) }));
+
+        // Act
+        await CreateCommand().ExecuteAsync(["127.0.0.1:5550", "--accept-terms"], CancellationToken.None);
+
+        // Assert
+        fixture.TermsGate.Verify(s => s.EnsureAcceptedAsync(true, It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Selection.CurrentRoomId.Should().Be(connectRoomId);
+    }
+
+    /// <summary>
+    /// Правила не заданы — вход без вопроса
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldSkipRulesPromptWhenAbsent()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = RoomWithId(connectRoomId) }));
+        var console = new FakeConsole();
+
+        // Act
+        await CreateCommand(console).ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        console.Output.Should().NotContain("Принимаете правила");
+        fixture.RulesStore.Verify(s => s.Accept(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().Be(connectRoomId);
+    }
+
+    /// <summary>
+    /// Правила заданы — показываются, согласие сохраняется в хранилище
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPromptRulesOnJoinAndAccept()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        var room = RoomWithId(connectRoomId, rules: "Не спамить");
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = room }));
+        var console = new FakeConsole("да");
+
+        // Act
+        await CreateCommand(console).ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        console.Output.Should().Contain("Правила комнаты \"cli\"");
+        console.Output.Should().Contain("Не спамить");
+        console.Output.Should().Contain("[ok] Подключено");
+        fixture.RulesStore.Verify(s => s.Accept(room.Id, IRoomRulesAcceptanceStore.ComputeHash("Не спамить")), Times.Once);
+        fixture.Selection.CurrentRoomId.Should().Be(connectRoomId);
+    }
+
+    /// <summary>
+    /// Отклонённые правила — подключение разрывается
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldLeaveRoomWhenRulesDeclined()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        var room = RoomWithId(connectRoomId, rules: "Не спамить");
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = room }));
+        var console = new FakeConsole("нет");
+
+        // Act
+        await CreateCommand(console).ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        lifecycle.Verify(s => s.DisconnectAsync(room.Id, It.IsAny<Guid>()), Times.Once);
+        console.Output.Should().Contain("правила не приняты");
+        console.Output.Should().NotContain("[ok] Подключено");
+        fixture.RulesStore.Verify(s => s.Accept(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Уже принятые правила — без повторного вопроса
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldSkipRulesPromptWhenAccepted()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        var room = RoomWithId(connectRoomId, rules: "Не спамить");
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = room }));
+        fixture.RulesStore.Setup(s => s.IsAccepted(room.Id, IRoomRulesAcceptanceStore.ComputeHash("Не спамить")))
+            .Returns(true);
+        var console = new FakeConsole();
+
+        // Act
+        await CreateCommand(console).ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        console.Output.Should().NotContain("Принимаете правила");
+        console.Output.Should().Contain("[ok] Подключено");
+        fixture.RulesStore.Verify(s => s.Accept(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().Be(connectRoomId);
+    }
+
+    /// <summary>
+    /// Своей комнате правила не показываются
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldSkipRulesPromptForHost()
+    {
+        // Arrange
+        connectRoomId = Guid.NewGuid();
+        var room = HostedRoomWithId(connectRoomId, rules: "Не спамить");
+        SetupConnectSteps((null, () => new RoomStateChangedEvent { Room = room }));
+        var console = new FakeConsole();
+
+        // Act
+        await CreateCommand(console).ExecuteAsync(["127.0.0.1:5550"], CancellationToken.None);
+
+        // Assert
+        console.Output.Should().NotContain("Принимаете правила");
+        fixture.Selection.CurrentRoomId.Should().Be(connectRoomId);
     }
 }

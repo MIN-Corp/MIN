@@ -207,6 +207,7 @@
                         </StackPanel>
                     </Expander>
                 </Border>
+
                  <Border Classes="card">
                     <Expander Classes="main" Header="Ограничения" IsExpanded="False">
                         <StackPanel Margin="0,8,0,0" Spacing="8">
@@ -253,6 +254,15 @@
                                 <Rectangle Classes="divider" />
                             </DockPanel>
                         </StackPanel>
+                    </Expander>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding HasRules}">
+                    <Expander Classes="main" Header="Правила" IsExpanded="False">
+                        <SelectableTextBlock
+                            Margin="0,8,0,0"
+                            TextWrapping="Wrap"
+                            Text="{Binding RulesText}" />
                     </Expander>
                 </Border>
             </StackPanel>

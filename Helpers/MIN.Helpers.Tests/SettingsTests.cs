@@ -112,4 +112,26 @@ public class SettingsTests
         loaded.DiscoveryPort.Should().Be(42069);
         File.Exists(settingsPath + ".bak").Should().BeTrue();
     }
+
+    /// <summary>
+    /// Миграция схемы v1 сохраняет данные и добавляет дефолтную версию условий
+    /// </summary>
+    [Fact]
+    public async Task FileSystemStorageMigrateFromV1ShouldKeepDataAndApplyDefaults()
+    {
+        // Arrange
+        using var appData = new TestAppDataProvider();
+        ISettingsStorage storage = new FileSystemSettingsStorage(appData, new TestLoggerProvider());
+        var settingsPath = Path.Combine(appData.SharedDirectory, "settings", "settings.json");
+        await File.WriteAllTextAsync(settingsPath,
+            """{"schemaVersion":1,"data":{"lightThemeEnabled":true,"discoveryPort":7777}}""");
+
+        // Act
+        var loaded = storage.Load();
+
+        // Assert
+        loaded.DiscoveryPort.Should().Be(7777);
+        loaded.LightThemeEnabled.Should().BeTrue();
+        loaded.AcceptedTermsVersion.Should().Be(0);
+    }
 }

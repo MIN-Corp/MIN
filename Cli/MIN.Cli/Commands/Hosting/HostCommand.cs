@@ -22,6 +22,7 @@ public class HostCommand : ICliCommand
     private readonly IIdentityService identityService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
+    private readonly ITermsGate termsGate;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="HostCommand"/>
@@ -31,7 +32,8 @@ public class HostCommand : ICliCommand
         IRoomFactory roomFactory,
         IIdentityService identityService,
         IRoomSelection selection,
-        IConsole console)
+        IConsole console,
+        ITermsGate termsGate)
     {
         this.lifecycle = lifecycle;
         this.roomStore = roomStore;
@@ -39,6 +41,7 @@ public class HostCommand : ICliCommand
         this.identityService = identityService;
         this.selection = selection;
         this.console = console;
+        this.termsGate = termsGate;
     }
 
     string ICliCommand.Name => "host";
@@ -50,6 +53,11 @@ public class HostCommand : ICliCommand
     async Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
         var a = CliArgsBinder.Bind<HostArgs>(args);
+
+        if (!await termsGate.EnsureAcceptedAsync(a.AcceptTerms, ct))
+        {
+            return;
+        }
 
         if (!TryResolveTarget(a.Target, out var room))
         {
@@ -149,5 +157,11 @@ public class HostCommand : ICliCommand
         /// </summary>
         [CliOption("password", Meta = "пароль", Description = "Заменить пароль комнаты (иначе остаётся прежний)")]
         public string? Password { get; init; }
+
+        /// <summary>
+        /// Принять условия использования без вопроса (для автоматизации)
+        /// </summary>
+        [CliOption("accept-terms", Description = "Принять условия использования без подтверждения")]
+        public bool AcceptTerms { get; init; }
     }
 }

@@ -119,6 +119,15 @@ public partial class CreateRoomViewModel : ModalViewModelBase
     public string? NewPassword { get; private set; }
 
     /// <summary>
+    /// Правила комнаты для новых участников (пусто — не заданы)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyDataErrorInfo]
+    [MaxLength(2000, ErrorMessage = "Правила комнаты должны быть до 2000 символов")]
+    public partial string Rules { get; set; } = "";
+
+    /// <summary>
     /// Название окна
     /// </summary>
     [ObservableProperty]
@@ -303,8 +312,8 @@ public partial class CreateRoomViewModel : ModalViewModelBase
         EnableRadmin = NetworkOptions.EnableRadmin;
         EnableWeb = NetworkOptions.EnableWeb;
         Port = NetworkOptions.PrefferredPort;
-
         LoadLimits(room.Limits);
+        Rules = room.Rules ?? "";
     }
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
@@ -342,6 +351,7 @@ public partial class CreateRoomViewModel : ModalViewModelBase
 
         NewPassword = PasswordAction == RoomPasswordChange.Set ? Password : null;
         Room.Limits = BuildLimits();
+        Room.Rules = string.IsNullOrWhiteSpace(Rules) ? null : Rules.Trim();
 
         Close(ButtonOptions.Ok);
     }

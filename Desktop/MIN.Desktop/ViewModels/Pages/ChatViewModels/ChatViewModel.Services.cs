@@ -560,6 +560,11 @@ public partial class ChatViewModel
     /// </summary>
     private async Task<bool> ConnectUsingAsync(IEndpoint endpoint, CancellationTokenSource cts)
     {
+        if (!await termsAcceptanceService.EnsureAcceptedAsync())
+        {
+            return false;
+        }
+
         var reconnectResult = await roomConnectionUiService.JoinAsync(new RoomJoinArgs
         {
             Cts = cts,
@@ -659,6 +664,8 @@ public partial class ChatViewModel
         IsRehosting = false;
 
         InitializeConnectionActions();
+
+        await ShowRoomRulesIfRequiredAsync();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]

@@ -19,6 +19,7 @@ public class CreateCommand : ICliCommand
     private readonly IRoomStore roomStore;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
+    private readonly ITermsGate termsGate;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="CreateCommand"/>
@@ -26,12 +27,14 @@ public class CreateCommand : ICliCommand
     public CreateCommand(IRoomLifecycleManager lifecycle,
         IRoomStore roomStore,
         IRoomSelection selection,
-        IConsole console)
+        IConsole console,
+        ITermsGate termsGate)
     {
         this.lifecycle = lifecycle;
         this.roomStore = roomStore;
         this.selection = selection;
         this.console = console;
+        this.termsGate = termsGate;
     }
 
     string ICliCommand.Name => "create";
@@ -43,6 +46,16 @@ public class CreateCommand : ICliCommand
     async Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
         var a = CliArgsBinder.Bind<CreateArgs>(args);
+
+        if (!await termsGate.EnsureAcceptedAsync(a.AcceptTerms, ct))
+        {
+            return;
+        }
+
+        if (a.Rules is { Length: > 2000 })
+        {
+            throw new CliArgsException("Правила комнаты должны быть до 2000 символов");
+        }
 
         if (a.Port is < 0 or > ushort.MaxValue)
         {
@@ -57,7 +70,8 @@ public class CreateCommand : ICliCommand
         var roomInfo = new RoomInfo
         {
             Name = a.Name,
-            MaximumParticipants = a.MaximumParticipants ?? 8
+            MaximumParticipants = a.MaximumParticipants ?? 8,
+            Rules = string.IsNullOrWhiteSpace(a.Rules) ? null : a.Rules,
         };
 
         var preferredPort = a.Port ?? (ushort)Math.Min(5550 + roomStore.GetAllRooms().Count(r => r.IsOnline), ushort.MaxValue);
@@ -98,5 +112,17 @@ public class CreateCommand : ICliCommand
         /// </summary>
         [CliOption("max", Meta = "N", Description = "Максимум участников (0 — без лимита)")]
         public int? MaximumParticipants { get; init; }
+
+        /// <summary>
+        /// Правила комнаты для новых участников
+        /// </summary>
+        [CliOption("rules", Meta = "текст", Description = "Правила комнаты, которые обязан принять каждый новый участник")]
+        public string? Rules { get; init; }
+
+        /// <summary>
+        /// Принять условия использования без вопроса (для автоматизации)
+        /// </summary>
+        [CliOption("accept-terms", Description = "Принять условия использования без подтверждения")]
+        public bool AcceptTerms { get; init; }
     }
 }

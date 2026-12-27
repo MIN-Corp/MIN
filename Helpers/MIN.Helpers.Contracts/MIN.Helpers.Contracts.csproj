@@ -10,4 +10,8 @@
     <ProjectReference Include="..\..\Common\MIN.Common.Core.Contracts\MIN.Common.Core.Contracts.csproj" />
   </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\TERMS.md" Link="Texts\TermsConditions.md" />
+    </ItemGroup>
+
 </Project>
