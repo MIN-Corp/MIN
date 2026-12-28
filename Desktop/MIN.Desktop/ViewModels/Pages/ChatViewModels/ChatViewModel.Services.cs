@@ -677,6 +677,11 @@ public partial class ChatViewModel
             return;
         }
 
+        if (!await termsAcceptanceService.EnsureAcceptedAsync())
+        {
+            return;
+        }
+
         IsRehosting = true;
         createRoomCts = CancellationTokenSource.CreateLinkedTokenSource(roomCts.Token);
 
