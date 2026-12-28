@@ -1,4 +1,5 @@
-﻿using MIN.Cli.Infrastructure.Services;
+﻿using MIN.Cli.Contracts.Interfaces;
+using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Identity.Contracts.Interfaces;
@@ -31,6 +32,16 @@ public sealed class CommandFixture
     public Mock<IRoomConnectionRegistry> Registry { get; } = new();
 
     /// <summary>
+    /// Промпт условий использования
+    /// </summary>
+    public Mock<ITermsGate> TermsGate { get; } = new();
+
+    /// <summary>
+    /// Хранилище принятия правил комнат
+    /// </summary>
+    public Mock<IRoomRulesAcceptanceStore> RulesStore { get; } = new();
+
+    /// <summary>
     /// Выбор текущей комнаты
     /// </summary>
     public RoomSelection Selection { get; } = new();
@@ -56,6 +67,8 @@ public sealed class CommandFixture
     public CommandFixture()
     {
         Identity.Setup(s => s.SelfParticipant).Returns(Self);
+        TermsGate.Setup(s => s.EnsureAcceptedAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
     }
 
     /// <summary>

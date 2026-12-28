@@ -9,9 +9,13 @@ namespace MIN.Helpers.Services;
 /// <inheritdoc cref="ISettingsStorage"/>
 public sealed class FileSystemSettingsStorage : ISettingsStorage
 {
+    /// <summary>
+    /// Версия файла настроек (менять всякий раз как меняется <see cref="Settings"/>
+    /// </summary>
+    private const int FileStoreVersion = 1;
+
     private readonly string settingsPath;
     private readonly SchemaFileStore schemaFileStore;
-    private readonly JsonSerializerOptions jsonOptions;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="FileSystemSettingsStorage"/>
@@ -20,13 +24,13 @@ public sealed class FileSystemSettingsStorage : ISettingsStorage
     {
         var directory = Directory.CreateDirectory(Path.Combine(appDataProvider.SharedDirectory, "settings")).FullName;
         settingsPath = Path.Combine(directory, "settings.json");
-        jsonOptions = new JsonSerializerOptions
+        var jsonOptions = new JsonSerializerOptions
         {
             WriteIndented = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true
         };
-        schemaFileStore = new(1, jsonOptions, logger);
+        schemaFileStore = new SchemaFileStore(FileStoreVersion, jsonOptions, logger);
     }
 
     Settings ISettingsStorage.Load()

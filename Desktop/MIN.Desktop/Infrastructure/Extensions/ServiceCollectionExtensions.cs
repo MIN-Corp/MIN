@@ -111,6 +111,7 @@ public static partial class ServiceCollectionExtensions
         services.RegisterAsImplementedInterfaces<RoomConnectionUiService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ChatViewsRegistry>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ScreenDemoWindowsService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<TermsAcceptanceService>(ServiceLifetime.Singleton);
         #if MIN_WINDOWS
         services.RegisterModule<ScreenDemoCaptureWindowsModule>();
         #else

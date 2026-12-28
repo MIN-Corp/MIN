@@ -22,7 +22,7 @@ public class CreateCommandTests
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
 
     private ICliCommand CreateCommand() =>
-        new CreateCommand(lifecycle.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
+        new CreateCommand(lifecycle.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console, fixture.TermsGate.Object);
 
     private void SetupHosting(Room hosted) =>
         lifecycle.Setup(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
@@ -178,5 +178,42 @@ public class CreateCommandTests
         // Assert
         await act.Should().ThrowAsync<CliArgsException>().WithMessage("*Максимум участников*");
         lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Без принятых условий хостинг не запускается
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldNotHostWhenTermsDeclined()
+    {
+        // Arrange
+        fixture.TermsGate.Setup(s => s.EnsureAcceptedAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // Act
+        await CreateCommand().ExecuteAsync(["--name", "MinChess"], CancellationToken.None);
+
+        // Assert
+        fixture.TermsGate.Verify(s => s.EnsureAcceptedAsync(false, It.IsAny<CancellationToken>()), Times.Once);
+        lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        fixture.Selection.CurrentRoomId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Флаг --accept-terms должен передаваться гейту
+    /// </summary>
+    [Fact]
+    public async Task ExecuteShouldPassAcceptTermsFlagToGate()
+    {
+        // Arrange
+        fixture.RoomStore.Setup(s => s.GetAllRooms()).Returns([]);
+        SetupHosting(fixture.CreateRoom("MinChess"));
+
+        // Act
+        await CreateCommand().ExecuteAsync(["--name", "MinChess", "--accept-terms"], CancellationToken.None);
+
+        // Assert
+        fixture.TermsGate.Verify(s => s.EnsureAcceptedAsync(true, It.IsAny<CancellationToken>()), Times.Once);
+        lifecycle.Verify(s => s.StartHostingAsync(It.IsAny<RoomInfo>(), It.IsAny<NetworkOptions>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

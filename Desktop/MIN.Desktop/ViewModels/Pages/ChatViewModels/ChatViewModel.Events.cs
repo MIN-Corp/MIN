@@ -343,7 +343,11 @@ public partial class ChatViewModel
         }
 
         ApplyRoomLimits(eventMessage.RoomInfo.Limits);
+
         chatSideBarViewModel.UpdateStats(room);
+
+        room.Rules = eventMessage.RoomInfo.Rules;
+        await ShowRoomRulesIfRequiredAsync();
     }
 
     private Task OnChatHistoryUpdated(ChatHistoryUpdatedEvent eventMessage, CancellationToken cancellationToken)

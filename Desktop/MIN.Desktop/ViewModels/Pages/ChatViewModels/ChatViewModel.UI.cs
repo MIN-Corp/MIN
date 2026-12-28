@@ -8,10 +8,12 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Desktop.Contracts.Interfaces;
 using MIN.Desktop.Contracts.Models;
 using MIN.Desktop.Contracts.Models.Statuses;
 using MIN.Desktop.ViewModels.Cards;
+using MIN.Desktop.ViewModels.Modals;
 
 namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
 
@@ -174,6 +176,41 @@ public partial class ChatViewModel
         fileVm.OnDelete += () => AttachedFiles.Remove(fileVm);
 
         AttachedFiles.Add(fileVm);
+    }
+
+
+    /// <summary>
+    /// Показать правила комнаты, если они заданы и ещё не приняты в актуальной версии
+    /// </summary>
+    public async Task ShowRoomRulesIfRequiredAsync()
+    {
+        var rules = room.Rules;
+
+        if (IsHost || string.IsNullOrWhiteSpace(rules))
+        {
+            return;
+        }
+
+        var rulesHash = IRoomRulesAcceptanceStore.ComputeHash(rules);
+
+        if (featureCollection.Core.RoomRulesAcceptanceStore.IsAccepted(RoomId, rulesHash))
+        {
+            return;
+        }
+
+        var result = await dialogService.ShowDialogAsync<RoomRulesViewModel>(vm =>
+        {
+            vm.RoomName = room.Name;
+            vm.Rules = rules;
+        });
+
+        if (result! == false)
+        {
+            await Disconnect(asForget: true);
+            return;
+        }
+
+        featureCollection.Core.RoomRulesAcceptanceStore.Accept(RoomId, rulesHash);
     }
 
     [RelayCommand]

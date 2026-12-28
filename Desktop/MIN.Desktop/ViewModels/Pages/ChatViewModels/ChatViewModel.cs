@@ -9,12 +9,14 @@ using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Extensions;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Stores.Contracts.Constants;
+using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Desktop.Contracts.Enums;
 using MIN.Desktop.Contracts.Interfaces;
 using MIN.Desktop.Infrastructure.Extensions;
 using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Base;
 using MIN.Desktop.ViewModels.Cards.Messages;
+using MIN.Desktop.ViewModels.Modals;
 using MIN.Desktop.ViewModels.Windows;
 using MIN.DI.FeatureCollection;
 
@@ -31,8 +33,8 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     private readonly MainWindowViewModel mainWindowViewModel;
     private readonly ScreenDemoWindowsService screenDemoWindowsService;
     private readonly IDialogService dialogService;
-
     private readonly IMinFeatureCollection featureCollection;
+    private readonly ITermsAcceptanceService termsAcceptanceService;
     private readonly IRoomConnectionUiService roomConnectionUiService;
     private readonly CancellationTokenSource roomCts = new();
     private readonly ParticipantInfo localParticipant = null!;
@@ -95,6 +97,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         ScreenDemoWindowsService screenDemoWindowsService,
         IMinFeatureCollection featureCollection,
         IRoomConnectionUiService roomConnectionUiService,
+        ITermsAcceptanceService termsAcceptanceService,
         IDialogService dialogService)
     {
         this.featureCollection = featureCollection;
@@ -104,6 +107,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         this.mainWindowViewModel = mainWindowViewModel;
         this.screenDemoWindowsService = screenDemoWindowsService;
         this.chatSideBarViewModel = chatSideBarViewModel;
+        this.termsAcceptanceService = termsAcceptanceService;
         this.dialogService = dialogService;
 
         #if MIN_WINDOWS

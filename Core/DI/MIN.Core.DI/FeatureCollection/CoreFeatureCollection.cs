@@ -18,6 +18,9 @@ public class CoreFeatureCollection : ICoreFeatureCollection
     /// <inheritdoc cref="IRoomStore"/>
     public IRoomStore RoomStore { get; }
 
+    /// <inheritdoc cref="IRoomRulesAcceptanceStore"/>
+    public IRoomRulesAcceptanceStore RoomRulesAcceptanceStore { get; }
+
     /// <inheritdoc cref="IRoomPersistenceService"/>
     public IRoomPersistenceService RoomPersistence { get; }
 
@@ -33,6 +36,7 @@ public class CoreFeatureCollection : ICoreFeatureCollection
     public CoreFeatureCollection(IRoomLifecycleManager lifecycle,
         IRoomFactory roomFactory,
         IRoomStore roomStore,
+        IRoomRulesAcceptanceStore roomRulesAcceptanceStore,
         IRoomPersistenceService roomPersistence,
         IEventBus eventBus,
         IIdentityService identityService)
@@ -40,6 +44,7 @@ public class CoreFeatureCollection : ICoreFeatureCollection
         Lifecycle = lifecycle;
         RoomFactory = roomFactory;
         RoomStore = roomStore;
+        RoomRulesAcceptanceStore = roomRulesAcceptanceStore;
         RoomPersistence = roomPersistence;
         EventBus = eventBus;
         IdentityService = identityService;

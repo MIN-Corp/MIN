@@ -65,7 +65,7 @@ public class CoreModule : Module
         services.RegisterAsImplementedInterfaces<RoomFactory>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomStore>(ServiceLifetime.Singleton);
-
+        services.RegisterAsImplementedInterfaces<RoomRulesAcceptanceStore>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<RoomFileStore>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<RoomSnapshotMapper>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<RoomPersistenceService>(ServiceLifetime.Singleton);

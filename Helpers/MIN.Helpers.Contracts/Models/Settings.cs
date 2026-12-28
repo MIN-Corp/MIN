@@ -34,6 +34,11 @@ public class Settings : INotifyPropertyChanged
     public int DiscoveryPort { get; set; } = 42069;
 
     /// <summary>
+    /// Версия принятых условий использования (0 — не приняты)
+    /// </summary>
+    public int AcceptedTermsVersion { get; set; }
+
+    /// <summary>
     /// Индекс выбранного микрофона
     /// </summary>
     public int InputDeviceNumber { get; set; }

@@ -56,6 +56,7 @@ internal sealed class RoomInfoHandler : BaseHandler
                     context.RoomContext.Participants.Bind(room.CurrentParticipants);
                     room.TotalMessageCount = roomInfoResponse.Room.TotalMessageCount;
                     room.Limits = roomInfoResponse.Room.Limits ?? room.Limits;
+                    room.Rules = roomInfoResponse.Room.Rules;
 
                     return HandlerResult.WithResponse(new RoomSyncRequestMessage
                     {
@@ -111,6 +112,7 @@ internal sealed class RoomInfoHandler : BaseHandler
                 existingRoom.Name = roomInfoUpdated.Room.Name;
                 existingRoom.MaximumParticipants = roomInfoUpdated.Room.MaximumParticipants;
                 existingRoom.Limits = roomInfoUpdated.Room.Limits ?? existingRoom.Limits;
+                existingRoom.Rules = roomInfoUpdated.Room.Rules;
 
                 return HandlerResult.WithEvent(new RoomInfoUpdatedMessageEvent()
                 {

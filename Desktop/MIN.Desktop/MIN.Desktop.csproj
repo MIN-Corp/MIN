@@ -151,5 +151,13 @@
       <DependentUpon>InputCard.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Views\Modals\TermsModal.axaml.cs">
+      <DependentUpon>TermsModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Modals\RoomRulesModal.axaml.cs">
+      <DependentUpon>RoomRulesModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

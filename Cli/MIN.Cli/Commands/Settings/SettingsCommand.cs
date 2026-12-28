@@ -47,6 +47,7 @@ public class SettingsCommand : ICliCommand
         console.WriteLine($"Хост: {room.HostParticipant.Name}");
         console.WriteLine($"Лимит участников: {FormatLimit(room.MaximumParticipants)}");
         console.WriteLine($"Пароль: {(room.HasPassword ? "установлен" : "нет")}");
+        console.WriteLine($"Правила: {room.Rules ?? "нет"}");
 
         var limits = room.Limits;
 
@@ -60,7 +61,7 @@ public class SettingsCommand : ICliCommand
         console.WriteLine($"  slowmode (задержка сообщений, сек): {FormatLimit(limits.SlowModeSeconds)}");
         console.WriteLine($"  msglen (длина сообщения): {FormatLimit(limits.MaxMessageLength)}");
         console.WriteLine($"  history (сообщений в истории): {FormatLimit(limits.MaxHistoryMessages)}");
-        console.WriteLine($"  filesize (размер файла): {FormatLimit(limits.MaxFileSizeBytes)} ({CliFormat.FormatSize(limits.MaxFileSizeBytes)})");
+        console.WriteLine($"  filesize (максимальный размер файла): {FormatLimit(limits.MaxFileSizeBytes)} ({CliFormat.FormatSize(limits.MaxFileSizeBytes)})");
         console.WriteLine($"  storage (всего хранилища): {FormatLimit(limits.MaxTotalStorageBytes)} ({CliFormat.FormatSize(limits.MaxTotalStorageBytes)})");
         console.WriteLine($"  files (кол-во файлов): {FormatLimit(limits.MaxFileCount)}");
         console.WriteLine($"  transfers (активных передач): {FormatLimit(limits.MaxActiveTransfers)}");

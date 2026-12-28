@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MIN.Desktop.ViewModels.Modals"
+        xmlns:controls="using:MIN.Desktop.TemplatedControls"
+        xmlns:enums="using:MIN.Desktop.Contracts.Enums"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="640" d:DesignHeight="760"
+        Width="640" Height="760" MinWidth="460" MinHeight="360"
+        CanResize="True"
+        x:Class="MIN.Desktop.Views.Modals.TermsModal"
+        x:DataType="vm:TermsViewModel"
+        Title="MIN - Условия использования">
+
+    <Design.DataContext>
+        <vm:TermsViewModel IsReviewMode="True" />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+        <controls:CustomTitleBar CanMinimize="True" Grid.Row="0" />
+
+        <Border Classes="card" Grid.Row="1" Margin="8, 0">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Svg Path="/Assets/Icons/handshake.svg"></Svg>
+                <TextBlock
+                    FontWeight="Bold" FontSize="18"
+                    Text="{Binding Version, StringFormat='Условия использования (версия {0})'}" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Classes="secondary" Margin="8, 0">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Text}" />
+            </ScrollViewer>
+        </Border>
+
+        <Border Grid.Row="3" Classes="footer">
+            <Panel>
+                <Button
+                    IsVisible="{Binding !IsReviewMode}"
+                    Command="{Binding CloseCommand}"
+                    CommandParameter="{x:Static enums:ButtonOptions.No}"
+                    Content="Отклонить"
+                    Classes="secondary"
+                    FontWeight="Bold"
+                    HorizontalAlignment="Left"
+                    HotKey="Escape" />
+                <Button
+                    IsVisible="{Binding !IsReviewMode}"
+                    Command="{Binding AcceptCommand}"
+                    Content="Принимаю"
+                    HorizontalAlignment="Right"
+                    HotKey="Enter" />
+                <Button
+                    IsVisible="{Binding IsReviewMode}"
+                    Command="{Binding CloseCommand}"
+                    Content="Закрыть"
+                    HorizontalAlignment="Right"
+                    HotKey="Escape" />
+            </Panel>
+        </Border>
+    </Grid>
+</Window>

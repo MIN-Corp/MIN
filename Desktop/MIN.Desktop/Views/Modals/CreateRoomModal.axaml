@@ -36,45 +36,59 @@
         <Border Grid.Row="1" Classes="secondary" Margin="12">
             <TabControl Classes="room-tabs" VerticalAlignment="Stretch">
                 <TabItem Classes="room-tab" Header="Общее">
-                    <StackPanel Classes="form">
-                        <controls:InputCard Header="Имя комнаты" IconPath="/Assets/Icons/tag.svg"
-                                            Info="Отображается в списке комнат, в заголовке чата и в уведомлениях">
-                            <TextBox
-                                MaxLength="120"
-                                MaxWidth="400"
-                                Text="{Binding Name, Converter={converters:TrimConverter}}"
-                                PlaceholderText="Введите имя...">
-                                <Interaction.Behaviors>
-                                    <behaviors:FocusOnViewShowBehavior />
-                                </Interaction.Behaviors>
-                            </TextBox>
-                        </controls:InputCard>
-
-                        <controls:InputCard Header="Количество участников" IconPath="/Assets/Icons/users-three.svg"
-                                            Info="Сколько людей может одновременно находиться в комнате (0 — без лимита, или от 1 до 256)">
-                            <TextBox
-                                MaxLength="120"
-                                MaxWidth="400"
-                                Text="{Binding RoomMaxPlayers, Converter={converters:IntToStringConverter}}"
-                                PlaceholderText="Введите количество участников..." />
-                        </controls:InputCard>
-
-                        <controls:InputCard Header="Пароль комнаты" IconPath="/Assets/Icons/lock.svg"
-                                            Info="Оставьте пустым для свободного входа; смена пароля применяется сразу">
-                            <StackPanel>
+                    <ScrollViewer Classes="main">
+                        <StackPanel Classes="form">
+                            <controls:InputCard Header="Имя комнаты" IconPath="/Assets/Icons/tag.svg"
+                                                Info="Отображается в списке комнат, в заголовке чата и в уведомлениях">
                                 <TextBox
                                     MaxLength="120"
                                     MaxWidth="400"
-                                    PasswordChar="•"
-                                    Text="{Binding Password, Converter={converters:TrimConverter}}"
-                                    PlaceholderText="Без пароля..." />
-                                <TextBlock MaxWidth="300.0" Classes="info" IsVisible="{Binding HasExistingPassword}">
-                                    Настоящий пароль скрыт. Сотрите содержимое, чтобы убрать пароль,
-                                    или введите новый, чтобы заменить его
-                                </TextBlock>
-                            </StackPanel>
-                        </controls:InputCard>
-                    </StackPanel>
+                                    Text="{Binding Name, Converter={converters:TrimConverter}}"
+                                    PlaceholderText="Введите имя...">
+                                    <Interaction.Behaviors>
+                                        <behaviors:FocusOnViewShowBehavior />
+                                    </Interaction.Behaviors>
+                                </TextBox>
+                            </controls:InputCard>
+
+                            <controls:InputCard Header="Количество участников" IconPath="/Assets/Icons/users-three.svg"
+                                                Info="Сколько людей может одновременно находиться в комнате (0 — без лимита, или от 1 до 256)">
+                                <TextBox
+                                    MaxLength="120"
+                                    MaxWidth="400"
+                                    Text="{Binding RoomMaxPlayers, Converter={converters:IntToStringConverter}}"
+                                    PlaceholderText="Введите количество участников..." />
+                            </controls:InputCard>
+
+                            <controls:InputCard Header="Пароль комнаты" IconPath="/Assets/Icons/lock.svg"
+                                                Info="Оставьте пустым для свободного входа; смена пароля применяется сразу">
+                                <StackPanel>
+                                    <TextBox
+                                        MaxLength="120"
+                                        MaxWidth="400"
+                                        PasswordChar="•"
+                                        Text="{Binding Password, Converter={converters:TrimConverter}}"
+                                        PlaceholderText="Без пароля..." />
+                                    <TextBlock MaxWidth="300.0" Classes="info" IsVisible="{Binding HasExistingPassword}">
+                                        Настоящий пароль скрыт. Сотрите содержимое, чтобы убрать пароль,
+                                        или введите новый, чтобы заменить его
+                                    </TextBlock>
+                                </StackPanel>
+                            </controls:InputCard>
+
+                            <controls:InputCard Header="Правила комнаты" IconPath="/Assets/Icons/scales.svg"
+                                                Info="Текст, который новый участник увидит при входе и должен будет принять, чтобы остаться в комнате">
+                                <TextBox
+                                    MaxLength="2000"
+                                    MaxWidth="400"
+                                    MinHeight="90"
+                                    AcceptsReturn="True"
+                                    TextWrapping="Wrap"
+                                    Text="{Binding Rules}"
+                                    PlaceholderText="Правила не заданы..." />
+                            </controls:InputCard>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
 
                 <TabItem Classes="room-tab" Header="Сеть">

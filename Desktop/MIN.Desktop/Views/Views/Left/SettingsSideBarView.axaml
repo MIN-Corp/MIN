@@ -138,6 +138,17 @@
                         желательно указав описание ошибки и какие действия к ней привели
                         (в логах или в уведомлении)
                     </TextBlock>
+
+                    <Button
+                        x:Name="ShowTermsButton"
+                        Command="{Binding ShowTermsCommand}"
+                        VerticalAlignment="Center">
+                        Условия использования
+                    </Button>
+
+                    <TextBlock Classes="info" HorizontalAlignment="Left">
+                        Текст условий использования и правил поведения в приложении
+                    </TextBlock>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
