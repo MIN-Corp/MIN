@@ -3,6 +3,7 @@ using MIN.Common.Mvc;
 using MIN.Common.Mvc.Extensions;
 using MIN.Helpers.DI.FeatureCollection;
 using MIN.Helpers.Services;
+using MIN.Helpers.Updates.DI;
 
 namespace MIN.Helpers.DI;
 
@@ -14,6 +15,7 @@ public class HelpersModule : Module
     /// <inheritdoc />
     protected override void Load(IServiceCollection services)
     {
+        services.RegisterModule<UpdatesModule>();
         services.RegisterAsImplementedInterfaces<LoggerProvider>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<AppDataProvider>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<FileSystemSettingsStorage>(ServiceLifetime.Singleton);

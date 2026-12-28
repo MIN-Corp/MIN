@@ -1,0 +1,32 @@
+﻿name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish
+        run: dotnet publish Desktop/MIN.Desktop/MIN.Desktop.csproj -c Release -f net8.0-windows10.0.19041.0 -r win-x64 -o publish -p:PublishSingleFile=false
+
+      - name: Pack and upload
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 0.0.1298
+          $version = "$env:GITHUB_REF_NAME" -replace '^v',''
+          vpk download github --repoUrl https://github.com/MIN-Corp/MIN --merge
+          vpk pack -u MIN -v $version -p publish --mainExe MIN.Desktop.exe --packTitle MIN --icon Desktop/MIN.Desktop/Assets/Icons/logo.ico
+          vpk upload github --repoUrl https://github.com/MIN-Corp/MIN --token "$env:GITHUB_TOKEN" --releaseName "MIN $version" --tag "v$version" --publish

@@ -104,6 +104,7 @@ public static partial class ServiceCollectionExtensions
 
     private static IServiceCollection AddServices(this IServiceCollection services)
     {
+        services.RegisterAsImplementedInterfaces<UpdateCheckService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<CtsProvider>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<NotificationService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<DialogService>(ServiceLifetime.Singleton);

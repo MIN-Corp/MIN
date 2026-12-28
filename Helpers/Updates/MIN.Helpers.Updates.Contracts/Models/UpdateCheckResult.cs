@@ -24,4 +24,9 @@ public class UpdateCheckResult
     /// Новости
     /// </summary>
     public string? ReleaseNotes { get; set; }
+
+    /// <summary>
+    /// Поддерживается ли автообновление текущей установки приложения
+    /// </summary>
+    public bool IsSupported { get; set; } = true;
 }

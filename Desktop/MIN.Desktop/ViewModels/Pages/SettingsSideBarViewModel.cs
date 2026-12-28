@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Collections;
@@ -20,6 +21,7 @@ using MIN.Desktop.ViewModels.Modals;
 using MIN.DI.FeatureCollection;
 using MIN.Helpers.Contracts.Models;
 using MIN.Helpers.Contracts.Models.Enums;
+using MIN.Helpers.Updates.Contracts.Constants;
 
 namespace MIN.Desktop.ViewModels.Pages;
 
@@ -215,6 +217,38 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
             FileName = IssueHandlingLink,
             UseShellExecute = true
         });
+
+    /// <summary>
+    /// Проверить наличие обновлений
+    /// </summary>
+    [RelayCommand]
+    private async Task CheckForUpdates()
+    {
+        var result = await featureCollection.Helper.UpdateService.CheckForUpdatesAsync(CancellationToken.None);
+
+        if (result.IsUpdateAvailable)
+        {
+            await dialogService.ShowAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
+            return;
+        }
+
+        if (!result.IsSupported)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = UpdatesConstants.ReleasesPageUrl,
+                UseShellExecute = true
+            });
+            return;
+        }
+
+        await dialogService.ShowDialogAsync<DialogBoxViewModel>(vm =>
+        {
+            vm.Title = "Обновления";
+            vm.Description = "У вас установлена последняя версия приложения";
+            vm.ButtonOptions = ButtonOptions.Ok;
+        });
+    }
 
     private void FillControls()
     {

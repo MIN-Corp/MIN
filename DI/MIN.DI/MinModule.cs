@@ -10,6 +10,7 @@ using MIN.FileTransfer.DI;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.DI;
 using MIN.Helpers.Services;
+using MIN.Helpers.Updates.DI;
 using MIN.ScreenDemo.DI;
 using MIN.Sessions.Core.DI;
 using MIN.Voice.DI;
