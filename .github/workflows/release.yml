@@ -3,9 +3,19 @@
 on:
   push:
     tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, e.g. 2.4.2'
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -25,8 +35,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          dotnet tool install -g vpk --version 0.0.1298
-          $version = "$env:GITHUB_REF_NAME" -replace '^v',''
-          vpk download github --repoUrl https://github.com/MIN-Corp/MIN --merge
+          dotnet tool install -g vpk --version 1.2.161
+          $version = ("$env:GITHUB_REF_NAME" -replace '^v','') -replace '^(\d+\.\d+\.\d+).*','$1'
+          vpk download github --repoUrl https://github.com/MIN-Corp/MIN --merge --token "$env:GITHUB_TOKEN"
           vpk pack -u MIN -v $version -p publish --mainExe MIN.Desktop.exe --packTitle MIN --icon Desktop/MIN.Desktop/Assets/Icons/logo.ico
           vpk upload github --repoUrl https://github.com/MIN-Corp/MIN --token "$env:GITHUB_TOKEN" --releaseName "MIN $version" --tag "v$version" --publish

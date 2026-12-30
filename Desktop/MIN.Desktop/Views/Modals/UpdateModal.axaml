@@ -4,17 +4,19 @@
         xmlns:controls="using:MIN.Desktop.TemplatedControls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:enums="clr-namespace:MIN.Desktop.Contracts.Enums"
+        xmlns:enums="using:MIN.Desktop.Contracts.Enums"
+        xmlns:designer="using:MIN.Desktop.Contracts.Designer"
         mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="400"
         x:Class="MIN.Desktop.Views.Modals.UpdateModalView"
         x:DataType="vm:UpdateModalViewModel"
         CanResize="False"
         MinWidth="420"
+        MaxWidth="420"
         SizeToContent="Height"
         Title="{Binding WindowTitle}">
 
     <Design.DataContext>
-        <vm:UpdateModalViewModel Title="Доступна версия 2.5.0" Description="Что нового" />
+        <designer:DesignerUpdateViewModel/>
     </Design.DataContext>
 
     <Grid RowDefinitions="Auto,*,Auto">
@@ -50,6 +52,7 @@
                     Margin="0,0,10,0" />
 
                 <Button
+                    Classes="secondary"
                     Command="{Binding CloseCommand}"
                     CommandParameter="{x:Static enums:ButtonOptions.No}"
                     Content="Позже"

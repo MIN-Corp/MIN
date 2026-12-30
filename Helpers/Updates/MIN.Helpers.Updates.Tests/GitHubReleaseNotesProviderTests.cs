@@ -52,6 +52,27 @@ public class GitHubReleaseNotesProviderTests
         info.Url.Should().BeNull();
     }
 
+    /// <summary>
+    /// Ошибка сети возвращает пустой результат
+    /// </summary>
+    [Fact]
+    public async Task GetReleaseInfoShouldReturnEmptyOnNetworkError()
+    {
+        // Arrange
+        var handler = new Mock<HttpMessageHandler>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("offline"));
+        var provider = new GitHubReleaseNotesProvider(logger.Object, new HttpClient(handler.Object));
+
+        // Act
+        var info = await ((IReleaseNotesProvider)provider).GetReleaseInfoAsync(new GitHubUpdateSourceConfig("MIN-Corp", "MIN"), "2.5.0", CancellationToken.None);
+
+        // Assert
+        info.Notes.Should().BeNull();
+        info.Url.Should().BeNull();
+    }
+
     private static HttpClient CreateHttpClient(string content, HttpStatusCode statusCode)
     {
         var handler = new Mock<HttpMessageHandler>();

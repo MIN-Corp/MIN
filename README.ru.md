@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/MIN-Corp/MIN?style=flat-square)](https://github.com/MIN-Corp/MIN/blob/main/LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-Latest-blue?style=flat-square&logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
-[![Tests](https://img.shields.io/badge/tests-921-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
+[![Tests](https://img.shields.io/badge/tests-950-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
 
 [English](README.md) • [Русский](README.ru.md)
 
@@ -214,7 +214,7 @@ flowchart TB
 | Модульность | MIN.Common.Mvc | Система модулей/плагинов |
 | CLI | .NET Console | Интерактивный терминальный хост для управления комнатами |
 | Деплой | Docker + Caddy | Контейнеризированный хостинг комнат и статический сайт с авто-HTTPS |
-| Тестирование | xUnit, FluentAssertions, Moq | 921 юнит- и интеграционных теста |
+| Тестирование | xUnit, FluentAssertions, Moq | 950 юнит- и интеграционных теста |
 | Стиль | .editorconfig | Единый код-стайл |
 
 ---
@@ -281,7 +281,7 @@ docker compose up -d --build
 
 ## Тестирование
 
-Решение покрыто **921 тестами** в **19** тестовых проектах — от криптографии, сериализации и транспорта до обработчиков, CLI-команд, сервисов модерации и инфраструктурных модулей.
+Решение покрыто **950 тестами** в **19** тестовых проектах — от криптографии, сериализации и транспорта до обработчиков, CLI-команд, сервисов модерации и инфраструктурных модулей.
 
 ```bash
 # Запуск всех тестов

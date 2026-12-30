@@ -1,4 +1,5 @@
-﻿using MIN.Helpers.Contracts.Interfaces;
+﻿using System.Collections.Concurrent;
+using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Models.Enums;
 using MIN.Helpers.Updates.Contracts.Interfaces;
 using MIN.Helpers.Updates.Contracts.Models;
@@ -14,7 +15,7 @@ public class VelopackUpdateService : IUpdateService
     private readonly IUpdateManagerFactory managerFactory;
     private readonly IReleaseNotesProvider releaseNotesProvider;
     private readonly ILoggerProvider logger;
-    private readonly Dictionary<string, UpdateInfo> updateInfos = [];
+    private readonly ConcurrentDictionary<string, UpdateInfo> updateInfos = [];
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="VelopackUpdateService"/>
@@ -42,6 +43,7 @@ public class VelopackUpdateService : IUpdateService
             }
 
             var updateInfo = await manager.CheckForUpdatesAsync();
+            cancellationToken.ThrowIfCancellationRequested();
             if (updateInfo is null)
             {
                 logger.Log("Обновлений нет", LogLevel.Information, typeof(VelopackUpdateService));
@@ -61,10 +63,15 @@ public class VelopackUpdateService : IUpdateService
                 ReleaseUrl = release.Url
             };
         }
+        catch (OperationCanceledException)
+        {
+            logger.Log("Проверка обновлений отменена", LogLevel.Information, typeof(VelopackUpdateService));
+            throw;
+        }
         catch (Exception ex)
         {
-            logger.Log($"Ошибка проверки обновлений: {ex.Message}", LogLevel.Error, typeof(VelopackUpdateService));
-            return new UpdateCheckResult();
+            logger.Log($"Ошибка проверки обновлений: {ex}", LogLevel.Error, typeof(VelopackUpdateService));
+            return new UpdateCheckResult { Error = ex.Message };
         }
     }
 

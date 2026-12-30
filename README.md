@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/MIN-Corp/MIN?style=flat-square)](https://github.com/MIN-Corp/MIN/blob/main/LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-8.0-purple?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-Latest-blue?style=flat-square&logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
-[![Tests](https://img.shields.io/badge/tests-921-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
+[![Tests](https://img.shields.io/badge/tests-950-brightgreen?style=flat-square)](https://github.com/MIN-Corp/MIN)
 
 [English](README.md) • [Русский](README.ru.md)
 
@@ -214,7 +214,7 @@ flowchart TB
 | Modularity | MIN.Common.Mvc | Custom module/plugin system |
 | CLI | .NET Console | Interactive terminal host for room management |
 | Deployment | Docker + Caddy | Containerized room hosting and static site with auto-HTTPS |
-| Testing | xUnit, FluentAssertions, Moq | 921 unit and integration tests |
+| Testing | xUnit, FluentAssertions, Moq | 950 unit and integration tests |
 | Style | .editorconfig | Unified code style |
 
 ---
@@ -281,7 +281,7 @@ docker compose up -d --build
 
 ## Testing
 
-The solution is covered by **921 tests** across **19** test projects — from cryptography, serialization and transport to handlers, CLI commands, moderation services and infrastructure modules.
+The solution is covered by **950 tests** across **19** test projects — from cryptography, serialization and transport to handlers, CLI commands, moderation services and infrastructure modules.
 
 ```bash
 # Run all tests

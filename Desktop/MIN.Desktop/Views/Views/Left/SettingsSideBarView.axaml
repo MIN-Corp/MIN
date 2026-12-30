@@ -146,7 +146,7 @@
                     <TextBlock Classes="info"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center">
-                        Вы будете перенесены на страницу, где можно скачать последнюю актуальную версию
+                        Рекомендуется устанавливать последнюю версию, т.к. они могут быть не совместимы
                     </TextBlock>
 
                     <Button

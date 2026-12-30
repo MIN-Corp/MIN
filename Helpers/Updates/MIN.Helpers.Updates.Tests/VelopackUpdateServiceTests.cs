@@ -6,7 +6,6 @@ using MIN.Helpers.Updates.Contracts.Models;
 using MIN.Helpers.Updates.Velopack.Interfaces;
 using MIN.Helpers.Updates.Velopack.Services;
 using Moq;
-using NuGet.Versioning;
 using Velopack;
 using Xunit;
 
@@ -17,7 +16,7 @@ namespace MIN.Helpers.Updates.Tests;
 /// </summary>
 public class VelopackUpdateServiceTests
 {
-    private static readonly UpdateInfo updateInfo = new(new VelopackAsset { Version = SemanticVersion.Parse("2.5.0") }, false);
+    private readonly static UpdateInfo updateInfo = new(new VelopackAsset { Version = SemanticVersion.Parse("2.5.0") }, false);
 
     private readonly Mock<IVelopackUpdateManager> manager = new();
     private readonly Mock<IReleaseNotesProvider> releaseNotesProvider = new();
@@ -107,10 +106,10 @@ public class VelopackUpdateServiceTests
     }
 
     /// <summary>
-    /// Исключение при проверке возвращает пустой результат
+    /// Исключение при проверке возвращает результат с ошибкой
     /// </summary>
     [Fact]
-    public async Task CheckForUpdatesShouldReturnEmptyOnException()
+    public async Task CheckForUpdatesShouldReturnErrorOnException()
     {
         // Arrange
         manager.SetupGet(m => m.IsInstalled).Returns(true);
@@ -122,6 +121,25 @@ public class VelopackUpdateServiceTests
 
         // Assert
         result.IsUpdateAvailable.Should().BeFalse();
+        result.Error.Should().Be("offline");
+    }
+
+    /// <summary>
+    /// Скачивание без предварительной проверки обновления выбрасывает исключение
+    /// </summary>
+    [Fact]
+    public async Task DownloadUpdatesShouldThrowWhenUpdateNotChecked()
+    {
+        // Arrange
+        manager.SetupGet(m => m.IsInstalled).Returns(true);
+        var service = CreateService();
+        var update = new UpdateCheckResult { LatestVersion = "9.9.9", IsUpdateAvailable = true };
+
+        // Act
+        var act = async () => await ((IUpdateService)service).DownloadUpdatesAsync(update, null, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
     }
 
     /// <summary>

@@ -54,7 +54,7 @@ public class UpdateCheckService : IHostedService
         }
         catch (Exception ex)
         {
-            logger.Log($"Ошибка проверки обновлений: {ex.Message}", LogLevel.Error, typeof(UpdateCheckService));
+            logger.Log($"Ошибка проверки обновлений: {ex}", LogLevel.Error, typeof(UpdateCheckService));
         }
     }
 }

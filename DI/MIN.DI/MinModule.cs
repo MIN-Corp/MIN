@@ -10,7 +10,6 @@ using MIN.FileTransfer.DI;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.DI;
 using MIN.Helpers.Services;
-using MIN.Helpers.Updates.DI;
 using MIN.ScreenDemo.DI;
 using MIN.Sessions.Core.DI;
 using MIN.Voice.DI;
@@ -25,7 +24,7 @@ public class MinModule : Common.Mvc.Module
     /// <inheritdoc />
     protected override void Load(IServiceCollection services)
     {
-        var appVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0, 0);
+        var appVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0);
         services.AddSingleton<IVersionProvider>(new VersionProvider(appVersion));
 
         services.RegisterModule<HelpersModule>();

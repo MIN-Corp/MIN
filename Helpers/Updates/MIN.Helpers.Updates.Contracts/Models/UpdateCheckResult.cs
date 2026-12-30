@@ -29,4 +29,9 @@ public class UpdateCheckResult
     /// Поддерживается ли автообновление текущей установки приложения
     /// </summary>
     public bool IsSupported { get; set; } = true;
+
+    /// <summary>
+    /// Сообщение об ошибке проверки (null, если проверка прошла успешно)
+    /// </summary>
+    public string? Error { get; set; }
 }

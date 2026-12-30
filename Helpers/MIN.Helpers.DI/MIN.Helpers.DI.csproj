@@ -10,7 +10,6 @@
     <ProjectReference Include="..\..\Common\MIN.Common.Mvc\MIN.Common.Mvc.csproj" />
     <ProjectReference Include="..\MIN.Helpers\MIN.Helpers.csproj" />
     <ProjectReference Include="..\Updates\MIN.Helpers.Updates.DI\MIN.Helpers.Updates.DI.csproj" />
-    <ProjectReference Include="..\Updates\MIN.Helpers.Updates.GitHub\MIN.Helpers.Updates.GitHub.csproj" />
   </ItemGroup>
 
 </Project>

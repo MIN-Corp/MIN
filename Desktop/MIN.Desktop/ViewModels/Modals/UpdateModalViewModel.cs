@@ -49,7 +49,7 @@ public partial class UpdateModalViewModel : ModalViewModelBase
     {
         update = result;
         Title = $"Доступна версия {result.LatestVersion}";
-        Description = result.ReleaseNotes ?? "";
+        Description = result.ReleaseNotes ?? string.Empty;
     }
 
     /// <summary>

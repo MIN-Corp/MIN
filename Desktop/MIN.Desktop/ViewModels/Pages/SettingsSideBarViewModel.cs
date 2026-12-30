@@ -152,14 +152,10 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
     }
 
     private void ActionOnNavigatedTo(object? sender, EventArgs e)
-    {
-        ParticipantName = featureCollection.Core.IdentityService.SelfParticipant.Name;
-    }
+        => ParticipantName = featureCollection.Core.IdentityService.SelfParticipant.Name;
 
     partial void OnLightThemeEnabledChanged(bool value)
-    {
-        Dispatcher.UIThread.Invoke(() => Application.Current!.RequestedThemeVariant = value ? ThemeVariant.Light : ThemeVariant.Dark);
-    }
+        => Dispatcher.UIThread.Invoke(() => Application.Current!.RequestedThemeVariant = value ? ThemeVariant.Light : ThemeVariant.Dark);
 
     /// <summary>
     /// Вернуться назад
@@ -238,6 +234,17 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
             {
                 FileName = UpdatesConstants.ReleasesPageUrl,
                 UseShellExecute = true
+            });
+            return;
+        }
+
+        if (result.Error is not null)
+        {
+            await dialogService.ShowDialogAsync<DialogBoxViewModel>(vm =>
+            {
+                vm.Title = "Обновления";
+                vm.Description = $"Не удалось проверить обновления: {result.Error}";
+                vm.ButtonOptions = ButtonOptions.Ok;
             });
             return;
         }

@@ -6,10 +6,10 @@ namespace MIN.Helpers.Services;
 public class VersionProvider : IVersionProvider
 {
     /// <inheritdoc />
-    public Version Version { get; init; } = null!;
+    public Version Version { get; init; }
 
     bool IVersionProvider.IsVersionCompatible(Version version)
-        => Version == version;
+        => Version.Major == version.Major && Version.Minor == version.Minor && Version.Build == version.Build;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="VersionProvider"/>
