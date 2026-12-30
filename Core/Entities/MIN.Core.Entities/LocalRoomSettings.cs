@@ -1,4 +1,5 @@
-﻿using MIN.Core.Entities.Contracts.Models;
+﻿using MIN.Core.Entities.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Models;
 
@@ -55,4 +56,13 @@ public record LocalRoomSettings
     /// Null - если пароль не установлен. Переживает rehost и сохраняется в файл комнаты
     /// </remarks>
     public string? PasswordHash { get; set; }
+
+    /// <summary>
+    /// Роли участников комнаты
+    /// </summary>
+    /// <remarks>
+    /// Ключ - Id участника. Отсутствие в словаре означает Member.
+    /// Роль назначает только хост. Переживает rehost и сохраняется в файл комнаты
+    /// </remarks>
+    public Dictionary<Guid, ParticipantRole> ParticipantRoles { get; set; } = [];
 }

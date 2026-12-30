@@ -53,6 +53,17 @@ public partial class UpdateModalViewModel : ModalViewModelBase
     }
 
     /// <summary>
+    /// Уведомить модель о закрытии окна
+    /// </summary>
+    public void NotifyWindowClosed()
+    {
+        if (IsDownloading)
+        {
+            InAppNotifier.Info("Загрузка обновления продолжится в фоне. После завершения приложение перезапустится автоматически.");
+        }
+    }
+
+    /// <summary>
     /// Скачать и применить обновление
     /// </summary>
     [RelayCommand]

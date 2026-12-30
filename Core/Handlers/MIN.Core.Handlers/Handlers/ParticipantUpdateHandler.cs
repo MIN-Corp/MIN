@@ -25,8 +25,15 @@ internal sealed class ParticipantUpdateHandler : BaseHandler
             return Task.FromResult(HandlerResult.Success(stopPropagation: true));
         }
 
+        if (context.Role == Role.Host
+            && context.RoomContext.Participants.TryGetParticipantById(updatedParticipant.NewParticipant.Id, out var stored))
+        {
+            updatedParticipant.NewParticipant.Role = stored!.Role;
+        }
+
         if (context.RoomContext.Participants.TryGetParticipantById(updatedParticipant.NewParticipant.Id, out var existing)
-            && existing?.Name == updatedParticipant.NewParticipant.Name)
+            && existing?.Name == updatedParticipant.NewParticipant.Name
+            && existing?.Role == updatedParticipant.NewParticipant.Role)
         {
             return Task.FromResult(HandlerResult.Success());
         }

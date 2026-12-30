@@ -40,4 +40,4 @@ jobs:
           $version = ("$env:RELEASE_VERSION" -replace '^v','') -replace '^(\d+\.\d+\.\d+).*','$1'
           vpk download github --repoUrl https://github.com/MIN-Corp/MIN --token "$env:GITHUB_TOKEN" || Write-Host "No previous release found, skipping delta base"
           vpk pack -u MIN -v $version -p publish --mainExe MIN.Desktop.exe --packTitle MIN --icon Desktop/MIN.Desktop/Assets/Icons/logo.ico
-          vpk upload github --repoUrl https://github.com/MIN-Corp/MIN --token "$env:GITHUB_TOKEN" --releaseName "MIN $version" --tag "v$version" --publish
+          vpk upload github --repoUrl https://github.com/MIN-Corp/MIN --token "$env:GITHUB_TOKEN" --releaseName "MIN - v$version" --tag "v$version" --publish

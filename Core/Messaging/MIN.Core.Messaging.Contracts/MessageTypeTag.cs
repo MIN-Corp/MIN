@@ -283,6 +283,16 @@ public enum MessageTypeTag : byte
     /// </summary>
     RoomLeaveAck = 107,
 
+    /// <summary>
+    /// Удалённая команда администратора, выполняемая на хосте.
+    /// </summary>
+    AdminCommand = 108,
+
+    /// <summary>
+    /// Результат выполнения удалённой команды администратора.
+    /// </summary>
+    AdminCommandResponse = 109,
+
     // ===== Сообщения для передачи файлов (128-142) =====
 
     /// <summary>

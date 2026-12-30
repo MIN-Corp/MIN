@@ -1,3 +1,4 @@
+using System;
 using MIN.Desktop.Contracts.Attributes;
 using MIN.Desktop.ViewModels.Modals;
 using MIN.Desktop.Views.Base;
@@ -16,5 +17,12 @@ public partial class UpdateModalView : ModalViewBase
     public UpdateModalView()
     {
         InitializeComponent();
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        (DataContext as UpdateModalViewModel)?.NotifyWindowClosed();
     }
 }

@@ -224,7 +224,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
 
         if (result.IsUpdateAvailable)
         {
-            await dialogService.ShowAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
+            await dialogService.ShowSingleAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
             return;
         }
 
