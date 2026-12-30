@@ -1,11 +1,15 @@
 ﻿using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces.SettingsServices;
+using MIN.Helpers.Updates.Contracts.Interfaces;
 
 namespace MIN.Helpers.DI.FeatureCollection;
 
 /// <inheritdoc cref="IHelperFeatureCollection"/>
 public class HelperFeatureCollection : IHelperFeatureCollection
 {
+    /// <inheritdoc cref="IUpdateService"/>
+    public IUpdateService UpdateService { get; }
+
     /// <inheritdoc cref="ISettingsProvider"/>
     public ISettingsProvider SettingsProvider { get; }
 
@@ -24,12 +28,14 @@ public class HelperFeatureCollection : IHelperFeatureCollection
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="HelperFeatureCollection"/>
     /// </summary>
-    public HelperFeatureCollection(ISettingsProvider settingsProvider,
+    public HelperFeatureCollection(IUpdateService updateService,
+        ISettingsProvider settingsProvider,
         IAppDataProvider appDataProvider,
         INotificationService notificationService,
         ILoggerProvider logger,
         IVersionProvider versionProvider)
     {
+        UpdateService = updateService;
         SettingsProvider = settingsProvider;
         AppDataProvider = appDataProvider;
         NotificationService = notificationService;

@@ -8,15 +8,8 @@
       <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
       <SelfContained>true</SelfContained>
       <ApplicationIcon>Assets/Icons/logo.ico</ApplicationIcon>
-      <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-      <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-      <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
       <DefineConstants Condition="'$(TargetFramework)' == 'net8.0-windows10.0.19041.0'">$(DefineConstants);MIN_WINDOWS</DefineConstants>
   </PropertyGroup>
-
-    <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
-        <PublishSingleFile>true</PublishSingleFile>
-    </PropertyGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
@@ -157,6 +150,10 @@
     </Compile>
     <Compile Update="Views\Modals\RoomRulesModal.axaml.cs">
       <DependentUpon>RoomRulesModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Modals\UpdateModal.axaml.cs">
+      <DependentUpon>UpdateModal.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>

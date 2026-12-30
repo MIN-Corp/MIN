@@ -6,7 +6,6 @@
         xmlns:converters="using:MIN.Desktop.Infrastructure.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:designer="using:MIN.Desktop.Contracts.Designer"
         mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="800"
         x:Class="MIN.Desktop.Views.Modals.DialogBoxView"
         x:DataType="vm:DialogBoxViewModel"

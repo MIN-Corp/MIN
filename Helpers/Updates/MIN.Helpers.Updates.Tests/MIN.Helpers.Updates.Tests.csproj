@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\MIN.Helpers.Updates.Contracts\MIN.Helpers.Updates.Contracts.csproj" />
+        <ProjectReference Include="..\MIN.Helpers.Updates.GitHub\MIN.Helpers.Updates.GitHub.csproj" />
+        <ProjectReference Include="..\MIN.Helpers.Updates.Velopack\MIN.Helpers.Updates.Velopack.csproj" />
+    </ItemGroup>
+
+</Project>

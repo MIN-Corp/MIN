@@ -1,5 +1,6 @@
 ﻿using System;
 using Avalonia;
+using Velopack;
 #if RELEASE
 using MIN.Desktop.Infrastructure.Services;
 #endif
@@ -11,7 +12,11 @@ namespace MIN.Desktop
         // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
         // yet and stuff might break.
         [STAThread]
-        public static void Main(string[] args) => LoadAvalonia(args);
+        public static void Main(string[] args)
+        {
+            VelopackApp.Build().Run();
+            LoadAvalonia(args);
+        }
 
         private static void LoadAvalonia(string[] args)
         {

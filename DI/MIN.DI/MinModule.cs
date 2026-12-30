@@ -24,7 +24,7 @@ public class MinModule : Common.Mvc.Module
     /// <inheritdoc />
     protected override void Load(IServiceCollection services)
     {
-        var appVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0, 0);
+        var appVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0);
         services.AddSingleton<IVersionProvider>(new VersionProvider(appVersion));
 
         services.RegisterModule<HelpersModule>();

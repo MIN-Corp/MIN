@@ -139,6 +139,16 @@
                         (в логах или в уведомлении)
                     </TextBlock>
 
+                    <Button Content="Проверить обновления"
+                            Command="{Binding CheckForUpdatesCommand}"
+                            VerticalAlignment="Center" />
+
+                    <TextBlock Classes="info"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center">
+                        Рекомендуется устанавливать последнюю версию, т.к. они могут быть не совместимы
+                    </TextBlock>
+
                     <Button
                         x:Name="ShowTermsButton"
                         Command="{Binding ShowTermsCommand}"

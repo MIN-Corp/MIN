@@ -99,11 +99,12 @@ public static partial class ServiceCollectionExtensions
             .AddViews()
             .AddCards()
             .AddViewModels()
-            .AddTransient<ChatViewModel>() // ← перезаписывает Singleton на Transient
-            .AddTransient<ChatSideBarViewModel>(); // ← перезаписывает Singleton на Transient
+            .AddTransient<ChatViewModel>() // перезаписывает Singleton на Transient
+            .AddTransient<ChatSideBarViewModel>(); // перезаписывает Singleton на Transient
 
     private static IServiceCollection AddServices(this IServiceCollection services)
     {
+        services.RegisterMultipleInterfacesAssignableTo<IHostedService, UpdateCheckService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<CtsProvider>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<NotificationService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<DialogService>(ServiceLifetime.Singleton);

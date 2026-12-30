@@ -26,7 +26,7 @@ public sealed class AppDataProvider : IAppDataProvider
     public AppDataProvider(IVersionProvider versionProvider)
     {
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        VersionedDirectory = Path.Combine(appData, "MIN", $"v.{versionProvider.Version}");
+        VersionedDirectory = Path.Combine(appData, "MIN.Cache", $"v.{versionProvider.Version}");
         SharedDirectory = SharedDirectoryProvider.GetSharedDirectory();
     }
 }

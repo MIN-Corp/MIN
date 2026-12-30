@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MIN.Desktop.ViewModels.Modals"
+        xmlns:controls="using:MIN.Desktop.TemplatedControls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:enums="using:MIN.Desktop.Contracts.Enums"
+        xmlns:designer="using:MIN.Desktop.Contracts.Designer"
+        mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="400"
+        x:Class="MIN.Desktop.Views.Modals.UpdateModalView"
+        x:DataType="vm:UpdateModalViewModel"
+        CanResize="False"
+        MinWidth="420"
+        MaxWidth="420"
+        SizeToContent="Height"
+        Title="{Binding WindowTitle}">
+
+    <Design.DataContext>
+        <designer:DesignerUpdateViewModel/>
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <controls:CustomTitleBar
+            CanMinimize="False"
+            Grid.RowSpan="1" />
+
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            Margin="24,20,10,20"
+            MaxHeight="500">
+            <StackPanel Spacing="12">
+                <TextBlock
+                    Text="{Binding Title}"
+                    FontWeight="Bold"
+                    FontSize="18" />
+                <SelectableTextBlock
+                    Text="{Binding Description, FallbackValue=Release Notes}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Classes="footer" Grid.Row="2">
+            <Panel>
+                <ProgressBar
+                    IsVisible="{Binding IsDownloading}"
+                    Minimum="0"
+                    Maximum="100"
+                    Value="{Binding Progress}"
+                    Height="6"
+                    VerticalAlignment="Center"
+                    Margin="0,0,10,0" />
+
+                <Button
+                    Classes="secondary"
+                    Command="{Binding CloseCommand}"
+                    CommandParameter="{x:Static enums:ButtonOptions.No}"
+                    Content="Позже"
+                    IsVisible="{Binding !IsDownloading}"
+                    HorizontalAlignment="Left"
+                    Width="80" />
+
+                <Button
+                    Command="{Binding UpdateCommand}"
+                    Content="Обновить"
+                    FontWeight="Bold"
+                    IsVisible="{Binding !IsDownloading}"
+                    HorizontalAlignment="Right"
+                    Width="110" />
+            </Panel>
+        </Border>
+    </Grid>
+</Window>

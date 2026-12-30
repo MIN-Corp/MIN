@@ -1,5 +1,6 @@
 ﻿using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces.SettingsServices;
+using MIN.Helpers.Updates.Contracts.Interfaces;
 
 namespace MIN.Helpers.DI.FeatureCollection;
 
@@ -8,6 +9,9 @@ namespace MIN.Helpers.DI.FeatureCollection;
 /// </summary>
 public interface IHelperFeatureCollection
 {
+    /// <inheritdoc cref="IUpdateService"/>
+    IUpdateService UpdateService { get; }
+
     /// <inheritdoc cref="ISettingsProvider"/>
     ISettingsProvider SettingsProvider { get; }
 
