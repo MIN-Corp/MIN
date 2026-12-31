@@ -30,7 +30,7 @@ public static class CliServiceCollectionExtensions
         services.RegisterAsImplementedInterfaces<RoomJoinService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<CliTermsGate>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<StartupCommandRunner>(ServiceLifetime.Singleton);
-        services.AddSingleton<ConsoleAccessor>();
+        services.AddSingleton<ConsoleAccessor>(sp => new ConsoleAccessor(sp.GetRequiredService<ConsoleOutput>()));
         services.AddSingleton<IConsole>(sp => sp.GetRequiredService<ConsoleAccessor>());
 
         // Переопределяет DefaultRemoteCommandExecutor из MinModule (последняя регистрация побеждает)

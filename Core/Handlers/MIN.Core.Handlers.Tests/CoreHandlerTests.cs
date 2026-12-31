@@ -452,6 +452,32 @@ public class CoreHandlerTests : IDisposable
     }
 
     /// <summary>
+    /// Авторское обновление хоста (например, смена роли) не блокируется и обновляет участника
+    /// </summary>
+    [Fact]
+    public async Task ParticipantUpdatedFromHostShouldNotStopPropagation()
+    {
+        // Arrange
+        var participant = new Participant { Id = Guid.NewGuid(), Name = "Bob" };
+        roomContext.Participants.AddParticipant(participant);
+        var handler = factory.GetHandler(MessageTypeTag.ParticipantUpdated);
+        var message = new Messaging.Stateless.RoomRelated.ParticipantRelated.ParticipantUpdatedMessage
+        {
+            SenderId = selfId,
+            NewParticipant = new Participant { Id = participant.Id, Name = "Bob", Role = ParticipantRole.Admin },
+        };
+
+        // Act
+        var result = await handler.HandleAsync(message, CreateContext(Role.Host));
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.StopPropagation.Should().BeFalse();
+        result.ResultEvent.Should().BeOfType<ParticipantUpdatedEvent>();
+        roomContext.Participants.GetParticipantById(participant.Id).Role.Should().Be(ParticipantRole.Admin);
+    }
+
+    /// <summary>
     /// Ошибка от хоста проваливает обработку
     /// </summary>
     [Fact]

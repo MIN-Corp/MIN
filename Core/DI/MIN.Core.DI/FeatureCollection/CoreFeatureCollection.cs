@@ -2,6 +2,7 @@
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Persistence;
+using MIN.Core.Services.Contracts.Interfaces.Roles;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Core.DI.FeatureCollection;
@@ -30,6 +31,12 @@ public class CoreFeatureCollection : ICoreFeatureCollection
     /// <inheritdoc cref="IIdentityService"/>
     public IIdentityService IdentityService { get; }
 
+    /// <inheritdoc cref="IAdminCommandService"/>
+    public IAdminCommandService AdminCommands { get; }
+
+    /// <inheritdoc cref="IRoleService"/>
+    public IRoleService Roles { get; }
+
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="CoreFeatureCollection"/>
     /// </summary>
@@ -39,7 +46,9 @@ public class CoreFeatureCollection : ICoreFeatureCollection
         IRoomRulesAcceptanceStore roomRulesAcceptanceStore,
         IRoomPersistenceService roomPersistence,
         IEventBus eventBus,
-        IIdentityService identityService)
+        IIdentityService identityService,
+        IAdminCommandService adminCommands,
+        IRoleService roles)
     {
         Lifecycle = lifecycle;
         RoomFactory = roomFactory;
@@ -48,5 +57,7 @@ public class CoreFeatureCollection : ICoreFeatureCollection
         RoomPersistence = roomPersistence;
         EventBus = eventBus;
         IdentityService = identityService;
+        AdminCommands = adminCommands;
+        Roles = roles;
     }
 }

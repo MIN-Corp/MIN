@@ -348,6 +348,33 @@
                                                                     <Svg Path="/Assets/Icons/gavel.svg" />
                                                                 </MenuItem.Icon>
                                                             </MenuItem>
+
+                                                            <Separator IsVisible="{Binding CanRunCommands}" />
+
+                                                            <MenuItem
+                                                                Header="Команды хоста"
+                                                                IsVisible="{Binding CanRunCommands}"
+                                                                Command="{Binding RunCommandsCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <Svg Path="/Assets/Icons/terminal.svg" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <Separator IsVisible="{Binding CanGrantAdmin}" />
+
+                                                            <MenuItem Header="Выдать админ-права"
+                                                                      IsVisible="{Binding CanGrantAdmin}"
+                                                                      Command="{Binding GrantAdminCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <Svg Path="/Assets/Icons/detective.svg" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Отозвать админ-права"
+                                                                      IsVisible="{Binding CanRevokeAdmin}"
+                                                                      Command="{Binding RevokeAdminCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <Svg Path="/Assets/Icons/detective.svg" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
                                                         </MenuFlyout>
                                                     </Button.Flyout>
                                                 </Button>
@@ -360,6 +387,9 @@
 
                                             <TextBlock IsVisible="{Binding IsHost}"
                                                 Text="Хост"  />
+
+                                            <TextBlock IsVisible="{Binding IsAdmin}"
+                                                Text="Админ"  />
 
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock
@@ -382,6 +412,10 @@
                                         <TextBlock DockPanel.Dock="Right"
                                             IsVisible="{Binding IsHost}"
                                             Text="Хост"  />
+
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   IsVisible="{Binding IsAdmin}"
+                                                   Text="Админ"  />
 
                                         <SelectableTextBlock
                                             Classes="header5"

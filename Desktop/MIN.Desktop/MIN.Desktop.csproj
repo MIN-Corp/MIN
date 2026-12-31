@@ -157,5 +157,9 @@
       <DependentUpon>UpdateModal.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Views\Modals\HostConsoleModal.axaml.cs">
+      <DependentUpon>HostConsoleModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
 </Project>

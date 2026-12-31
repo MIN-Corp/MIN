@@ -16,14 +16,15 @@ namespace MIN.Desktop.ViewModels.Cards;
 /// <summary>
 /// Модель карточки участника на боковой панели
 /// </summary>
-public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
+public partial class ParticipantCardViewModel : CardViewModelBase
 {
     private readonly Participant participant;
     private readonly bool isSelf;
+    private readonly bool asHost;
     private IEventScope roomScope = null!;
 
     /// <summary>
-    /// Идентфикатор участника на карточке
+    /// Идентификатор участника на карточке
     /// </summary>
     public Guid ParticipantId => participant.Id;
 
@@ -70,16 +71,39 @@ public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
     public partial bool CanKick { get; set; }
 
     /// <summary>
-    /// Может ли приватно общатся
+    /// Может ли приватно общаться
     /// </summary>
     [ObservableProperty]
     public partial bool CanStartPrivateChat { get; set; }
 
     /// <summary>
-    /// Может ли вообще что то делать
+    /// Может ли вообще что-то делать
     /// </summary>
     [ObservableProperty]
     public partial bool CanInteract { get; set; }
+
+    /// <summary>
+    /// Является ли участник администратором
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGrantAdmin), nameof(CanRevokeAdmin))]
+    public partial bool IsAdmin { get; set; }
+
+    /// <summary>
+    /// Можно ли выдать администратора этому участнику
+    /// </summary>
+    public bool CanGrantAdmin => asHost && !IsHost && !IsAdmin;
+
+    /// <summary>
+    /// Можно ли отозвать администратора у этого участника
+    /// </summary>
+    public bool CanRevokeAdmin => asHost && !IsHost && IsAdmin;
+
+    /// <summary>
+    /// Доступно ли меню команд хоста (карточка хоста, текущий пользователь - администратор)
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanRunCommands { get; set; }
 
     /// <summary>
     /// Событие по нажатию на кнопку начала приватного общения у участника
@@ -97,6 +121,21 @@ public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
     public Action<Participant>? OnBanParticipantClicked { get; set; }
 
     /// <summary>
+    /// Событие по нажатию на кнопку открытия консоли команд хоста
+    /// </summary>
+    public Action<Participant>? OnRunCommandsClicked { get; set; }
+
+    /// <summary>
+    /// Событие по нажатию на кнопку выдачи админ-прав
+    /// </summary>
+    public Action<Participant>? OnGrantAdminClicked { get; set; }
+
+    /// <summary>
+    /// Событие по нажатию на кнопку отзыва админ-прав
+    /// </summary>
+    public Action<Participant>? OnRevokeAdminClicked { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="ParticipantCardViewModel"/>
     /// </summary>
     public ParticipantCardViewModel(Participant participant,
@@ -108,10 +147,12 @@ public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
     {
         this.participant = participant;
         this.isSelf = isSelf;
+        this.asHost = asHost;
         CanKick = asHost && !isSelf;
         IsHost = isHost;
         CanStartPrivateChat = !isSelf;
         CanInteract = CanKick || CanStartPrivateChat;
+        IsAdmin = participant.Role == ParticipantRole.Admin;
 
         if (Design.IsDesignMode)
         {
@@ -150,10 +191,13 @@ public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
 
     private Task OnParticipantUpdated(ParticipantUpdatedEvent eventMessage, CancellationToken cancellationToken)
     {
-        if (eventMessage.NewParticipant.Id == participant.Id)
+        if (eventMessage.NewParticipant.Id != participant.Id)
         {
-            ParticipantName = eventMessage.NewParticipant.Name;
+            return Task.CompletedTask;
         }
+
+        ParticipantName = eventMessage.NewParticipant.Name;
+        IsAdmin = eventMessage.NewParticipant.Role == ParticipantRole.Admin;
         return Task.CompletedTask;
     }
 
@@ -181,16 +225,31 @@ public partial class ParticipantCardViewModel : CardViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    private void KickParticipant()
-    {
-        OnKickParticipantClicked?.Invoke(participant);
-    }
+    private void KickParticipant() => OnKickParticipantClicked?.Invoke(participant);
 
     [RelayCommand]
-    private void BanParticipant()
-    {
-        OnBanParticipantClicked?.Invoke(participant);
-    }
+    private void BanParticipant() => OnBanParticipantClicked?.Invoke(participant);
+
+    /// <summary>
+    /// Обновить доступность меню команд хоста (когда текущий пользователь админ/не админ)
+    /// </summary>
+    public void SetSelfIsAdmin(bool selfIsAdmin)
+        => CanRunCommands = IsHost && selfIsAdmin;
+
+    /// <summary>
+    /// Обновить роль участника на карточке (вызывается на хосте при смене роли)
+    /// </summary>
+    public void SetAdminRole(ParticipantRole role)
+        => IsAdmin = role == ParticipantRole.Admin;
+
+    [RelayCommand]
+    private void RunCommands() => OnRunCommandsClicked?.Invoke(participant);
+
+    [RelayCommand]
+    private void GrantAdmin() => OnGrantAdminClicked?.Invoke(participant);
+
+    [RelayCommand]
+    private void RevokeAdmin() => OnRevokeAdminClicked?.Invoke(participant);
 
     private void FillLabels()
     {

@@ -2,6 +2,7 @@
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Persistence;
+using MIN.Core.Services.Contracts.Interfaces.Roles;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Core.DI.FeatureCollection;
@@ -31,4 +32,10 @@ public interface ICoreFeatureCollection
 
     /// <inheritdoc cref="IIdentityService"/>
     IIdentityService IdentityService { get; }
+
+    /// <inheritdoc cref="IAdminCommandService"/>
+    IAdminCommandService AdminCommands { get; }
+
+    /// <inheritdoc cref="IRoleService"/>
+    IRoleService Roles { get; }
 }

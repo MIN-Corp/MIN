@@ -81,6 +81,8 @@ public class CoreModule : Module
         services.RegisterAsImplementedInterfaces<AdminCommandWhitelist>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<DefaultRemoteCommandExecutor>(ServiceLifetime.Singleton);
 
+        services.RegisterAsImplementedInterfaces<AdminCommandService>(ServiceLifetime.Singleton);
+
         services.RegisterAsImplementedInterfaces<RoomConnectionRegistry>(ServiceLifetime.Singleton);
 
         // Room-scoped
