@@ -7,6 +7,6 @@ namespace MIN.Core.Services.Roles;
 /// </summary>
 public class DefaultRemoteCommandExecutor : IRemoteCommandExecutor
 {
-    Task<string> IRemoteCommandExecutor.ExecuteAsync(string commandLine, CancellationToken cancellationToken)
+    Task<string> IRemoteCommandExecutor.ExecuteAsync(string commandLine, Guid roomId, CancellationToken cancellationToken)
         => Task.FromResult("Удалённое выполнение команд не поддерживается на этом хосте");
 }

@@ -121,9 +121,16 @@ internal sealed class ParticipantJoinHandler : BaseHandler
                     // Роль назначает только хост: восстанавливаем её из сохранённых настроек
                     if (context.Role == Role.Host)
                     {
-                        var settings = roomStore.GetRoom(context.RoomContext.RoomId).LocalRoomSettings;
-                        participant.Role = settings.ParticipantRoles.GetValueOrDefault(participant.Id, ParticipantRole.Member);
-                        participantJoinedMessage.Participant.Role = participant.Role;
+                        var restoredRole = ParticipantRole.Member;
+
+                        if (roomStore.TryGetRoom(context.RoomContext.RoomId, out var hostedRoom)
+                            && hostedRoom.LocalRoomSettings.ParticipantRoles.TryGetValue(participant.Id, out var storedRole))
+                        {
+                            restoredRole = storedRole;
+                        }
+
+                        participant.Role = restoredRole;
+                        participantJoinedMessage.Participant.Role = restoredRole;
                     }
                     else
                     {

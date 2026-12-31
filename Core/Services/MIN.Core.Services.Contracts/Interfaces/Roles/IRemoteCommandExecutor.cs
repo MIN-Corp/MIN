@@ -10,7 +10,7 @@
 public interface IRemoteCommandExecutor
 {
     /// <summary>
-    /// Выполнить командную строку и вернуть её вывод
+    /// Выполнить командную строку в контексте указанной комнаты и вернуть её вывод
     /// </summary>
-    Task<string> ExecuteAsync(string commandLine, CancellationToken cancellationToken = default);
+    Task<string> ExecuteAsync(string commandLine, Guid roomId, CancellationToken cancellationToken = default);
 }

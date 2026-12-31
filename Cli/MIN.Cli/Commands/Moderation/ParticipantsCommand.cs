@@ -52,11 +52,13 @@ public class ParticipantsCommand : ICliCommand
                      .ThenBy(p => p.Name, StringComparer.Ordinal))
         {
             var host = participant.Id == hostId ? "  [хост]" : string.Empty;
+            var admin = room.LocalRoomSettings.ParticipantRoles.TryGetValue(participant.Id, out var role)
+                        && role == ParticipantRole.Admin ? "  [админ]" : string.Empty;
             var status = participant.CurrentStatus == OnlineStatus.Online
                 ? "онлайн"
                 : $"офлайн (был: {participant.LastSeenOnline:dd.MM HH:mm})";
 
-            console.WriteLine($"- {participant.Name} — {status}{host} ({participant.Id})");
+            console.WriteLine($"- {participant.Name} — {status}{host}{admin} ({participant.Id})");
         }
 
         return Task.CompletedTask;

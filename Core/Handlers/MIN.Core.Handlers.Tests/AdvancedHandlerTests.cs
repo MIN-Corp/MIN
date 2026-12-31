@@ -372,7 +372,12 @@ public class AdvancedHandlerTests : IDisposable
         var handler = factory.GetHandler(MessageTypeTag.RoomJoinRequest);
 
         // Act
-        var result = await handler.HandleAsync(new RoomJoinRequestMessage { SenderId = Guid.NewGuid(), PasswordHash = "600000:wrong==" }, CreateContext(Role.Host));
+        var result = await handler.HandleAsync(new RoomJoinRequestMessage
+            {
+                SenderId = Guid.NewGuid(),
+                PasswordHash = "600000:wrong=="
+            },
+            CreateContext(Role.Host));
 
         // Assert
         result.ErrorMessage.Should().Contain("пароль");
@@ -393,7 +398,12 @@ public class AdvancedHandlerTests : IDisposable
         var handler = factory.GetHandler(MessageTypeTag.RoomJoinRequest);
 
         // Act
-        var result = await handler.HandleAsync(new RoomJoinRequestMessage { SenderId = Guid.NewGuid(), PasswordHash = "600000:stored==" }, CreateContext(Role.Host));
+        var result = await handler.HandleAsync(new RoomJoinRequestMessage
+            {
+                SenderId = Guid.NewGuid(),
+                PasswordHash = "600000:stored=="
+            },
+            CreateContext(Role.Host));
 
         // Assert
         result.Response.Should().BeOfType<RoomJoinResponseMessage>();
@@ -412,7 +422,11 @@ public class AdvancedHandlerTests : IDisposable
         var handler = factory.GetHandler(MessageTypeTag.RoomJoinRequest);
 
         // Act
-        var result = await handler.HandleAsync(new RoomJoinRequestMessage { SenderId = Guid.NewGuid() }, CreateContext(Role.Host));
+        var result = await handler.HandleAsync(new RoomJoinRequestMessage
+            {
+                SenderId = Guid.NewGuid()
+            },
+            CreateContext(Role.Host));
 
         // Assert
         result.CriticalErrorForConnection.Should().BeTrue();
@@ -433,7 +447,12 @@ public class AdvancedHandlerTests : IDisposable
         var handler = factory.GetHandler(MessageTypeTag.RoomJoinRequest);
 
         // Act
-        var result = await handler.HandleAsync(new RoomJoinRequestMessage { SenderId = Guid.NewGuid(), PasswordHash = "600000:wrong==" }, CreateContext(Role.Host));
+        var result = await handler.HandleAsync(new RoomJoinRequestMessage
+            {
+                SenderId = Guid.NewGuid(),
+                PasswordHash = "600000:wrong=="
+            },
+            CreateContext(Role.Host));
 
         // Assert
         result.ErrorMessage.Should().Contain("пароль");
@@ -489,7 +508,15 @@ public class AdvancedHandlerTests : IDisposable
         var participant = new Participant { Id = Guid.NewGuid(), Name = "Вернувшийся", CurrentStatus = OnlineStatus.Offline };
         roomContext.Participants.AddParticipant(participant);
         var handler = factory.GetHandler(MessageTypeTag.ParticipantJoined);
-        var message = new ParticipantJoinedMessage { Participant = new Participant { Id = participant.Id, Name = "Вернувшийся" }, SenderId = participant.Id };
+        var message = new ParticipantJoinedMessage
+        {
+            Participant = new Participant
+            {
+                Id = participant.Id,
+                Name = "Вернувшийся"
+            },
+            SenderId = participant.Id
+        };
 
         // Act
         await handler.HandleAsync(message, CreateContext(Role.Host));
@@ -498,6 +525,45 @@ public class AdvancedHandlerTests : IDisposable
         participant.CurrentStatus.Should().Be(OnlineStatus.Online);
         await capture.WaitAsync();
         capture.Events.Single().IsRejoin.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Повторный вход администратора восстанавливает его роль на хосте
+    /// </summary>
+    [Fact]
+    public async Task ParticipantJoinedRejoinShouldRestoreAdminRoleOnHost()
+    {
+        // Arrange
+        var participant = new Participant
+        {
+            Id = Guid.NewGuid(),
+            Name = "Админ",
+            CurrentStatus = OnlineStatus.Offline,
+            Role = ParticipantRole.Member
+        };
+        var room = new Room
+        {
+            Id = roomId,
+            Name = "Комната",
+            HostParticipant = new ParticipantInfo { Id = selfId },
+            CurrentParticipants = [participant],
+        };
+        room.LocalRoomSettings.ParticipantRoles[participant.Id] = ParticipantRole.Admin;
+        factory.RoomStore.Register(room);
+        var handler = factory.GetHandler(MessageTypeTag.ParticipantJoined);
+        var message = new ParticipantJoinedMessage
+        {
+            Participant = new Participant { Id = participant.Id, Name = "Админ" },
+            SenderId = participant.Id
+        };
+
+        // Act
+        await handler.HandleAsync(message, CreateContext(Role.Host));
+
+        // Assert
+        roomContext.Participants.TryGetParticipantById(participant.Id, out var stored).Should().BeTrue();
+        stored!.Role.Should().Be(ParticipantRole.Admin);
+        message.Participant.Role.Should().Be(ParticipantRole.Admin);
     }
 
     /// <summary>

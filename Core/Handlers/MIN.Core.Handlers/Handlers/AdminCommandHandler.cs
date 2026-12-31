@@ -100,7 +100,7 @@ internal sealed class AdminCommandHandler : BaseHandler
 
         try
         {
-            output = await executor.ExecuteAsync(commandMessage.Command, context.CancellationToken);
+            output = await executor.ExecuteAsync(commandMessage.Command, roomId, context.CancellationToken);
         }
         catch (Exception ex)
         {

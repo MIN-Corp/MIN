@@ -58,7 +58,7 @@ public class AdminCommandHandlerTests : IDisposable
     {
         // Arrange
         factory.RemoteExecutor
-            .Setup(e => e.ExecuteAsync("kick Bob", It.IsAny<CancellationToken>()))
+            .Setup(e => e.ExecuteAsync("kick Bob", roomId, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Кикнут Bob");
         var handler = factory.GetHandler(MessageTypeTag.AdminCommand);
 
@@ -111,7 +111,9 @@ public class AdminCommandHandlerTests : IDisposable
         var response = result.Response.Should().BeOfType<AdminCommandResponseMessage>().Subject;
         response.IsSuccess.Should().BeFalse();
         response.Output.Should().Contain("недоступна удалённо");
-        factory.RemoteExecutor.Verify(e => e.ExecuteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        factory.RemoteExecutor.Verify(
+            e => e.ExecuteAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     /// <summary>
