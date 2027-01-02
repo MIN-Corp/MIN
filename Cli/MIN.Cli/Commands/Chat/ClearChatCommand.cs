@@ -1,5 +1,6 @@
 ﻿using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 
 namespace MIN.Cli.Commands.Chat;
 
@@ -8,16 +9,16 @@ namespace MIN.Cli.Commands.Chat;
 /// </summary>
 public class ClearChatCommand : ICliCommand
 {
-    private readonly IChatMessageService chatMessageService;
+    private readonly IMessageService messageService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ClearChatCommand"/>
     /// </summary>
-    public ClearChatCommand(IChatMessageService chatMessageService, IRoomSelection selection, IConsole console)
+    public ClearChatCommand(IMessageService messageService, IRoomSelection selection, IConsole console)
     {
-        this.chatMessageService = chatMessageService;
+        this.messageService = messageService;
         this.selection = selection;
         this.console = console;
     }
@@ -36,7 +37,7 @@ public class ClearChatCommand : ICliCommand
             return;
         }
 
-        await chatMessageService.ClearMessageHistoryAsync(roomId, ct);
+        await messageService.ClearMessageHistoryAsync(roomId, ct);
         console.WriteLine("История сообщений очищена");
     }
 }

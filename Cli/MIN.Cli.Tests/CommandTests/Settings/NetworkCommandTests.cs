@@ -1,13 +1,14 @@
 ﻿using FluentAssertions;
 using MIN.Cli.Commands.Settings;
 using MIN.Cli.Contracts.Exceptions;
-using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Models;
+using MIN.Discovery.Services.Contracts.Interfaces;
 using Moq;
 using Xunit;
 
@@ -19,10 +20,11 @@ namespace MIN.Cli.Tests.CommandTests.Settings;
 public class NetworkCommandTests
 {
     private readonly CommandFixture fixture = new();
-    private readonly Mock<IChatRoomService> chatRoomService = new();
+    private readonly Mock<IRoomService> chatRoomService = new();
+    private readonly Mock<IDiscoveryService> discoveryService = new();
 
     private ICliCommand CreateCommand() =>
-        new NetworkCommand(chatRoomService.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
+        new NetworkCommand(chatRoomService.Object, discoveryService.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);
 
     /// <summary>
     /// Создать хостовую комнату с сохранёнными сетевыми настройками
@@ -64,6 +66,10 @@ public class NetworkCommandTests
 
         chatRoomService.Verify(s => s.UpdateNetworkOutOfSettings(
             It.Is<MIN.Core.Entities.Contracts.Models.RoomInfo>(ri => ri.Id == room.Id),
+            It.Is<NetworkOptions>(no => no.PrefferredPort == 7000),
+            It.IsAny<CancellationToken>()), Times.Once);
+        discoveryService.Verify(s => s.ManageDiscoveryOutOfSettings(
+            It.Is<MIN.Core.Entities.Contracts.Models.RoomInfo>(ri => ri.Id == room.Id),
             It.IsAny<IEnumerable<IEndpoint>>(),
             It.Is<NetworkOptions>(no => no.PrefferredPort == 7000),
             It.Is<NetworkOptions>(old => old.PrefferredPort == 5550),
@@ -82,6 +88,10 @@ public class NetworkCommandTests
         await CreateCommand().ExecuteAsync(["discovery", "on"], CancellationToken.None);
 
         chatRoomService.Verify(s => s.UpdateNetworkOutOfSettings(
+            It.IsAny<MIN.Core.Entities.Contracts.Models.RoomInfo>(),
+            It.Is<NetworkOptions>(no => no.EnableLocalDiscovery),
+            It.IsAny<CancellationToken>()), Times.Once);
+        discoveryService.Verify(s => s.ManageDiscoveryOutOfSettings(
             It.IsAny<MIN.Core.Entities.Contracts.Models.RoomInfo>(),
             It.IsAny<IEnumerable<IEndpoint>>(),
             It.Is<NetworkOptions>(no => no.EnableLocalDiscovery),
@@ -102,7 +112,13 @@ public class NetworkCommandTests
 
         // Assert
         await act.Should().ThrowAsync<CliArgsException>().WithMessage("*1..65535*");
+
         chatRoomService.Verify(s => s.UpdateNetworkOutOfSettings(
+            It.IsAny<MIN.Core.Entities.Contracts.Models.RoomInfo>(),
+            It.IsAny<NetworkOptions>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+
+        discoveryService.Verify(s => s.ManageDiscoveryOutOfSettings(
             It.IsAny<MIN.Core.Entities.Contracts.Models.RoomInfo>(),
             It.IsAny<IEnumerable<IEndpoint>>(),
             It.IsAny<NetworkOptions>(),

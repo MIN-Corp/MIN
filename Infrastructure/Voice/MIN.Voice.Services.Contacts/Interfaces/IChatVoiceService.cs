@@ -1,7 +1,7 @@
-﻿namespace MIN.Chat.Services.Contracts.Interfaces;
+﻿namespace MIN.Voice.Services.Contacts.Interfaces;
 
 /// <summary>
-/// Сервис для работы с звонками
+/// Сервис для работы со звонками
 /// </summary>
 public interface IChatVoiceService
 {

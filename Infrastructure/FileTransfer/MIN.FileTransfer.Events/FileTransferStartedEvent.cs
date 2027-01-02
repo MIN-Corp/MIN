@@ -1,7 +1,7 @@
 ﻿using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Contracts.Models;
-using MIN.FileTransfer.Services.Contracts.Models.Enums;
+using MIN.FileTransfer.Messaging.Enums;
 
 namespace MIN.FileTransfer.Events;
 

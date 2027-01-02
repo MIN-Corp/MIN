@@ -1,6 +1,6 @@
 ﻿using MIN.FileTransfer.Messaging;
 
-namespace MIN.Chat.Services.Contracts.Interfaces;
+namespace MIN.FileTransfer.Services.Contracts.Interfaces;
 
 /// <summary>
 /// Сервис для работы с файлами в чате

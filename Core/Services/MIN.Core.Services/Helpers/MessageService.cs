@@ -1,16 +1,16 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Identity.Contracts.Interfaces;
+﻿using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Messaging.Stateless.RoomRelated.History;
 using MIN.Core.Messaging.Stateless.RoomRelated.Messages;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 
-namespace MIN.Chat.Services;
+namespace MIN.Core.Services.Helpers;
 
-/// <inheritdoc cref="IChatMessageService"/>
-public sealed class ChatMessageService : IChatMessageService
+/// <inheritdoc cref="IMessageService"/>
+public sealed class MessageService : IMessageService
 {
     private readonly IRoomFactory roomFactory;
     private readonly IRoomConnectionRegistry registry;
@@ -18,9 +18,9 @@ public sealed class ChatMessageService : IChatMessageService
     private readonly IIdentityService identityService;
 
     /// <summary>
-    /// Инициализирует новый экземпляр <see cref="ChatMessageService"/>
+    /// Инициализирует новый экземпляр <see cref="MessageService"/>
     /// </summary>
-    public ChatMessageService(IRoomFactory roomFactory,
+    public MessageService(IRoomFactory roomFactory,
         IRoomConnectionRegistry registry,
         IMessageRouter messageRouter,
         IIdentityService identityService)
@@ -31,7 +31,7 @@ public sealed class ChatMessageService : IChatMessageService
         this.identityService = identityService;
     }
 
-    async Task IChatMessageService.EditTextMessageAsync(Guid roomId, Guid messageId, string newContent, CancellationToken cancellationToken)
+    async Task IMessageService.EditTextMessageAsync(Guid roomId, Guid messageId, string newContent, CancellationToken cancellationToken)
     {
         var context = roomFactory.GetRoomContext(roomId)
             ?? throw new InvalidOperationException("Комната не нашлась");
@@ -51,13 +51,13 @@ public sealed class ChatMessageService : IChatMessageService
         }, roomId, identityService.SelfParticipant.Id, cancellationToken);
     }
 
-    async Task IChatMessageService.DeleteMessageAsync(Guid roomId, Guid messageId, CancellationToken cancellationToken)
+    async Task IMessageService.DeleteMessageAsync(Guid roomId, Guid messageId, CancellationToken cancellationToken)
         => await messageRouter.RouteAsync(new MessageDeleteMessage
         {
             MessageIdToDelete = messageId,
         }, roomId, identityService.SelfParticipant.Id, cancellationToken);
 
-    async Task IChatMessageService.ClearMessageHistoryAsync(Guid roomId, CancellationToken cancellationToken)
+    async Task IMessageService.ClearMessageHistoryAsync(Guid roomId, CancellationToken cancellationToken)
     {
         var context = roomFactory.GetRoomContext(roomId)
             ?? throw new InvalidOperationException("Комната не нашлась");

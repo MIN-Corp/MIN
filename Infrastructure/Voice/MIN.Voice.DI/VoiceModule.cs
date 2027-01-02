@@ -29,6 +29,7 @@ public class VoiceModule : Module
         services.RegisterAsImplementedInterfaces<VoiceCallStateService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<VoiceDataTransmitter>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<MuteService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<ChatVoiceService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<VoiceFeatureCollection>(ServiceLifetime.Singleton);
     }
 }

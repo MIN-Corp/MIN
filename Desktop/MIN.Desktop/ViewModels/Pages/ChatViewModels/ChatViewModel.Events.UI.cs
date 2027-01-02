@@ -260,9 +260,9 @@ public partial class ChatViewModel
     [RelayCommand]
     private async Task StartSessionClick()
     {
-        await featureCollection.Chat.ChatSessionService.ScanDownloadedSessions(roomCts.Token);
+        await featureCollection.Sessions.Scanner.ScanAsync(roomCts.Token);
 
-        if (!IsHost && featureCollection.Sessions.SessionScanner.DownloadedSessions.Count == 0)
+        if (!IsHost && featureCollection.Sessions.Scanner.DownloadedSessions.Count == 0)
         {
             InAppNotifier.Info("У вас не установлена ни одна сессия!");
             return;
@@ -321,7 +321,7 @@ public partial class ChatViewModel
     [RelayCommand]
     private async Task DemonstrateScreen()
     {
-        var ownDemo = featureCollection.ScreenDemo.ScreenDemoState.GetOwnDemo(RoomId, localParticipant.Id);
+        var ownDemo = featureCollection.ScreenDemo.State.GetOwnDemo(RoomId, localParticipant.Id);
 
         if (ownDemo != null)
         {
@@ -336,7 +336,7 @@ public partial class ChatViewModel
             return;
         }
 
-        await featureCollection.Chat.ChatScreenDemoService.StartDemoAsync(RoomId, picked.SelectedSource, picked.WithSound, roomCts.Token);
+        await featureCollection.ScreenDemo.Chat.StartDemoAsync(RoomId, picked.SelectedSource, picked.WithSound, roomCts.Token);
     }
 
     /// <summary>
@@ -376,7 +376,7 @@ public partial class ChatViewModel
     /// </summary>
     private void UpdateActiveStream()
     {
-        var activeDemos = featureCollection.ScreenDemo.ScreenDemoState.GetActiveDemos(RoomId);
+        var activeDemos = featureCollection.ScreenDemo.State.GetActiveDemos(RoomId);
         var selfId = localParticipant.Id;
 
         foreach (var card in VoiceChatParticipants)
@@ -412,8 +412,8 @@ public partial class ChatViewModel
         ActiveStreamViewModel?.Dispose();
 
         ActiveStreamViewModel = isOwn
-            ? new ScreenDemoStreamViewModel(RoomId, subRoomId, activeCard.ParticipantId, featureCollection.ScreenDemo.ScreenDemoTransmitter)
-            : new ScreenDemoStreamViewModel(RoomId, subRoomId, activeCard.ParticipantId, featureCollection.ScreenDemo.ScreenDemoPlayback);
+            ? new ScreenDemoStreamViewModel(RoomId, subRoomId, activeCard.ParticipantId, featureCollection.ScreenDemo.Transmitter)
+            : new ScreenDemoStreamViewModel(RoomId, subRoomId, activeCard.ParticipantId, featureCollection.ScreenDemo.Playback);
     }
 
     [RelayCommand]
@@ -522,15 +522,22 @@ public partial class ChatViewModel
                     _ => room.HasPassword,
                 };
 
-                await featureCollection.Chat.ChatRoomService.UpdateNetworkOutOfSettings(editFormResult.Room,
-                    room.ConnectionAddresses, editFormResult.NetworkOptions, room.LocalRoomSettings.NetworkOptions, updatingRoomCts.Token);
+                await featureCollection.Core.Room.UpdateNetworkOutOfSettings(editFormResult.Room,
+                    editFormResult.NetworkOptions,
+                    updatingRoomCts.Token);
+
+                await featureCollection.Discovery.Service.ManageDiscoveryOutOfSettings(editFormResult.Room,
+                    room.ConnectionAddresses,
+                    editFormResult.NetworkOptions,
+                    room.LocalRoomSettings.NetworkOptions,
+                    updatingRoomCts.Token);
 
                 if (editFormResult.Room.Name != room.Name
                     || editFormResult.Room.MaximumParticipants != room.MaximumParticipants
                     || editFormResult.Room.Limits != room.Limits
                     || editFormResult.Room.Rules != room.Rules)
                 {
-                    await featureCollection.Chat.ChatRoomService.SendUpdatedRoomInfoAsync(editFormResult.Room, room.ConnectionAddresses, updatingRoomCts.Token);
+                    await featureCollection.Core.Room.SendUpdatedRoomInfoAsync(editFormResult.Room, room.ConnectionAddresses, updatingRoomCts.Token);
                 }
 
                 room.Rules = editFormResult.Room.Rules;

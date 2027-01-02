@@ -15,6 +15,7 @@ using MIN.Core.Messaging;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Protocol.Services;
 using MIN.Core.Serialization.Json;
+using MIN.Core.Services.Helpers;
 using MIN.Core.Services.Lifecycle;
 using MIN.Core.Services.Messaging;
 using MIN.Core.Services.Moderation;
@@ -62,6 +63,9 @@ public class CoreModule : Module
         services.RegisterAsImplementedInterfaces<HeaderManager>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomLifecycleManager>(ServiceLifetime.Singleton);
+
+        services.RegisterAsImplementedInterfaces<RoomService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<MessageService>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomFactory>(ServiceLifetime.Singleton);
 

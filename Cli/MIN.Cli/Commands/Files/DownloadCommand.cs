@@ -1,8 +1,8 @@
 ﻿using MIN.Cli.Contracts.Interfaces;
-using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Attributes;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Stores.Contracts.Interfaces;
+using MIN.FileTransfer.Services.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Files;
 

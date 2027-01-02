@@ -1,6 +1,6 @@
 ﻿using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Messages;
-using MIN.FileTransfer.Services.Contracts.Models.Enums;
+using MIN.FileTransfer.Messaging.Enums;
 
 namespace MIN.FileTransfer.Messaging;
 

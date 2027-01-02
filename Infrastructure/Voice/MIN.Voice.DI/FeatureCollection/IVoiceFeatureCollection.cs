@@ -12,4 +12,7 @@ public interface IVoiceFeatureCollection
 
     /// <inheritdoc cref="IVoicePlaybackService"/>
     IVoicePlaybackService VoicePlayback { get; }
+
+    /// <inheritdoc cref="IChatVoiceService"/>
+    IChatVoiceService Chat { get; }
 }

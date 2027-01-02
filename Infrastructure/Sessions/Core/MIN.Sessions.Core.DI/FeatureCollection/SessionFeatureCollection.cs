@@ -6,13 +6,17 @@ namespace MIN.Sessions.Core.DI.FeatureCollection;
 public class SessionFeatureCollection : ISessionFeatureCollection
 {
     /// <inheritdoc cref="ISessionScanner"/>
-    public ISessionScanner SessionScanner { get; }
+    public ISessionScanner Scanner { get; }
+
+    /// <inheritdoc cref="IChatSessionService"/>
+    public IChatSessionService Chat { get; }
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="SessionFeatureCollection"/>
     /// </summary>
-    public SessionFeatureCollection(ISessionScanner sessionScanner)
+    public SessionFeatureCollection(ISessionScanner scanner, IChatSessionService chat)
     {
-        SessionScanner = sessionScanner;
+        Scanner = scanner;
+        Chat = chat;
     }
 }

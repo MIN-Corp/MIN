@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Common\MIN.Tests.Common\MIN.Tests.Common.csproj" />
-    <ProjectReference Include="..\MIN.FileTransfer.Services\MIN.FileTransfer.Services.csproj" />
+    <ProjectReference Include="..\MIN.FileTransfer.DI\MIN.FileTransfer.DI.csproj" />
   </ItemGroup>
 
 </Project>

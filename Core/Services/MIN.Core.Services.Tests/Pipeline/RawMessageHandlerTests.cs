@@ -4,7 +4,7 @@ using MIN.Core.Headers.Services;
 using MIN.Core.Services.Contracts.Events;
 using MIN.Core.Services.Contracts.Interfaces.Pipeline;
 using MIN.Core.Services.Pipeline;
-using MIN.Core.Services.Tests.Helpers;
+using MIN.Core.Services.Tests.Fixture;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Transport.Contracts.Events;

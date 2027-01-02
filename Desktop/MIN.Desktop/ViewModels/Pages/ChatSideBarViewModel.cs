@@ -546,7 +546,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
                 try
                 {
-                    await featureCollection.Chat.ChatRoomService.KickParticipantAsync(roomId,
+                    await featureCollection.Core.Room.KickParticipantAsync(roomId,
                         participant.Id, kickVm!.Reason, appCts.Token);
                 }
                 catch (Exception ex)
@@ -557,7 +557,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
             card.OnBanParticipantClicked += async void (_) =>
             {
-                var ipKnown = featureCollection.Chat.ChatRoomService.ParticipantIpAddressIsKnown(roomId, participant.Id);
+                var ipKnown = featureCollection.Core.Room.ParticipantIpAddressIsKnown(roomId, participant.Id);
                 var banVm = await dialogService.ShowDialogAsync<ParticipantBanViewModel>(x => x.InitializeForBan(participant.Name, ipKnown));
 
                 if (banVm! != true)
@@ -567,7 +567,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
                 try
                 {
-                    await featureCollection.Chat.ChatRoomService.BanParticipantAsync(roomId,
+                    await featureCollection.Core.Room.BanParticipantAsync(roomId,
                         participant.Id, participant.Name, banVm!.Reason, banVm.SelectedValue, banVm.BanByIp, appCts.Token);
                 }
                 catch (Exception ex)
@@ -586,7 +586,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
                 await dialogService.ShowSingleAsync<HostConsoleViewModel>(x =>
                 {
                     x.Init(roomId);
-                    x.OnCommandSent = command => featureCollection.Core.AdminCommands.SendCommandAsync(roomId, command, appCts.Token);
+                    x.OnCommandSent = command => featureCollection.Core.Admin.SendCommandAsync(roomId, command, appCts.Token);
                 });
 
             card.OnGrantAdminClicked += async void (_) =>

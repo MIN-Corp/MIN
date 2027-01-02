@@ -1,7 +1,7 @@
-﻿using MIN.Sessions.Core.Messaging.OutOfSubRoom;
-using MIN.Sessions.Core.Services.Contracts.Models;
+﻿using MIN.Sessions.Core.Messaging.Models;
+using MIN.Sessions.Core.Messaging.OutOfSubRoom;
 
-namespace MIN.Chat.Services.Contracts.Interfaces;
+namespace MIN.Sessions.Core.Services.Contracts.Interfaces;
 
 /// <summary>
 /// Сервис для работы с сессиями в чате
@@ -17,11 +17,6 @@ public interface IChatSessionService
     /// Запросить вход в сессию
     /// </summary>
     Task SendSessionJoinRequest(Guid roomId, SessionReadyMessage sessionReadyMessage, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Просканировать загруженные сессии
-    /// </summary>
-    Task ScanDownloadedSessions(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Создать и захостить туннельную сессию

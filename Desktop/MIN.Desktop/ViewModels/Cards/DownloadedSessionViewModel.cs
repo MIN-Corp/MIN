@@ -7,7 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Base;
-using MIN.Sessions.Core.Services.Contracts.Enums;
+using MIN.Sessions.Core.Messaging.Enums;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Services.Contracts.Models;
 
 namespace MIN.Desktop.ViewModels.Cards;

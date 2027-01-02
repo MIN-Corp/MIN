@@ -121,7 +121,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
             return;
         }
 
-        localParticipant = featureCollection.Core.IdentityService.SelfParticipant.ToParticipantInfo();
+        localParticipant = featureCollection.Core.Identity.SelfParticipant.ToParticipantInfo();
 
         OnNavigatedTo = ActionOnNavigatedTo;
         OnNavigatedFrom = ActionOnNavigatedFrom;
@@ -155,7 +155,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
         lastChatMessage = null;
         lastPrivateChatParticipantId = null;
 
-        var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
+        var context = featureCollection.Core.Factory.GetOrCreateContext(RoomId);
         var lastHistory = context.Messages.GetRecentHistory().ToList();
         var cards = await RenderMessagesToBufferAsync(lastHistory, appendOnTop: false);
 
@@ -280,7 +280,7 @@ public partial class ChatViewModel : ValidatingRoutableViewModelBase
     {
         if (IsHost)
         {
-            await featureCollection.Discovery.DiscoveryService.StopDiscoveryAsync(RoomId);
+            await featureCollection.Discovery.Service.StopDiscoveryAsync(RoomId);
             if (asForget)
             {
                 await featureCollection.Core.Lifecycle.ForgetHostingAsync(RoomId);

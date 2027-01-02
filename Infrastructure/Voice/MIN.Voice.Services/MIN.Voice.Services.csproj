@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Audio\MIN.Audio.Services\MIN.Audio.Services.csproj" />
+    <ProjectReference Include="..\..\..\Helpers\Audio\MIN.Audio.Services\MIN.Audio.Services.csproj" />
     <ProjectReference Include="..\MIN.Voice.Events\MIN.Voice.Events.csproj" />
   </ItemGroup>
 

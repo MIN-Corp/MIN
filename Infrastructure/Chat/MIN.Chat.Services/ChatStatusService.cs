@@ -23,12 +23,8 @@ public sealed class ChatStatusService : IChatStatusService
     }
 
     async Task IChatStatusService.SendSelfOnlineStatusChangedAsync(Guid roomId, OnlineStatus newStatus, CancellationToken cancellationToken)
-    {
-        var message = new OnlineStatusChangedMessage
+        => await messageRouter.RouteAsync(new OnlineStatusChangedMessage
         {
-            Status = newStatus,
-        };
-
-        await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);
-    }
+            Status = newStatus
+        }, roomId, identityService.SelfParticipant.Id, cancellationToken);
 }

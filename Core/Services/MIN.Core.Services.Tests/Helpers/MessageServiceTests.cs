@@ -1,36 +1,36 @@
 ﻿using FluentAssertions;
 using MIN.Chat.Messaging;
-using MIN.Chat.Services;
-using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Core.Messaging.Stateless.RoomRelated.History;
 using MIN.Core.Messaging.Stateless.RoomRelated.Messages;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Core.Services.Helpers;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
 using MIN.Tests.Common;
 using Moq;
 using Xunit;
 
-namespace MIN.Chat.Tests;
+namespace MIN.Core.Services.Tests.Helpers;
 
 /// <summary>
-/// Тесты на <see cref="ChatMessageService"/>
+/// Тесты на <see cref="MessageService"/>
 /// </summary>
-public class ChatMessageServiceTests : IDisposable
+public class MessageServiceTests : IDisposable
 {
     private readonly TestRoomFactory rooms = new();
     private readonly IRoomConnectionRegistry registry = new RoomConnectionRegistry();
     private readonly Mock<IMessageRouter> router = new();
     private readonly TestIdentityService identity = new();
-    private readonly IChatMessageService service;
+    private readonly IMessageService service;
     private readonly Guid roomId = Guid.NewGuid();
 
     /// <summary>
-    /// Инициализирует новый экземпляр <see cref="ChatMessageServiceTests"/>
+    /// Инициализирует новый экземпляр <see cref="MessageServiceTests"/>
     /// </summary>
-    public ChatMessageServiceTests()
+    public MessageServiceTests()
     {
-        service = new ChatMessageService(rooms.Factory, registry, router.Object, identity);
+        service = new MessageService(rooms.Factory, registry, router.Object, identity);
     }
 
     /// <summary>

@@ -1,10 +1,10 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Entities.Contracts.Enums;
+﻿using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Extensions;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Stateless.RoomRelated.History;
 using MIN.Core.Messaging.Stateless.RoomRelated.RoomInfo;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
@@ -14,12 +14,11 @@ using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Transport.Contracts.Enum;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Models;
-using MIN.Discovery.Services.Contracts.Interfaces;
 
-namespace MIN.Chat.Services;
+namespace MIN.Core.Services.Helpers;
 
-/// <inheritdoc cref="IChatRoomService"/>
-public sealed class ChatRoomService : IChatRoomService
+/// <inheritdoc cref="IRoomService"/>
+public sealed class RoomService : IRoomService
 {
     private readonly IMessageRouter messageRouter;
     private readonly IRoomConnectionRegistry registry;
@@ -27,19 +26,17 @@ public sealed class ChatRoomService : IChatRoomService
     private readonly IRoomFactory roomFactory;
     private readonly INetworkErrorHandler networkErrorHandler;
     private readonly IBanService banService;
-    private readonly IDiscoveryService discoveryService;
     private readonly IIdentityService identityService;
 
     /// <summary>
-    /// Инициализирует новый экземпляр <see cref="ChatRoomService"/>
+    /// Инициализирует новый экземпляр <see cref="RoomService"/>
     /// </summary>
-    public ChatRoomService(IMessageRouter messageRouter,
+    public RoomService(IMessageRouter messageRouter,
         IRoomConnectionRegistry registry,
         IRoomLifecycleManager lifecycleManager,
         IRoomFactory roomFactory,
         INetworkErrorHandler networkErrorHandler,
         IBanService banService,
-        IDiscoveryService discoveryService,
         IIdentityService identityService)
     {
         this.messageRouter = messageRouter;
@@ -48,11 +45,10 @@ public sealed class ChatRoomService : IChatRoomService
         this.roomFactory = roomFactory;
         this.networkErrorHandler = networkErrorHandler;
         this.banService = banService;
-        this.discoveryService = discoveryService;
         this.identityService = identityService;
     }
 
-    async Task IChatRoomService.KickParticipantAsync(Guid roomId, Guid participantId, string reason, CancellationToken cancellationToken)
+    async Task IRoomService.KickParticipantAsync(Guid roomId, Guid participantId, string reason, CancellationToken cancellationToken)
     {
         if (!registry.IsHosting(roomId))
         {
@@ -70,7 +66,7 @@ public sealed class ChatRoomService : IChatRoomService
         await networkErrorHandler.SendErrorAsync(reason, participantId, roomId, critical: true);
     }
 
-    async Task IChatRoomService.SendChatHistoryRequest(Guid roomId, DateTime? oldestTimestamp, Guid? oldestMessageId, CancellationToken cancellationToken)
+    async Task IRoomService.SendChatHistoryRequest(Guid roomId, DateTime? oldestTimestamp, Guid? oldestMessageId, CancellationToken cancellationToken)
         => await messageRouter.RouteAsync(new ChatHistoryRequestMessage
         {
             OldestTimestamp = oldestTimestamp,
@@ -78,7 +74,7 @@ public sealed class ChatRoomService : IChatRoomService
             PageSize = StoreConstants.MessagesPageSize,
         }, roomId, identityService.SelfParticipant.Id, cancellationToken);
 
-    async Task IChatRoomService.SendUpdatedRoomInfoAsync(RoomInfo updatedRoomInfo, IEnumerable<IEndpoint> endpoints, CancellationToken cancellationToken)
+    async Task IRoomService.SendUpdatedRoomInfoAsync(RoomInfo updatedRoomInfo, IEnumerable<IEndpoint> endpoints, CancellationToken cancellationToken)
     {
         var roomId = updatedRoomInfo.Id;
 
@@ -94,31 +90,10 @@ public sealed class ChatRoomService : IChatRoomService
         }, roomId, identityService.SelfParticipant.Id, cancellationToken);
     }
 
-    /// <inheritdoc />
-    public async Task ManageDiscoveryOutOfSettings(RoomInfo room, IEnumerable<IEndpoint> endpoints, NetworkOptions newNetworkOptions, NetworkOptions? oldNetworkOptions, CancellationToken cancellationToken)
-    {
-        // ON
-        if ((oldNetworkOptions == null && newNetworkOptions.EnableLocalDiscovery)
-            || (oldNetworkOptions.HasValue && newNetworkOptions.EnableLocalDiscovery && !oldNetworkOptions.Value.EnableLocalDiscovery))
-        {
-            await discoveryService.StartDiscoveryAsync(room, endpoints, cancellationToken);
-        }
-        // OFF
-        else if (oldNetworkOptions.HasValue && !newNetworkOptions.EnableLocalDiscovery && oldNetworkOptions.Value.EnableLocalDiscovery)
-        {
-            await discoveryService.StopDiscoveryAsync(room.Id);
-        }
+    async Task IRoomService.UpdateNetworkOutOfSettings(RoomInfo room, NetworkOptions newNetworkOptions, CancellationToken cancellationToken)
+        => await lifecycleManager.UpdateNetworkOptions(room.Id, newNetworkOptions, cancellationToken);
 
-        // TODO: Make discovery type of web and lan
-    }
-
-    async Task IChatRoomService.UpdateNetworkOutOfSettings(RoomInfo room, IEnumerable<IEndpoint> endpoints, NetworkOptions newNetworkOptions, NetworkOptions? oldNetworkOptions, CancellationToken cancellationToken)
-    {
-        await ManageDiscoveryOutOfSettings(room, endpoints, newNetworkOptions, oldNetworkOptions, cancellationToken);
-        await lifecycleManager.UpdateNetworkOptions(room.Id, newNetworkOptions, cancellationToken);
-    }
-
-    async Task IChatRoomService.BanParticipantAsync(Guid roomId, Guid participantId, string participantName, string reason, BanDuration duration, bool alsoBanIp, CancellationToken cancellationToken)
+    async Task IRoomService.BanParticipantAsync(Guid roomId, Guid participantId, string participantName, string reason, BanDuration duration, bool alsoBanIp, CancellationToken cancellationToken)
     {
         if (!registry.IsHosting(roomId))
         {
@@ -146,22 +121,19 @@ public sealed class ChatRoomService : IChatRoomService
         await networkErrorHandler.SendErrorAsync(ban.GetBanMessage(), participantId, roomId, critical: true);
     }
 
-    Task IChatRoomService.UnbanParticipantAsync(Guid roomId, Guid participantId, CancellationToken cancellationToken)
-    {
-        banService.Unban(roomId, participantId);
-        return Task.CompletedTask;
-    }
+    Task IRoomService.UnbanParticipantAsync(Guid roomId, Guid participantId, CancellationToken cancellationToken)
+        => Task.FromResult(banService.Unban(roomId, participantId));
 
-    Task<BanInfo?> IChatRoomService.UpdateBanAsync(Guid roomId, Guid participantId, string reason, BanDuration duration, bool alsoBanIp, CancellationToken cancellationToken)
+    Task<BanInfo?> IRoomService.UpdateBanAsync(Guid roomId, Guid participantId, string reason, BanDuration duration, bool alsoBanIp, CancellationToken cancellationToken)
         => Task.FromResult(banService.UpdateBan(roomId, participantId, reason, duration.ToUnbanDate(), alsoBanIp));
 
-    bool IChatRoomService.ParticipantIpAddressIsKnown(Guid roomId, Guid participantId)
+    bool IRoomService.ParticipantIpAddressIsKnown(Guid roomId, Guid participantId)
     {
         var context = roomFactory.GetOrCreateContext(roomId);
         return context.Connections.TryGetConnectionIdFromParticipantId(participantId, out var connectionId)
                && context.Connections.TryGetConnectionIp(connectionId, out _);
     }
 
-    Task<IReadOnlyList<BanInfo>> IChatRoomService.GetBannedParticipantsAsync(Guid roomId, CancellationToken cancellationToken)
+    Task<IReadOnlyList<BanInfo>> IRoomService.GetBannedParticipantsAsync(Guid roomId, CancellationToken cancellationToken)
         => Task.FromResult(banService.GetBannedParticipants(roomId));
 }

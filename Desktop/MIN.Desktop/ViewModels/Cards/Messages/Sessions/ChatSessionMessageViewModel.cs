@@ -19,8 +19,8 @@ using MIN.Desktop.ViewModels.Cards.Messages.Base;
 using MIN.Desktop.ViewModels.Modals;
 using MIN.Sessions.Core.DI.FeatureCollection;
 using MIN.Sessions.Core.Events;
+using MIN.Sessions.Core.Messaging.Enums;
 using MIN.Sessions.Core.Messaging.OutOfSubRoom;
-using MIN.Sessions.Core.Services.Contracts.Enums;
 
 namespace MIN.Desktop.ViewModels.Cards.Messages.Sessions;
 
@@ -189,7 +189,7 @@ public partial class ChatSessionMessageViewModel : BaseUpdateableReplyableChatMe
 
         currentAmount = sessionReadyMessage.CurrentParticipantAmount;
         maximumParticipants = sessionReadyMessage.Session.MaximumParticipants;
-        asDownloaded = sessionFeatureCollection.SessionScanner.DownloadedSessions.ContainsKey(sessionReadyMessage.Session.SessionId);
+        asDownloaded = sessionFeatureCollection.Scanner.DownloadedSessions.ContainsKey(sessionReadyMessage.Session.SessionId);
 
         IsTunnel = SessionMessage.Session.Kind == SessionKind.PortTunnel;
 

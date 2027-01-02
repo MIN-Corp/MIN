@@ -3,7 +3,9 @@ using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Stores.Contracts.Interfaces;
+using MIN.Discovery.Services.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Settings;
 
@@ -12,7 +14,8 @@ namespace MIN.Cli.Commands.Settings;
 /// </summary>
 public class NetworkCommand : ICliCommand
 {
-    private readonly IChatRoomService chatRoomService;
+    private readonly IRoomService roomService;
+    private readonly IDiscoveryService discoveryService;
     private readonly IRoomStore roomStore;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
@@ -20,9 +23,14 @@ public class NetworkCommand : ICliCommand
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="NetworkCommand"/>
     /// </summary>
-    public NetworkCommand(IChatRoomService chatRoomService, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public NetworkCommand(IRoomService roomService,
+        IDiscoveryService discoveryService,
+        IRoomStore roomStore,
+        IRoomSelection selection,
+        IConsole console)
     {
-        this.chatRoomService = chatRoomService;
+        this.roomService = roomService;
+        this.discoveryService = discoveryService;
         this.roomStore = roomStore;
         this.selection = selection;
         this.console = console;
@@ -32,26 +40,26 @@ public class NetworkCommand : ICliCommand
 
     string ICliCommand.Description => "Сетевые настройки комнаты";
 
-    string? ICliCommand.Usage => "[port <N> | discovery <on|off>]";
+    string ICliCommand.Usage => "[port <N> | discovery <on|off>]";
 
-    Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
+    async Task ICliCommand.ExecuteAsync(string[] args, CancellationToken ct)
     {
         if (selection.CurrentRoomId is not { } roomId)
         {
             console.WriteLine("Комната не выбрана. Используйте `create`, `use <номер>` или `host`.");
-            return Task.CompletedTask;
+            return;
         }
 
         if (!roomStore.TryGetRoom(roomId, out var room))
         {
             console.WriteLine("Комната не найдена.");
-            return Task.CompletedTask;
+            return;
         }
 
         if (args.Length == 0)
         {
             Show(room);
-            return Task.CompletedTask;
+            return;
         }
 
         var options = room.LocalRoomSettings.NetworkOptions;
@@ -70,7 +78,13 @@ public class NetworkCommand : ICliCommand
                 throw new CliArgsException($"Неизвестный ключ: {args[0]}. Доступно: port, discovery");
         }
 
-        chatRoomService.UpdateNetworkOutOfSettings(new RoomInfo(room), room.ConnectionAddresses, options, room.LocalRoomSettings.NetworkOptions, ct);
+        var roomInfo = new RoomInfo(room);
+        await roomService.UpdateNetworkOutOfSettings(roomInfo, options, ct);
+        await discoveryService.ManageDiscoveryOutOfSettings(roomInfo,
+            room.ConnectionAddresses,
+            options,
+            room.LocalRoomSettings.NetworkOptions,
+            ct);
 
         console.WriteLine("Сетевые настройки обновлены:");
         room.LocalRoomSettings.NetworkOptions = options;
@@ -80,8 +94,6 @@ public class NetworkCommand : ICliCommand
         {
             console.WriteLine("Примечание: новый порт применяется при следующем запуске комнаты (`host`)");
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>

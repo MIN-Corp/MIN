@@ -2,6 +2,7 @@
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Sessions.Core.Events;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Services.Contracts.Interfaces;
 using MIN.Sessions.Core.Services.Contracts.Models;
 
@@ -24,8 +25,8 @@ public class SessionScanner : ISessionScanner
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    private Dictionary<string, Session> downloadedSessions = [];
-    private readonly Dictionary<string, (Session Session, Guid RoomId)> adHocSessions = [];
+    private Dictionary<string, Messaging.Models.Session> downloadedSessions = [];
+    private readonly Dictionary<string, (Messaging.Models.Session Session, Guid RoomId)> adHocSessions = [];
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="SessionScanner"/>

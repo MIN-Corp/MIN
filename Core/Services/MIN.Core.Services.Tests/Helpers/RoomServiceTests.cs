@@ -1,29 +1,26 @@
 ﻿using FluentAssertions;
-using MIN.Chat.Services;
-using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Messaging.Stateless.RoomRelated.History;
 using MIN.Core.Messaging.Stateless.RoomRelated.RoomInfo;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
+using MIN.Core.Services.Helpers;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Transport.Contracts.Enum;
-using MIN.Core.Transport.Contracts.Interfaces;
-using MIN.Core.Transport.Contracts.Models;
-using MIN.Discovery.Services.Contracts.Interfaces;
 using MIN.Tests.Common;
 using Moq;
 using Xunit;
 
-namespace MIN.Chat.Tests;
+namespace MIN.Core.Services.Tests.Helpers;
 
 /// <summary>
-/// Тесты на <see cref="ChatRoomService"/>
+/// Тесты на <see cref="RoomService"/>
 /// </summary>
-public class ChatRoomServiceTests : IDisposable
+public class RoomServiceTests : IDisposable
 {
     private readonly TestRoomFactory rooms = new();
     private readonly IRoomConnectionRegistry registry = new RoomConnectionRegistry();
@@ -31,17 +28,16 @@ public class ChatRoomServiceTests : IDisposable
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
     private readonly Mock<INetworkErrorHandler> errorHandler = new();
     private readonly Mock<IBanService> banService = new();
-    private readonly Mock<IDiscoveryService> discovery = new();
     private readonly TestIdentityService identity = new();
-    private readonly IChatRoomService service;
+    private readonly IRoomService service;
     private readonly Guid roomId = Guid.NewGuid();
 
     /// <summary>
-    /// Инициализирует новый экземпляр <see cref="ChatRoomServiceTests"/>
+    /// Инициализирует новый экземпляр <see cref="RoomServiceTests"/>
     /// </summary>
-    public ChatRoomServiceTests()
+    public RoomServiceTests()
     {
-        service = new ChatRoomService(router.Object, registry, lifecycle.Object, rooms.Factory, errorHandler.Object, banService.Object, discovery.Object, identity);
+        service = new RoomService(router.Object, registry, lifecycle.Object, rooms.Factory, errorHandler.Object, banService.Object, identity);
     }
 
     /// <summary>
@@ -286,42 +282,6 @@ public class ChatRoomServiceTests : IDisposable
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
-    }
-
-    /// <summary>
-    /// Включение обнаружения в настройках запускает discovery
-    /// </summary>
-    [Fact]
-    public async Task EnableDiscoveryShouldStart()
-    {
-        // Arrange
-        var roomInfo = new RoomInfo { Id = roomId };
-        var oldOptions = new NetworkOptions { EnableLocalDiscovery = false };
-        var newOptions = new NetworkOptions { EnableLocalDiscovery = true };
-
-        // Act
-        await service.ManageDiscoveryOutOfSettings(roomInfo, [], newOptions, oldOptions, CancellationToken.None);
-
-        // Assert
-        discovery.Verify(d => d.StartDiscoveryAsync(roomInfo, It.IsAny<IEnumerable<IEndpoint>>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    /// <summary>
-    /// Выключение обнаружения в настройках останавливает discovery
-    /// </summary>
-    [Fact]
-    public async Task DisableDiscoveryShouldStop()
-    {
-        // Arrange
-        var roomInfo = new RoomInfo { Id = roomId };
-        var oldOptions = new NetworkOptions { EnableLocalDiscovery = true };
-        var newOptions = new NetworkOptions { EnableLocalDiscovery = false };
-
-        // Act
-        await service.ManageDiscoveryOutOfSettings(roomInfo, [], newOptions, oldOptions, CancellationToken.None);
-
-        // Assert
-        discovery.Verify(d => d.StopDiscoveryAsync(roomId), Times.Once);
     }
 
     /// <inheritdoc />

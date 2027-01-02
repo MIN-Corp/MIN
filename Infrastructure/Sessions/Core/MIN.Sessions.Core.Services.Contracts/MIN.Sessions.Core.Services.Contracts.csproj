@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MIN.Sessions.Core.Messaging.Contracts\MIN.Sessions.Core.Messaging.Contracts.csproj" />
+    <ProjectReference Include="..\MIN.Sessions.Core.Messaging\MIN.Sessions.Core.Messaging.csproj" />
     <ProjectReference Include="..\Transport\MIN.Sessions.Core.Transport.Contracts\MIN.Sessions.Core.Transport.Contracts.csproj" />
   </ItemGroup>
 

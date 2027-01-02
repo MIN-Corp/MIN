@@ -1,6 +1,6 @@
 ﻿using MIN.ScreenDemo.Services.Contracts.Models;
 
-namespace MIN.Chat.Services.Contracts.Interfaces;
+namespace MIN.ScreenDemo.Services.Contracts.Interfaces;
 
 /// <summary>
 /// Сервис для управления демонстрацией экрана

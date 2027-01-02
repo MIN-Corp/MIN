@@ -1,4 +1,4 @@
-﻿namespace MIN.FileTransfer.Services.Contracts.Models.Enums;
+﻿namespace MIN.FileTransfer.Messaging.Enums;
 
 /// <summary>
 /// Направление передачи файла

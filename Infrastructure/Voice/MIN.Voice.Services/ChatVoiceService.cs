@@ -1,5 +1,4 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Events.Contracts.Interfaces;
+﻿using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
@@ -8,7 +7,7 @@ using MIN.Voice.Events;
 using MIN.Voice.Messaging;
 using MIN.Voice.Services.Contacts.Interfaces;
 
-namespace MIN.Chat.Services;
+namespace MIN.Voice.Services;
 
 /// <inheritdoc cref="IChatVoiceService"/>
 public sealed class ChatVoiceService : IChatVoiceService

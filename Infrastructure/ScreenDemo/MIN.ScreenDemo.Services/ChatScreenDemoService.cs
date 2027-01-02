@@ -1,5 +1,4 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Entities.Contracts.Enums;
+﻿using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
@@ -14,7 +13,7 @@ using MIN.ScreenDemo.Services.Contracts.Interfaces;
 using MIN.ScreenDemo.Services.Contracts.Models;
 using MIN.Voice.Events;
 
-namespace MIN.Chat.Services;
+namespace MIN.ScreenDemo.Services;
 
 /// <inheritdoc cref="IChatScreenDemoService"/>
 public sealed class ChatScreenDemoService : IChatScreenDemoService
@@ -63,7 +62,6 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
     async Task IChatScreenDemoService.StartDemoAsync(Guid roomId, ScreenSourceInfo source, bool withSound, CancellationToken cancellationToken)
     {
         pendingSources[roomId] = (source, withSound);
-
         await SendAsync(new ScreenDemoStartRequestMessage(), roomId, cancellationToken);
     }
 
@@ -148,9 +146,9 @@ public sealed class ChatScreenDemoService : IChatScreenDemoService
         }
     }
 
-
     private async Task SendAsync(IMessage message, Guid roomId, CancellationToken cancellationToken)
         => await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);
+
     private async Task SendBestEffortAsync(IMessage message, Guid roomId, CancellationToken cancellationToken)
     {
         try

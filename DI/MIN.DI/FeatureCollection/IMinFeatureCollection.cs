@@ -25,7 +25,7 @@ public interface IMinFeatureCollection
     IDiscoveryFeatureCollection Discovery { get; }
 
     /// <inheritdoc cref="IFileTransferFeatureCollection"/>
-    IFileTransferFeatureCollection FileTransfer { get; }
+    IFileTransferFeatureCollection File { get; }
 
     /// <inheritdoc cref="IHelperFeatureCollection"/>
     IHelperFeatureCollection Helper { get; }

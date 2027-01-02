@@ -98,7 +98,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
             return;
         }
 
-        localParticipant = featureCollection.Core.IdentityService.SelfParticipant.ToParticipantInfo();
+        localParticipant = featureCollection.Core.Identity.SelfParticipant.ToParticipantInfo();
         lifeTimeCts = ctsProvider.AppCts;
         SubscribeToEvents();
         InitializeLayoutStyles();
@@ -122,7 +122,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
 
     private async Task<bool> ResolveParticipant()
     {
-        var selfParticipant = featureCollection.Core.IdentityService.SelfParticipant;
+        var selfParticipant = featureCollection.Core.Identity.SelfParticipant;
 
         if (selfParticipant.Name != string.Empty)
         {
@@ -193,7 +193,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
         if (hostResult.Failure != null)
         {
             await featureCollection.Core.Lifecycle.ForgetHostingAsync(roomInfo.Id);
-            await featureCollection.Discovery.DiscoveryService.StopDiscoveryAsync(roomInfo.Id);
+            await featureCollection.Discovery.Service.StopDiscoveryAsync(roomInfo.Id);
             InAppNotifier.Info(hostResult.ErrorMessage ?? "Не удалось создать комнату");
             ChangeView(this);
             await CreateRoom(createViewModelResult.Room, createViewModelResult.NetworkOptions);
@@ -240,7 +240,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
 
         try
         {
-            await featureCollection.Discovery.DiscoveryService.DiscoverRoomsAsync(
+            await featureCollection.Discovery.Service.DiscoverRoomsAsync(
                 TimeSpan.FromMilliseconds(Settings.DiscoveryTimeout), discoveryCts.Token);
         }
         catch (Exception ex)
@@ -263,7 +263,7 @@ public partial class DiscoveryViewModel : RoutableViewModelBase
                 discoveryInfo.Room,
                 discoveryInfo.Endpoints,
                 localParticipant.Id == discoveryInfo.Room.HostParticipant.Id,
-                featureCollection.Core.RoomStore.RoomExists(discoveryInfo.Room.Id),
+                featureCollection.Core.Store.RoomExists(discoveryInfo.Room.Id),
                 clipboard);
 
             card.Clicked += async void (origin) =>

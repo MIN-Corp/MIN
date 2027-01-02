@@ -1,9 +1,9 @@
-﻿namespace MIN.Chat.Services.Contracts.Interfaces;
+﻿namespace MIN.Core.Services.Contracts.Interfaces.Helpers;
 
 /// <summary>
 /// Сервис для функциональностей с сообщениями в чате
 /// </summary>
-public interface IChatMessageService
+public interface IMessageService
 {
     /// <summary>
     /// Редактировать сообщение, содержащий текстовый контент

@@ -1,47 +1,52 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Common.Core.Contracts.Interfaces;
+﻿using MIN.Common.Core.Contracts.Interfaces;
 using MIN.Core.Entities.Contracts.Extensions;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
-using MIN.FileTransfer.DI.FeatureCollection;
 using MIN.FileTransfer.Events;
 using MIN.FileTransfer.Messaging;
+using MIN.FileTransfer.Messaging.Enums;
+using MIN.FileTransfer.Services.Contracts.Interfaces;
 using MIN.FileTransfer.Services.Contracts.Models;
-using MIN.FileTransfer.Services.Contracts.Models.Enums;
 
-namespace MIN.Chat.Services;
+namespace MIN.FileTransfer.Services;
 
 /// <inheritdoc cref="IChatFileService"/>
 public sealed class ChatFileService : IChatFileService
 {
+    private readonly IFileHelperService fileHelperService;
+    private readonly IFileTransferService fileTransferService;
+    private readonly IFileStorageService fileStorageService;
     private readonly IMessageRouter messageRouter;
     private readonly IRoomFactory roomFactory;
     private readonly IRoomConnectionRegistry registry;
     private readonly IEventBus eventBus;
     private readonly IRoomStore roomStore;
-    private readonly IFileTransferFeatureCollection fileFeatureCollection;
     private readonly IIdentityService identityService;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ChatFileService"/>
     /// </summary>
-    public ChatFileService(IMessageRouter messageRouter,
+    public ChatFileService(IFileHelperService fileHelperService,
+        IFileTransferService fileTransferService,
+        IFileStorageService fileStorageService,
+        IMessageRouter messageRouter,
         IRoomConnectionRegistry registry,
         IRoomFactory roomFactory,
         IEventBus eventBus,
         IRoomStore roomStore,
-        IFileTransferFeatureCollection fileFeatureCollection,
         IIdentityService identityService)
     {
+        this.fileHelperService = fileHelperService;
+        this.fileTransferService = fileTransferService;
+        this.fileStorageService = fileStorageService;
         this.messageRouter = messageRouter;
         this.registry = registry;
         this.roomFactory = roomFactory;
         this.eventBus = eventBus;
         this.roomStore = roomStore;
-        this.fileFeatureCollection = fileFeatureCollection;
         this.identityService = identityService;
     }
 
@@ -57,7 +62,7 @@ public sealed class ChatFileService : IChatFileService
         var replyToMessage = roomFactory.GetOrCreateContext(roomId).Messages.GetMessageById(replyToId ?? Guid.Empty);
         var replyToDescription = (replyToMessage as IDescribable)?.GetDescription();
 
-        var fileSize = fileFeatureCollection.FileHelperService.GetFileSize(filePath);
+        var fileSize = fileHelperService.GetFileSize(filePath);
 
 
         if (roomStore.TryGetRoom(roomId, out var room)
@@ -95,7 +100,7 @@ public sealed class ChatFileService : IChatFileService
                 FileName = fileName,
                 FileSize = fileSize
             };
-            fileFeatureCollection.FileTransferService.RegisterTransfer(info);
+            fileTransferService.RegisterTransfer(info);
         }
 
         await messageRouter.RouteAsync(message, roomId, identityService.SelfParticipant.Id, cancellationToken);
@@ -103,11 +108,11 @@ public sealed class ChatFileService : IChatFileService
 
     async Task IChatFileService.RequestFileDownloadAsync(Guid roomId, FileMetadataMessage fileMetadataMessage, CancellationToken cancellationToken)
     {
-        if (fileFeatureCollection.FileStorageService.FileExists(roomId, fileMetadataMessage.FileName)
+        if (fileStorageService.FileExists(roomId, fileMetadataMessage.FileName)
             || Path.Exists(fileMetadataMessage.FilePath))
         {
             var savedFilePath = fileMetadataMessage.FilePath;
-            fileMetadataMessage.FilePath = fileFeatureCollection.FileStorageService
+            fileMetadataMessage.FilePath = fileStorageService
                     .GetFilePath(roomId, fileMetadataMessage.FileName) ?? savedFilePath;
 
             await eventBus.PublishAsync(new FileTransferCompletedEvent()
@@ -134,7 +139,7 @@ public sealed class ChatFileService : IChatFileService
             FileSize = fileMetadataMessage.FileSize
         };
 
-        fileFeatureCollection.FileTransferService.RegisterTransfer(info);
+        fileTransferService.RegisterTransfer(info);
 
         await eventBus.PublishAsync(new FileTransferStartedEvent
         {

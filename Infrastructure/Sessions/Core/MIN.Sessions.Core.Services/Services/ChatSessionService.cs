@@ -1,21 +1,19 @@
-﻿using MIN.Chat.Services.Contracts.Interfaces;
-using MIN.Core.Identity.Contracts.Interfaces;
+﻿using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
+using MIN.Sessions.Core.Messaging.Enums;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Messaging.OutOfSubRoom;
-using MIN.Sessions.Core.Services.Contracts.Enums;
 using MIN.Sessions.Core.Services.Contracts.Interfaces;
-using MIN.Sessions.Core.Services.Contracts.Models;
 using MIN.Sessions.Core.Transport.Contracts.Enums;
 using MIN.Sessions.Core.Transport.Contracts.Models;
 
-namespace MIN.Chat.Services;
+namespace MIN.Sessions.Core.Services.Services;
 
 /// <inheritdoc cref="IChatSessionService"/>
 public sealed class ChatSessionService : IChatSessionService
 {
     private readonly IMessageRouter messageRouter;
-    private readonly IChatMessageService chatMessageService;
     private readonly ISessionScanner sessionScanner;
     private readonly ISessionInstanceManager sessionInstanceManager;
     private readonly ITunnelSessionStore tunnelSessionStore;
@@ -25,14 +23,12 @@ public sealed class ChatSessionService : IChatSessionService
     /// Инициализирует новый экземпляр <see cref="ChatSessionService"/>
     /// </summary>
     public ChatSessionService(IMessageRouter messageRouter,
-        IChatMessageService chatMessageService,
         ISessionScanner sessionScanner,
         ISessionInstanceManager sessionInstanceManager,
         ITunnelSessionStore tunnelSessionStore,
         IIdentityService identityService)
     {
         this.messageRouter = messageRouter;
-        this.chatMessageService = chatMessageService;
         this.sessionScanner = sessionScanner;
         this.sessionInstanceManager = sessionInstanceManager;
         this.tunnelSessionStore = tunnelSessionStore;
@@ -67,16 +63,13 @@ public sealed class ChatSessionService : IChatSessionService
                 break;
         }
 
-        await SendAsync(new SessionJoinRequestMessage()
+        await SendAsync(new SessionJoinRequestMessage
         {
             SessionId = session.SessionId,
             SessionVersion = session.Version,
             SubRoomId = sessionReadyMessage.SubRoomId,
         }, roomId, cancellationToken);
     }
-
-    async Task IChatSessionService.ScanDownloadedSessions(CancellationToken cancellationToken)
-        => await sessionScanner.ScanAsync(cancellationToken);
 
     async Task IChatSessionService.HostTunnelSessionAsync(Guid roomId, string name, int gamePort,
        int? maximumParticipants, string? version, byte[]? thumbnailData, CancellationToken cancellationToken)

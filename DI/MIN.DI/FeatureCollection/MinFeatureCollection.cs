@@ -23,7 +23,7 @@ public class MinFeatureCollection : IMinFeatureCollection
     public IChatFeatureCollection Chat { get; }
 
     /// <inheritdoc />
-    public IFileTransferFeatureCollection FileTransfer { get; }
+    public IFileTransferFeatureCollection File { get; }
 
     /// <inheritdoc />
     public IDiscoveryFeatureCollection Discovery { get; }
@@ -56,7 +56,7 @@ public class MinFeatureCollection : IMinFeatureCollection
         Helper = helper;
         Core = core;
         Chat = chat;
-        FileTransfer = fileTransfer;
+        File = fileTransfer;
         Discovery = discovery;
         Sessions = sessions;
         Audio = audio;

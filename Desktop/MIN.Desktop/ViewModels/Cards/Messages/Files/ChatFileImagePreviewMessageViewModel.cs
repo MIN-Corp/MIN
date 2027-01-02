@@ -68,7 +68,7 @@ public partial class ChatFileImagePreviewMessageViewModel : ChatFileBaseMessageV
     {
         FileNameAndSize = Downloaded
             ? string.Empty
-            : $"{FileMetadataMessage.FileName} {FileTransferFeatureCollection.FileHelperService
+            : $"{FileMetadataMessage.FileName} {FileTransferFeatureCollection.Helper
             .FormatFileSize(FileMetadataMessage.FileSize)}";
 
         LoadImage(FileMetadataMessage.FilePath ?? string.Empty);

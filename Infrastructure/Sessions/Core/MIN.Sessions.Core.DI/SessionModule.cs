@@ -30,10 +30,11 @@ public class SessionModule : Module
         services.RegisterMultipleInterfacesAssignableTo<ISessionInstanceFactory, ExternalProcessInstanceFactory>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<TunnelSessionStore>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<SessionProcessBridge>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<SessionFeatureCollection>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<SessionInstanceManager>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<SessionTransportFactory>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<SessionScanner>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<IpcJsonSerializer>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<ChatSessionService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<SessionFeatureCollection>(ServiceLifetime.Singleton);
     }
 }

@@ -26,6 +26,7 @@ public class ScreenDemoModule : Module
         services.RegisterAsImplementedInterfaces<ScreenDemoStateService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ScreenDemoPlaybackService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ScreenDemoTransmitter>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<ChatScreenDemoService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ScreenDemoFeatureCollection>(ServiceLifetime.Singleton);
     }
 }

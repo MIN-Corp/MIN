@@ -94,7 +94,7 @@ public partial class ChatViewModel
                 break;
 
             case FileMetadataMessage m:
-                messageCard = featureCollection.FileTransfer.FileHelperService.IsFileImage(m.FileName)
+                messageCard = featureCollection.File.Helper.IsFileImage(m.FileName)
                     ? await CreateChatImagePreviewMessageCard(m, isSelfMessage, isHostMessage, isCurrentPrivate, appendOnTop)
                     : await CreateFileMessageCard(m, isSelfMessage, isHostMessage, isCurrentPrivate, appendOnTop);
                 break;
@@ -163,7 +163,7 @@ public partial class ChatViewModel
         lastChatMessage = null;
         lastPrivateChatParticipantId = null;
 
-        var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
+        var context = featureCollection.Core.Factory.GetOrCreateContext(RoomId);
         var messages = context.Messages.GetRecentHistory().ToList();
         var cards = await RenderMessagesToBufferAsync(messages, appendOnTop: false);
 
@@ -292,7 +292,7 @@ public partial class ChatViewModel
 
         try
         {
-            var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
+            var context = featureCollection.Core.Factory.GetOrCreateContext(RoomId);
 
             var olderInMemory = context.Messages
                 .GetMessagesOlderThan(oldestLoadedTimestamp, oldestLoadedMessageId)
@@ -308,7 +308,7 @@ public partial class ChatViewModel
             {
                 canLoadOlderMessages = false;
 
-                await featureCollection.Chat.ChatRoomService.SendChatHistoryRequest(
+                await featureCollection.Core.Room.SendChatHistoryRequest(
                     RoomId, oldestLoadedTimestamp, oldestLoadedMessageId, roomCts.Token);
                 return;
             }
@@ -423,12 +423,12 @@ public partial class ChatViewModel
         var timePadding = CalculateTimePadding(msg.Timestamp);
 
         if (!File.Exists(msg.FilePath)
-            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+            && featureCollection.File.Storage.FileExists(RoomId, msg.FileName))
         {
-            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+            msg.FilePath = featureCollection.File.Storage.GetFilePath(RoomId, msg.FileName);
         }
 
-        var card = new ChatFileMessageViewModel(featureCollection.FileTransfer,
+        var card = new ChatFileMessageViewModel(featureCollection.File,
             dialogService, roomScope, msg, timePadding,
             localParticipant, isHost, removeHeaders, parentWindow.Clipboard, IsAvailableForNetwork);
 
@@ -454,12 +454,12 @@ public partial class ChatViewModel
         var timePadding = CalculateTimePadding(msg.Timestamp);
 
         if (!File.Exists(msg.FilePath)
-            && featureCollection.FileTransfer.FileStorageService.FileExists(RoomId, msg.FileName))
+            && featureCollection.File.Storage.FileExists(RoomId, msg.FileName))
         {
-            msg.FilePath = featureCollection.FileTransfer.FileStorageService.GetFilePath(RoomId, msg.FileName);
+            msg.FilePath = featureCollection.File.Storage.GetFilePath(RoomId, msg.FileName);
         }
 
-        var card = new ChatFileImagePreviewMessageViewModel(featureCollection.FileTransfer,
+        var card = new ChatFileImagePreviewMessageViewModel(featureCollection.File,
             dialogService, roomScope, msg, timePadding,
             localParticipant, isHost, removeHeaders, parentWindow.Clipboard, IsAvailableForNetwork);
 
@@ -486,15 +486,15 @@ public partial class ChatViewModel
         var timePadding = CalculateTimePadding(msg.Timestamp);
 
         var card = new ChatSessionMessageViewModel(featureCollection.Sessions,
-            featureCollection.Core.RoomFactory.GetRoomContext(RoomId), roomScope,
+            featureCollection.Core.Factory.GetRoomContext(RoomId), roomScope,
             featureCollection.Core.EventBus, dialogService, parentWindow.Clipboard,
             msg, localParticipant, timePadding, IsHost, isHost, removeHeaders, IsAvailableForNetwork);
 
         card.OnDeleteRequested += () => OnMessageDeleteRequested(msg.Id);
         card.OnJoinRequested += () => OnSessionJoinRequested(msg);
         card.OnReplyRequested += () => SetReplyTo(msg);
-        card.OnLeaveRequested += () => featureCollection.Chat.ChatSessionService.SendSessionLeaveAsync(RoomId, msg.SubRoomId, roomCts.Token);
-        card.OnShutdownRequested += () => featureCollection.Chat.ChatSessionService.SendSessionStopAsync(RoomId, msg.SubRoomId, roomCts.Token);
+        card.OnLeaveRequested += () => featureCollection.Sessions.Chat.SendSessionLeaveAsync(RoomId, msg.SubRoomId, roomCts.Token);
+        card.OnShutdownRequested += () => featureCollection.Sessions.Chat.SendSessionStopAsync(RoomId, msg.SubRoomId, roomCts.Token);
 
         if (!withAppendOnTop)
         {

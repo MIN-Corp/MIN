@@ -3,12 +3,12 @@ using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Models;
 
-namespace MIN.Chat.Services.Contracts.Interfaces;
+namespace MIN.Core.Services.Contracts.Interfaces.Helpers;
 
 /// <summary>
 /// Сервис для работы с возможностями комнаты (кик, запрос на историю сообщений и т.д.)
 /// </summary>
-public interface IChatRoomService
+public interface IRoomService
 {
     /// <summary>
     /// Кикнуть участника с причиной
@@ -26,14 +26,9 @@ public interface IChatRoomService
     Task SendChatHistoryRequest(Guid roomId, DateTime? oldestTimestamp, Guid? oldestMessageId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Настроить discovery по настройкам
-    /// </summary>
-    Task ManageDiscoveryOutOfSettings(RoomInfo room, IEnumerable<IEndpoint> endpoints, NetworkOptions newNetworkOptions, NetworkOptions? oldNetworkOptions = null, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Обновить настройки сети по комнате
     /// </summary>
-    Task UpdateNetworkOutOfSettings(RoomInfo room, IEnumerable<IEndpoint> endpoints, NetworkOptions newNetworkOptions, NetworkOptions? oldNetworkOptions = null, CancellationToken cancellationToken = default);
+    Task UpdateNetworkOutOfSettings(RoomInfo room, NetworkOptions newNetworkOptions, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Забанить участника на выбранную длительность, опционально по IP, и исключить его из комнаты
