@@ -22,6 +22,12 @@ public interface IDialogService
         where TViewModel : ModalViewModelBase;
 
     /// <summary>
+    /// Показать модальное окно, если оно ещё не открыто; иначе активировать уже открытое окно
+    /// </summary>
+    Task<TViewModel?> ShowSingleAsync<TViewModel>(Action<TViewModel>? viewModelSetup = null)
+        where TViewModel : ModalViewModelBase;
+
+    /// <summary>
     /// Показать ошибку в виде модального окна
     /// </summary>
     Task ShowErrorAsync(Exception exception, string? title = null, string? description = null);

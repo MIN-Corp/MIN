@@ -6,13 +6,13 @@ namespace MIN.Discovery.DI.FeatureCollection;
 public class DiscoveryFeatureCollection : IDiscoveryFeatureCollection
 {
     /// <inheritdoc />
-    public IDiscoveryService DiscoveryService { get; }
+    public IDiscoveryService Service { get; }
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="DiscoveryFeatureCollection"/>
     /// </summary>
-    public DiscoveryFeatureCollection(IDiscoveryService discoveryService)
+    public DiscoveryFeatureCollection(IDiscoveryService service)
     {
-        DiscoveryService = discoveryService;
+        Service = service;
     }
 }

@@ -15,11 +15,13 @@ using MIN.Core.Messaging;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Protocol.Services;
 using MIN.Core.Serialization.Json;
+using MIN.Core.Services.Helpers;
 using MIN.Core.Services.Lifecycle;
 using MIN.Core.Services.Messaging;
 using MIN.Core.Services.Moderation;
 using MIN.Core.Services.Persistence;
 using MIN.Core.Services.Pipeline;
+using MIN.Core.Services.Roles;
 using MIN.Core.Stores.Factories;
 using MIN.Core.Stores.Registries;
 using MIN.Core.Stores.Services;
@@ -62,6 +64,9 @@ public class CoreModule : Module
 
         services.RegisterAsImplementedInterfaces<RoomLifecycleManager>(ServiceLifetime.Singleton);
 
+        services.RegisterAsImplementedInterfaces<RoomService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<MessageService>(ServiceLifetime.Singleton);
+
         services.RegisterAsImplementedInterfaces<RoomFactory>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomStore>(ServiceLifetime.Singleton);
@@ -75,6 +80,12 @@ public class CoreModule : Module
         services.RegisterAsImplementedInterfaces<SlowModeService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<HistoryTrimService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<JoinFloodService>(ServiceLifetime.Singleton);
+
+        services.RegisterAsImplementedInterfaces<RoleService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<AdminCommandWhitelist>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<DefaultRemoteCommandExecutor>(ServiceLifetime.Singleton);
+
+        services.RegisterAsImplementedInterfaces<AdminCommandService>(ServiceLifetime.Singleton);
 
         services.RegisterAsImplementedInterfaces<RoomConnectionRegistry>(ServiceLifetime.Singleton);
 

@@ -66,15 +66,11 @@ public class ChatModuleSmokeTests : IDisposable
     {
         // Act
         var text = provider.GetRequiredService<IChatTextService>();
-        var messages = provider.GetRequiredService<IChatMessageService>();
         var status = provider.GetRequiredService<IChatStatusService>();
-        var room = provider.GetRequiredService<IChatRoomService>();
 
         // Assert
         text.Should().NotBeNull();
-        messages.Should().NotBeNull();
         status.Should().NotBeNull();
-        room.Should().NotBeNull();
     }
 
     /// <summary>

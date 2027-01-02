@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using MIN.Desktop.Contracts.Enums;
 using MIN.Desktop.Contracts.Interfaces;
@@ -92,6 +94,29 @@ public sealed class DialogService : IDialogService
             InAppNotifier.Error(ex.Message);
             return null;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<TViewModel?> ShowSingleAsync<TViewModel>(Action<TViewModel>? viewModelSetup = null)
+        where TViewModel : ModalViewModelBase
+    {
+        var existing = await Dispatcher.UIThread.InvokeAsync(() =>
+            Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime
+                ? lifetime.Windows.FirstOrDefault(w => w.DataContext is TViewModel)
+                : null);
+
+        if (existing is not null)
+        {
+            return await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                var viewModel = (TViewModel)existing.DataContext!;
+                viewModelSetup?.Invoke(viewModel);
+                existing.Activate();
+                return viewModel;
+            });
+        }
+
+        return await ShowAsync(viewModelSetup);
     }
 
     Task IDialogService.ShowErrorAsync(Exception exception, string? title, string? description) =>

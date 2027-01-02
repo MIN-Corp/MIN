@@ -6,23 +6,28 @@ namespace MIN.ScreenDemo.DI.FeatureCollection;
 public class ScreenDemoFeatureCollection : IScreenDemoFeatureCollection
 {
     /// <inheritdoc cref="IScreenDemoStateService"/>
-    public IScreenDemoStateService ScreenDemoState { get; }
+    public IScreenDemoStateService State { get; }
 
     /// <inheritdoc cref="IScreenDemoPlaybackService"/>
-    public IScreenDemoPlaybackService ScreenDemoPlayback { get; }
+    public IScreenDemoPlaybackService Playback { get; }
 
     /// <inheritdoc cref="IScreenDemoTransmitter"/>
-    public IScreenDemoTransmitter ScreenDemoTransmitter { get; }
+    public IScreenDemoTransmitter Transmitter { get; }
+
+    /// <inheritdoc cref="IChatScreenDemoService"/>
+    public IChatScreenDemoService Chat { get; }
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="ScreenDemoFeatureCollection"/>
     /// </summary>
-    public ScreenDemoFeatureCollection(IScreenDemoStateService screenDemoState,
-        IScreenDemoPlaybackService screenDemoPlayback,
-        IScreenDemoTransmitter screenDemoTransmitter)
+    public ScreenDemoFeatureCollection(IScreenDemoStateService state,
+        IScreenDemoPlaybackService playback,
+        IScreenDemoTransmitter transmitter,
+        IChatScreenDemoService chat)
     {
-        ScreenDemoState = screenDemoState;
-        ScreenDemoPlayback = screenDemoPlayback;
-        ScreenDemoTransmitter = screenDemoTransmitter;
+        State = state;
+        Playback = playback;
+        Transmitter = transmitter;
+        Chat = chat;
     }
 }

@@ -4,6 +4,7 @@ using MIN.Chat.Messaging;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Models;
 using MIN.FileTransfer.Messaging;
@@ -15,7 +16,7 @@ namespace MIN.Cli.Commands.Chat;
 /// </summary>
 public class EditCommand : ICliCommand
 {
-    private readonly IChatMessageService chatMessageService;
+    private readonly IMessageService messageService;
     private readonly IRoomFactory roomFactory;
     private readonly IIdentityService identityService;
     private readonly IRoomStore roomStore;
@@ -25,14 +26,14 @@ public class EditCommand : ICliCommand
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="EditCommand"/>
     /// </summary>
-    public EditCommand(IChatMessageService chatMessageService,
+    public EditCommand(IMessageService messageService,
         IRoomFactory roomFactory,
         IIdentityService identityService,
         IRoomStore roomStore,
         IRoomSelection selection,
         IConsole console)
     {
-        this.chatMessageService = chatMessageService;
+        this.messageService = messageService;
         this.roomFactory = roomFactory;
         this.identityService = identityService;
         this.roomStore = roomStore;
@@ -80,7 +81,7 @@ public class EditCommand : ICliCommand
             throw new CliArgsException($"Сообщение превышает максимальную длину {maxLength} символов");
         }
 
-        await chatMessageService.EditTextMessageAsync(roomId, message.Id, newContent, ct);
+        await messageService.EditTextMessageAsync(roomId, message.Id, newContent, ct);
         console.WriteLine("Сообщение обновлено");
     }
 

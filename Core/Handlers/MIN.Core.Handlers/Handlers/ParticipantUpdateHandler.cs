@@ -20,13 +20,24 @@ internal sealed class ParticipantUpdateHandler : BaseHandler
     {
         var updatedParticipant = (ParticipantUpdatedMessage)message;
 
-        if (context.Role == Role.Host && message.SenderId != updatedParticipant.NewParticipant.Id)
+        switch (context.Role)
         {
-            return Task.FromResult(HandlerResult.Success(stopPropagation: true));
+            // Стороннее обновление (не о себе и не авторское от хоста) игнорируем и не пересылаем
+            case Role.Host
+                when message.SenderId != updatedParticipant.NewParticipant.Id
+                     && message.SenderId != context.SelfId:
+                return Task.FromResult(HandlerResult.Success(stopPropagation: true));
+            // Роль назначает только хост: в сообщениях от клиентов не доверяем присланному значению
+            case Role.Host
+                when message.SenderId != context.SelfId
+                     && context.RoomContext.Participants.TryGetParticipantById(updatedParticipant.NewParticipant.Id, out var stored):
+                updatedParticipant.NewParticipant.Role = stored!.Role;
+                break;
         }
 
         if (context.RoomContext.Participants.TryGetParticipantById(updatedParticipant.NewParticipant.Id, out var existing)
-            && existing?.Name == updatedParticipant.NewParticipant.Name)
+            && existing?.Name == updatedParticipant.NewParticipant.Name
+            && existing.Role == updatedParticipant.NewParticipant.Role)
         {
             return Task.FromResult(HandlerResult.Success());
         }

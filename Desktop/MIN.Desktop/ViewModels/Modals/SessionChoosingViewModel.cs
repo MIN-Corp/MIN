@@ -11,7 +11,8 @@ using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.ViewModels.Base;
 using MIN.Desktop.ViewModels.Cards;
 using MIN.Desktop.ViewModels.Windows;
-using MIN.Sessions.Core.Services.Contracts.Enums;
+using MIN.Sessions.Core.Messaging.Enums;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Services.Contracts.Interfaces;
 using MIN.Sessions.Core.Services.Contracts.Models;
 

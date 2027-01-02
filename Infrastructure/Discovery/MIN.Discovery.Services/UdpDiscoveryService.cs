@@ -5,6 +5,7 @@ using MIN.Core.Serialization.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Transport.Contracts.Enum;
 using MIN.Core.Transport.Contracts.Interfaces;
+using MIN.Core.Transport.Contracts.Models;
 using MIN.Discovery.Events;
 using MIN.Discovery.Messaging;
 using MIN.Discovery.Services.Contracts.Enums;
@@ -53,7 +54,25 @@ public sealed class UdpDiscoveryService : IDiscoveryService, IAsyncDisposable
         discoveryTransport.MessageReceived += OnRequestReceived;
     }
 
-    async Task IDiscoveryService.StartDiscoveryAsync(RoomInfo room, IEnumerable<IEndpoint> endpoints, CancellationToken cancellationToken)
+    async Task IDiscoveryService.ManageDiscoveryOutOfSettings(RoomInfo room, IEnumerable<IEndpoint> endpoints, NetworkOptions newNetworkOptions, NetworkOptions? oldNetworkOptions, CancellationToken cancellationToken)
+    {
+        // ON
+        if ((oldNetworkOptions == null && newNetworkOptions.EnableLocalDiscovery)
+            || (oldNetworkOptions.HasValue && newNetworkOptions.EnableLocalDiscovery && !oldNetworkOptions.Value.EnableLocalDiscovery))
+        {
+            await StartDiscoveryAsync(room, endpoints, cancellationToken);
+        }
+        // OFF
+        else if (oldNetworkOptions.HasValue && !newNetworkOptions.EnableLocalDiscovery && oldNetworkOptions.Value.EnableLocalDiscovery)
+        {
+            await StopDiscoveryAsync(room.Id);
+        }
+
+        // TODO: Make discovery type of web and lan
+    }
+
+    /// <inheritdoc />
+    public async Task StartDiscoveryAsync(RoomInfo room, IEnumerable<IEndpoint> endpoints, CancellationToken cancellationToken)
     {
         var roomId = room.Id;
 
@@ -80,7 +99,8 @@ public sealed class UdpDiscoveryService : IDiscoveryService, IAsyncDisposable
         await discoveryTransport.StartListeningAsync(serviceCts.Token);
     }
 
-    async Task IDiscoveryService.StopDiscoveryAsync(Guid roomId)
+    /// <inheritdoc />
+    public async Task StopDiscoveryAsync(Guid roomId)
     {
         activeRoomsSizeById.Remove(roomId);
         activeRoomIds.Remove(roomId);

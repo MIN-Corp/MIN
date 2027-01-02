@@ -1,6 +1,6 @@
 ﻿using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Contracts.Interfaces;
-using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.FileTransfer.Services.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Files;
 

@@ -193,7 +193,7 @@ public partial class ChatViewModel
 
         var rulesHash = IRoomRulesAcceptanceStore.ComputeHash(rules);
 
-        if (featureCollection.Core.RoomRulesAcceptanceStore.IsAccepted(RoomId, rulesHash))
+        if (featureCollection.Core.RulesAcceptanceStore.IsAccepted(RoomId, rulesHash))
         {
             return;
         }
@@ -210,7 +210,7 @@ public partial class ChatViewModel
             return;
         }
 
-        featureCollection.Core.RoomRulesAcceptanceStore.Accept(RoomId, rulesHash);
+        featureCollection.Core.RulesAcceptanceStore.Accept(RoomId, rulesHash);
     }
 
     [RelayCommand]

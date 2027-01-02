@@ -8,11 +8,14 @@ namespace MIN.ScreenDemo.DI.FeatureCollection;
 public interface IScreenDemoFeatureCollection
 {
     /// <inheritdoc cref="IScreenDemoStateService"/>
-    IScreenDemoStateService ScreenDemoState { get; }
+    IScreenDemoStateService State { get; }
 
     /// <inheritdoc cref="IScreenDemoTransmitter"/>
-    IScreenDemoTransmitter ScreenDemoTransmitter { get; }
+    IScreenDemoTransmitter Transmitter { get; }
 
     /// <inheritdoc cref="IScreenDemoPlaybackService"/>
-    IScreenDemoPlaybackService ScreenDemoPlayback { get; }
+    IScreenDemoPlaybackService Playback { get; }
+
+    /// <inheritdoc cref="IChatScreenDemoService"/>
+    IChatScreenDemoService Chat { get; }
 }

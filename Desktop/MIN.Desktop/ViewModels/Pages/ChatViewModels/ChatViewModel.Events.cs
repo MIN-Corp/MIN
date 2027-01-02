@@ -18,7 +18,7 @@ using MIN.Desktop.Infrastructure.Services;
 using MIN.Desktop.Infrastructure.Extensions;
 using MIN.Desktop.ViewModels.Cards;
 using MIN.FileTransfer.Events;
-using MIN.FileTransfer.Services.Contracts.Models.Enums;
+using MIN.FileTransfer.Messaging.Enums;
 using MIN.ScreenDemo.Events;
 using MIN.Sessions.Core.Events;
 using MIN.Voice.Events;
@@ -279,7 +279,7 @@ public partial class ChatViewModel
             return Task.CompletedTask;
         }
 
-        var sanitizedSize = featureCollection.FileTransfer.FileHelperService.FormatFileSize(eventMessage.FileSize);
+        var sanitizedSize = featureCollection.File.Helper.FormatFileSize(eventMessage.FileSize);
         AddStatus(new FileUploadingStatus(eventMessage.FileMetadataId, eventMessage.FileName, eventMessage.Sender.Name, sanitizedSize));
         return Task.CompletedTask;
     }
@@ -370,7 +370,7 @@ public partial class ChatViewModel
                 oldestLoadedMessageId = oldest.Id;
             }
 
-            var context = featureCollection.Core.RoomFactory.GetOrCreateContext(RoomId);
+            var context = featureCollection.Core.Factory.GetOrCreateContext(RoomId);
             var moreInMemory = context.Messages
                 .GetMessagesOlderThan(oldestLoadedTimestamp, oldestLoadedMessageId, 1)
                 .Any();

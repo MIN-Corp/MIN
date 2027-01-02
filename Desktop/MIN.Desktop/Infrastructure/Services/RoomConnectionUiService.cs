@@ -64,7 +64,7 @@ internal class RoomConnectionUiService : IRoomConnectionUiService
             }
 
             args.RoomInfo.HasPassword = room.HasPassword;
-            await featureCollection.Chat.ChatRoomService.ManageDiscoveryOutOfSettings(args.RoomInfo,
+            await featureCollection.Discovery.Service.ManageDiscoveryOutOfSettings(args.RoomInfo,
                 room.ConnectionAddresses, args.NetworkOptions, cancellationToken: cancellationToken);
 
             await args.OnRoomReady(room);

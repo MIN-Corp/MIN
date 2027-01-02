@@ -7,6 +7,7 @@ using MIN.Chat.Messaging;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Messaging.RoomRelated;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using Moq;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace MIN.Cli.Tests.CommandTests.Chat;
 public class DeleteCommandTests
 {
     private readonly CommandFixture fixture = new();
-    private readonly Mock<IChatMessageService> chatMessageService = new();
+    private readonly Mock<IMessageService> chatMessageService = new();
 
     private ICliCommand CreateCommand() =>
         new DeleteCommand(chatMessageService.Object, fixture.RoomFactory.Object, fixture.Identity.Object, fixture.RoomStore.Object, fixture.Selection, fixture.Console);

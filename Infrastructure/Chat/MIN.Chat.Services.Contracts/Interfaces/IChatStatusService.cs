@@ -3,7 +3,7 @@
 namespace MIN.Chat.Services.Contracts.Interfaces;
 
 /// <summary>
-/// Сервис для работы с статусом действия в сети
+/// Сервис для работы со статусом действия в сети
 /// </summary>
 public interface IChatStatusService
 {

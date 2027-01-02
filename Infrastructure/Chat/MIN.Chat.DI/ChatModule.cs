@@ -21,16 +21,10 @@ public class ChatModule : Module
     protected override void Load(IServiceCollection services)
     {
         services.RegisterMultipleInterfacesAssignableFromAnchor<IMessage, IChatMessagingAnchor>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatRoomService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatMessageService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatTextService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatStatusService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatFileService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatSessionService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatVoiceService>(ServiceLifetime.Singleton);
-        services.RegisterAsImplementedInterfaces<ChatScreenDemoService>(ServiceLifetime.Singleton);
         services.RegisterMultipleInterfacesAssignableFromAnchor<IMessageHandler, IChatHandlerAnchor>(ServiceLifetime.Singleton);
         services.RegisterMultipleInterfacesAssignableTo<IMessageMigrator, ChatTextMessageMigrator>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<ChatTextService>(ServiceLifetime.Singleton);
+        services.RegisterAsImplementedInterfaces<ChatStatusService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<ChatFeatureCollection>(ServiceLifetime.Singleton);
     }
 }

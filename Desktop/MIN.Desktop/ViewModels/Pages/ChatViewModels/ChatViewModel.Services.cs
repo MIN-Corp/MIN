@@ -25,8 +25,8 @@ using MIN.Desktop.ViewModels.Cards;
 using MIN.Desktop.ViewModels.Modals;
 using MIN.Desktop.ViewModels.Windows;
 using MIN.FileTransfer.Messaging;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Messaging.OutOfSubRoom;
-using MIN.Sessions.Core.Services.Contracts.Models;
 
 namespace MIN.Desktop.ViewModels.Pages.ChatViewModels;
 
@@ -194,19 +194,17 @@ public partial class ChatViewModel
         ReplyToPreview = null;
     }
 
-    private async Task OnDownloadRequested(FileMetadataMessage fileMetadata)
-    {
-        await featureCollection.Chat.ChatFileService.RequestFileDownloadAsync(RoomId,
+    private async Task OnDownloadRequested(FileMetadataMessage fileMetadata) =>
+        await featureCollection.File.Chat.RequestFileDownloadAsync(RoomId,
             fileMetadata,
             roomCts.Token
         );
-    }
 
     private async Task OnSessionJoinRequested(SessionReadyMessage sessionReadyMessage)
     {
         try
         {
-            await featureCollection.Chat.ChatSessionService.SendSessionJoinRequest(RoomId,
+            await featureCollection.Sessions.Chat.SendSessionJoinRequest(RoomId,
                 sessionReadyMessage,
                 roomCts.Token
             );
@@ -221,7 +219,7 @@ public partial class ChatViewModel
     {
         try
         {
-            await featureCollection.Chat.ChatVoiceService.JoinCallAsync(RoomId, subRoomId, roomCts.Token);
+            await featureCollection.Voice.Chat.JoinCallAsync(RoomId, subRoomId, roomCts.Token);
         }
         catch (Exception e)
         {
@@ -235,14 +233,14 @@ public partial class ChatViewModel
     [RelayCommand]
     private async Task StopSharingScreen()
     {
-        var ownDemo = featureCollection.ScreenDemo.ScreenDemoState.GetOwnDemo(RoomId, localParticipant.Id);
+        var ownDemo = featureCollection.ScreenDemo.State.GetOwnDemo(RoomId, localParticipant.Id);
 
         if (ownDemo == null)
         {
             return;
         }
 
-        await featureCollection.Chat.ChatScreenDemoService.EndDemoAsync(RoomId, ownDemo.SubRoomId, roomCts.Token);
+        await featureCollection.ScreenDemo.Chat.EndDemoAsync(RoomId, ownDemo.SubRoomId, roomCts.Token);
     }
 
     /// <summary>
@@ -252,7 +250,7 @@ public partial class ChatViewModel
     private async Task JoinScreenDemo(int subRoomId)
     {
         var selfId = localParticipant.Id;
-        var demos = featureCollection.ScreenDemo.ScreenDemoState.GetActiveDemos(RoomId);
+        var demos = featureCollection.ScreenDemo.State.GetActiveDemos(RoomId);
 
         var target = demos.FirstOrDefault(x => x.SubRoomId == subRoomId);
 
@@ -271,10 +269,10 @@ public partial class ChatViewModel
         if (watched != null)
         {
             // правило одной демонстрации: сначала выходим из текущей
-            await featureCollection.Chat.ChatScreenDemoService.LeaveDemoAsync(RoomId, watched.SubRoomId, roomCts.Token);
+            await featureCollection.ScreenDemo.Chat.LeaveDemoAsync(RoomId, watched.SubRoomId, roomCts.Token);
         }
 
-        await featureCollection.Chat.ChatScreenDemoService.JoinDemoAsync(RoomId, subRoomId, roomCts.Token);
+        await featureCollection.ScreenDemo.Chat.JoinDemoAsync(RoomId, subRoomId, roomCts.Token);
     }
 
     /// <summary>
@@ -283,14 +281,14 @@ public partial class ChatViewModel
     [RelayCommand]
     private async Task LeaveScreenDemo(int subRoomId)
     {
-        var demo = featureCollection.ScreenDemo.ScreenDemoState.GetDemo(RoomId, subRoomId);
+        var demo = featureCollection.ScreenDemo.State.GetDemo(RoomId, subRoomId);
 
         if (demo == null || !demo.ViewerIds.Contains(localParticipant.Id))
         {
             return;
         }
 
-        await featureCollection.Chat.ChatScreenDemoService.LeaveDemoAsync(RoomId, subRoomId, roomCts.Token);
+        await featureCollection.ScreenDemo.Chat.LeaveDemoAsync(RoomId, subRoomId, roomCts.Token);
     }
 
     private async Task OnMuteSelfRequested()
@@ -319,16 +317,16 @@ public partial class ChatViewModel
         => featureCollection.Voice.VoicePlayback.ChangeParticipantVolume(participantId, volume);
 
     private async Task OnVoiceCallLeaveRequested(int subRoomId)
-        => await featureCollection.Chat.ChatVoiceService.LeaveCallAsync(RoomId, subRoomId, roomCts.Token);
+        => await featureCollection.Voice.Chat.LeaveCallAsync(RoomId, subRoomId, roomCts.Token);
 
     private async Task RequestStateActionsAsync()
     {
-        await featureCollection.Chat.ChatScreenDemoService.RequestDemoStateAsync(RoomId, roomCts.Token);
-        await featureCollection.Chat.ChatVoiceService.RequestCallStateAsync(RoomId, roomCts.Token);
+        await featureCollection.ScreenDemo.Chat.RequestDemoStateAsync(RoomId, roomCts.Token);
+        await featureCollection.Voice.Chat.RequestCallStateAsync(RoomId, roomCts.Token);
     }
 
     private async Task OnCancelRequested(FileMetadataMessage fileMetadata)
-        => await featureCollection.Chat.ChatFileService.CancelFileDownloadAsync(RoomId,
+        => await featureCollection.File.Chat.CancelFileDownloadAsync(RoomId,
             fileMetadata,
             roomCts.Token);
 
@@ -336,7 +334,7 @@ public partial class ChatViewModel
     {
         try
         {
-            await featureCollection.Chat.ChatMessageService.ClearMessageHistoryAsync(RoomId, roomCts.Token);
+            await featureCollection.Core.Messages.ClearMessageHistoryAsync(RoomId, roomCts.Token);
         }
         catch (Exception ex)
         {
@@ -400,21 +398,21 @@ public partial class ChatViewModel
     }
 
     private async Task SendSessionStartMessage(Session session)
-        => await featureCollection.Chat.ChatSessionService.SendSessionHostRequestAsync(RoomId, session, roomCts.Token);
+        => await featureCollection.Sessions.Chat.SendSessionHostRequestAsync(RoomId, session, roomCts.Token);
 
     private async Task SendTunnelSessionStartMessage(string name, int gamePort,
        int? maximumParticipants, string? version, byte[]? thumbnailData)
-        => await featureCollection.Chat.ChatSessionService.HostTunnelSessionAsync(RoomId, name, gamePort,
+        => await featureCollection.Sessions.Chat.HostTunnelSessionAsync(RoomId, name, gamePort,
             maximumParticipants, version, thumbnailData, roomCts.Token);
 
     private async Task SendVoiceCallStartMessage()
-        => await featureCollection.Chat.ChatVoiceService.StartCallAsync(RoomId, roomCts.Token);
+        => await featureCollection.Voice.Chat.StartCallAsync(RoomId, roomCts.Token);
 
     private async Task OnMessageDeleteRequested(Guid id)
-        => await featureCollection.Chat.ChatMessageService.DeleteMessageAsync(RoomId, id, roomCts.Token);
+        => await featureCollection.Core.Messages.DeleteMessageAsync(RoomId, id, roomCts.Token);
 
     private async Task OnMessageEditRequested(Guid id, string newContent)
-        => await featureCollection.Chat.ChatMessageService.EditTextMessageAsync(RoomId, id, newContent, roomCts.Token);
+        => await featureCollection.Core.Messages.EditTextMessageAsync(RoomId, id, newContent, roomCts.Token);
 
     [RelayCommand(CanExecute = nameof(IsMessageValid))]
     private async Task SendMessage()
@@ -437,11 +435,11 @@ public partial class ChatViewModel
 
             foreach (var fileAttachment in AttachedFiles)
             {
-                if (featureCollection.FileTransfer.FileHelperService.IsFileImage(fileAttachment.File.FileName))
+                if (featureCollection.File.Helper.IsFileImage(fileAttachment.File.FileName))
                 {
                     try
                     {
-                        var format = featureCollection.FileTransfer.FileHelperService
+                        var format = featureCollection.File.Helper
                             .GetFileType(fileAttachment.File.FileName);
 
                         if (format.Equals("svg", StringComparison.OrdinalIgnoreCase))
@@ -463,7 +461,7 @@ public partial class ChatViewModel
                     }
                 }
 
-                await featureCollection.Chat.ChatFileService.SendFileAsync(RoomId,
+                await featureCollection.File.Chat.SendFileAsync(RoomId,
                     fileAttachment == lastFile ? SendingMessage : string.Empty,
                     fileAttachment.File.FileName,
                     fileAttachment.File.FilePath,
@@ -699,7 +697,7 @@ public partial class ChatViewModel
         if (hostResult.Failure != null)
         {
             await featureCollection.Core.Lifecycle.StopHostingAsync(RoomId);
-            await featureCollection.Discovery.DiscoveryService.StopDiscoveryAsync(RoomId);
+            await featureCollection.Discovery.Service.StopDiscoveryAsync(RoomId);
             InAppNotifier.Info(hostResult.ErrorMessage ?? "Не удалось захостить комнату");
         }
 

@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\..\Core\Entities\MIN.Core.Entities.Contracts\MIN.Core.Entities.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Core\Events\MIN.Core.Events.Contracts\MIN.Core.Events.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Core\Messaging\MIN.Core.Messaging.Contracts\MIN.Core.Messaging.Contracts.csproj" />
+    <ProjectReference Include="..\MIN.FileTransfer.Messaging\MIN.FileTransfer.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

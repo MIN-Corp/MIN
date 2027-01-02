@@ -57,7 +57,7 @@ public partial class ChatFileMessageViewModel : ChatFileBaseMessageViewModel
     /// <inheritdoc />
     protected override void FillLabels()
     {
-        UniversalFileStatus = FileTransferFeatureCollection.FileHelperService
+        UniversalFileStatus = FileTransferFeatureCollection.Helper
             .FormatFileSize(FileMetadataMessage.FileSize);
         InteractionFileStatus = CachedFormat;
     }
@@ -76,7 +76,7 @@ public partial class ChatFileMessageViewModel : ChatFileBaseMessageViewModel
 
     /// <inheritdoc />
     protected override void OnTransferCompleted()
-        => UniversalFileStatus = FileTransferFeatureCollection.FileHelperService
+        => UniversalFileStatus = FileTransferFeatureCollection.Helper
             .FormatFileSize(FileMetadataMessage.FileSize);
 
     [RelayCommand]

@@ -2,7 +2,8 @@
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Interfaces;
 using MIN.Helpers.Contracts.Models.Enums;
-using MIN.Sessions.Core.Services.Contracts.Enums;
+using MIN.Sessions.Core.Messaging.Enums;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Services.Contracts.Interfaces;
 using MIN.Sessions.Core.Services.Contracts.Models;
 using MIN.Sessions.Core.Transport.Contracts.Enums;

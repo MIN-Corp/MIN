@@ -1,5 +1,6 @@
 ﻿using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Services.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 
 namespace MIN.Cli.Commands.Moderation;
 
@@ -8,16 +9,16 @@ namespace MIN.Cli.Commands.Moderation;
 /// </summary>
 public class BlackListCommand : ICliCommand
 {
-    private readonly IChatRoomService chatRoomService;
+    private readonly IRoomService roomService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="BlackListCommand"/>
     /// </summary>
-    public BlackListCommand(IChatRoomService chatRoomService, IRoomSelection selection, IConsole console)
+    public BlackListCommand(IRoomService roomService, IRoomSelection selection, IConsole console)
     {
-        this.chatRoomService = chatRoomService;
+        this.roomService = roomService;
         this.selection = selection;
         this.console = console;
     }
@@ -36,7 +37,7 @@ public class BlackListCommand : ICliCommand
             return;
         }
 
-        var bans = await chatRoomService.GetBannedParticipantsAsync(roomId, ct);
+        var bans = await roomService.GetBannedParticipantsAsync(roomId, ct);
 
         if (bans.Count == 0)
         {

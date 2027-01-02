@@ -47,7 +47,7 @@ public class UpdateCheckService : IHostedService
             }
 
             logger.Log($"Показ окна обновления до версии {result.LatestVersion}", LogLevel.Information, typeof(UpdateCheckService));
-            await dialogService.ShowAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
+            await dialogService.ShowSingleAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
         }
         catch (OperationCanceledException)
         {

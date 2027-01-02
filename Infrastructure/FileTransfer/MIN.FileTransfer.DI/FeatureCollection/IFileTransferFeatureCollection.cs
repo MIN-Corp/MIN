@@ -7,12 +7,12 @@ namespace MIN.FileTransfer.DI.FeatureCollection;
 /// </summary>
 public interface IFileTransferFeatureCollection
 {
-    /// <inheritdoc cref="IFileTransferService"/>
-    IFileTransferService FileTransferService { get; }
+    /// <inheritdoc cref="IChatFileService"/>
+    IChatFileService Chat { get; }
 
     /// <inheritdoc cref="IFileHelperService"/>
-    IFileHelperService FileHelperService { get; }
+    IFileHelperService Helper { get; }
 
     /// <inheritdoc cref="IFileStorageService"/>
-    IFileStorageService FileStorageService { get; }
+    IFileStorageService Storage { get; }
 }

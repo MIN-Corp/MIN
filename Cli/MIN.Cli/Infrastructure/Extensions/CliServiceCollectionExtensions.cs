@@ -2,6 +2,7 @@
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Common.Mvc.Extensions;
+using MIN.Core.Services.Contracts.Interfaces.Roles;
 using MIN.DI;
 using MIN.ScreenDemo.DI;
 
@@ -29,6 +30,11 @@ public static class CliServiceCollectionExtensions
         services.RegisterAsImplementedInterfaces<RoomJoinService>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<CliTermsGate>(ServiceLifetime.Singleton);
         services.RegisterAsImplementedInterfaces<StartupCommandRunner>(ServiceLifetime.Singleton);
+        services.AddSingleton<ConsoleAccessor>(sp => new ConsoleAccessor(sp.GetRequiredService<ConsoleOutput>()));
+        services.AddSingleton<IConsole>(sp => sp.GetRequiredService<ConsoleAccessor>());
+
+        // Переопределяет DefaultRemoteCommandExecutor из MinModule (последняя регистрация побеждает)
+        services.AddSingleton<IRemoteCommandExecutor, CliRemoteCommandExecutor>();
         services.RegisterMultipleInterfacesAssignableFromAnchor<ICliCommand, ICliCommandsAnchor>(ServiceLifetime.Singleton);
         services.AddSingleton<Func<IEnumerable<ICliCommand>>>(sp => sp.GetServices<ICliCommand>);
         return services;

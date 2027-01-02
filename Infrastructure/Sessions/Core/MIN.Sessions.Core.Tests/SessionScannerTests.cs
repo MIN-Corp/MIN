@@ -2,8 +2,8 @@
 using FluentAssertions;
 using MIN.Core.Events.Services;
 using MIN.Sessions.Core.Events;
+using MIN.Sessions.Core.Messaging.Models;
 using MIN.Sessions.Core.Services.Contracts.Interfaces;
-using MIN.Sessions.Core.Services.Contracts.Models;
 using MIN.Sessions.Core.Services.Services;
 using MIN.Tests.Common;
 using Xunit;

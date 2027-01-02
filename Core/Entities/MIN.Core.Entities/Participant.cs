@@ -42,6 +42,14 @@ public record Participant : IParticipantData
     public DateTime? UpdatedAt { get; set; }
 
     /// <summary>
+    /// Роль участника в комнате
+    /// </summary>
+    /// <remarks>
+    /// Назначается только хостом; значение в сообщениях от клиентов игнорируется
+    /// </remarks>
+    public ParticipantRole Role { get; set; } = ParticipantRole.Member;
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="Participant"/>
     /// </summary>
     public Participant(IParticipantData participantData)

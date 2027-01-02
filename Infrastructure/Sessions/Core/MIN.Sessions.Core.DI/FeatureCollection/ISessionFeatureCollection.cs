@@ -8,5 +8,8 @@ namespace MIN.Sessions.Core.DI.FeatureCollection;
 public interface ISessionFeatureCollection
 {
     /// <inheritdoc cref="ISessionScanner"/>
-    ISessionScanner SessionScanner { get; }
+    ISessionScanner Scanner { get; }
+
+    /// <inheritdoc cref="IChatSessionService"/>
+    IChatSessionService Chat { get; }
 }

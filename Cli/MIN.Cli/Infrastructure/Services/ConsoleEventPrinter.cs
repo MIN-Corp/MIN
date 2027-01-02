@@ -2,6 +2,7 @@
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Events;
 using MIN.Cli.Contracts.Enums;
+using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Events.Contracts.Interfaces;
 using MIN.Core.Events.Events;
 using MIN.Core.Stores.Contracts.Interfaces;
@@ -51,6 +52,11 @@ public class ConsoleEventPrinter : IDisposable
             Show(PrinterCategory.Files, e.RoomId, $"++ файл {e.Message.FileName} ({FormatSize(e.Message.FileSize)}) от {e.Message.SenderName}")));
         subscriptions.Add(bus.Subscribe<FileTransferStartedEvent>((e, _) =>
             Show(PrinterCategory.Files, e.RoomId, $"== передача началась: {e.FileName} ({FormatSize(e.FileSize)})")));
+        subscriptions.Add(bus.Subscribe<ParticipantRoleChangedEvent>((e, _) =>
+            Show(PrinterCategory.Participants, e.RoomId,
+                $"*** {GetParticipantName(e.RoomId, e.ParticipantId)} "
+                + (e.NewRole == ParticipantRole.Admin ? "теперь администратор" : "больше не администратор"))));
+
         subscriptions.Add(bus.Subscribe<FileTransferCompletedEvent>((e, _) =>
             Show(PrinterCategory.Files, e.RoomId, e.FilePath is null
                 ? "== передача завершена"
@@ -118,6 +124,11 @@ public class ConsoleEventPrinter : IDisposable
             roomFilter = roomId;
         }
     }
+
+    private string GetParticipantName(Guid roomId, Guid participantId)
+        => roomStore.TryGetRoom(roomId, out var room)
+            ? room.CurrentParticipants.FirstOrDefault(p => p.Id == participantId)?.Name ?? participantId.ToString()
+            : participantId.ToString();
 
     /// <inheritdoc cref="IDisposable.Dispose" />
     public void Dispose()

@@ -12,7 +12,9 @@ using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Services.Contracts.Interfaces.Messaging;
 using MIN.Core.Services.Contracts.Interfaces.Moderation;
 using MIN.Core.Services.Contracts.Interfaces.Persistence;
+using MIN.Core.Services.Contracts.Interfaces.Roles;
 using MIN.Core.Services.Moderation;
+using MIN.Core.Services.Roles;
 using MIN.Core.Stores.Contracts.Interfaces;
 using MIN.Core.Stores.Contracts.Registries.Interfaces;
 using MIN.Core.Stores.Registries;
@@ -113,6 +115,11 @@ public sealed class HandlerTestFactory : IDisposable
     public Mock<IPasswordHasher> PasswordHasher { get; } = new();
 
     /// <summary>
+    /// Мок исполнителя команд хоста
+    /// </summary>
+    public Mock<IRemoteCommandExecutor> RemoteExecutor { get; } = new();
+
+    /// <summary>
     /// Инициализирует новый экземпляр <see cref="HandlerTestFactory"/>
     /// </summary>
     public HandlerTestFactory()
@@ -136,6 +143,9 @@ public sealed class HandlerTestFactory : IDisposable
         services.AddSingleton(Version.Object);
         services.AddSingleton(Encryptor.Object);
         services.AddSingleton(Persistence.Object);
+        services.AddSingleton<IAdminCommandWhitelist>(new AdminCommandWhitelist());
+        services.AddSingleton(RemoteExecutor.Object);
+        services.AddSingleton<IRoleService>(new RoleService(RoomStore, rooms.Factory, Persistence.Object, Router.Object, Identity, EventBus));
         services.AddSingleton(NetworkErrorHandler.Object);
         services.AddSingleton(BanService);
         services.AddSingleton(HistoryTrim.Object);

@@ -5,6 +5,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:enums="using:MIN.Desktop.Contracts.Enums"
+        xmlns:md="https://github.com/whistyun/Markdown.Avalonia.Tight"
         xmlns:designer="using:MIN.Desktop.Contracts.Designer"
         mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="400"
         x:Class="MIN.Desktop.Views.Modals.UpdateModalView"
@@ -24,21 +25,11 @@
             CanMinimize="False"
             Grid.RowSpan="1" />
 
-        <ScrollViewer
+        <md:MarkdownScrollViewer
             Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
             Margin="24,20,10,20"
-            MaxHeight="500">
-            <StackPanel Spacing="12">
-                <TextBlock
-                    Text="{Binding Title}"
-                    FontWeight="Bold"
-                    FontSize="18" />
-                <SelectableTextBlock
-                    Text="{Binding Description, FallbackValue=Release Notes}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </ScrollViewer>
+            MaxHeight="500"
+            Markdown="{Binding Description, FallbackValue=Release Notes}" />
 
         <Border Classes="footer" Grid.Row="2">
             <Panel>

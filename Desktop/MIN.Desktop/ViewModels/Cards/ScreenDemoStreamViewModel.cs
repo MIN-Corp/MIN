@@ -13,7 +13,7 @@ namespace MIN.Desktop.ViewModels.Cards;
 /// Модель потока демонстрации для встроенного просмотра и всплывающих окон.
 /// Либо собственный поток (из трансмиттера), либо поток другого участника (из сервиса воспроизведения)
 /// </summary>
-public partial class ScreenDemoStreamViewModel : ViewModelBase, IDisposable
+public partial class ScreenDemoStreamViewModel : ViewModelBase
 {
     private readonly IScreenDemoTransmitter? screenDemoTransmitter;
     private readonly IScreenDemoPlaybackService? screenDemoPlaybackService;
@@ -70,9 +70,9 @@ public partial class ScreenDemoStreamViewModel : ViewModelBase, IDisposable
     public ScreenDemoStreamViewModel(Guid roomId, int subRoomId, Guid sharerId, IScreenDemoTransmitter screenDemoTransmitter)
     {
         this.roomId = roomId;
+        this.screenDemoTransmitter = screenDemoTransmitter;
         SubRoomId = subRoomId;
         SharerId = sharerId;
-        this.screenDemoTransmitter = screenDemoTransmitter;
         IsOwnStream = true;
 
         screenDemoTransmitter.FramePreview += OnFramePreview;
@@ -84,9 +84,9 @@ public partial class ScreenDemoStreamViewModel : ViewModelBase, IDisposable
     public ScreenDemoStreamViewModel(Guid roomId, int subRoomId, Guid sharerId, IScreenDemoPlaybackService screenDemoPlaybackService)
     {
         this.roomId = roomId;
+        this.screenDemoPlaybackService = screenDemoPlaybackService;
         SubRoomId = subRoomId;
         SharerId = sharerId;
-        this.screenDemoPlaybackService = screenDemoPlaybackService;
 
         screenDemoPlaybackService.FrameDecoded += OnFrameDecoded;
     }

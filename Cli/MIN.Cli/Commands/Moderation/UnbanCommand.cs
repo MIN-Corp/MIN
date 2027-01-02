@@ -4,6 +4,7 @@ using MIN.Cli.Contracts.Exceptions;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 
 namespace MIN.Cli.Commands.Moderation;
 
@@ -13,16 +14,16 @@ namespace MIN.Cli.Commands.Moderation;
 public class UnbanCommand : ICliCommand
 {
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(UnbanArgs));
-    private readonly IChatRoomService chatRoomService;
+    private readonly IRoomService roomService;
     private readonly IRoomSelection selection;
     private readonly IConsole console;
 
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="UnbanCommand"/>
     /// </summary>
-    public UnbanCommand(IChatRoomService chatRoomService, IRoomSelection selection, IConsole console)
+    public UnbanCommand(IRoomService roomService, IRoomSelection selection, IConsole console)
     {
-        this.chatRoomService = chatRoomService;
+        this.roomService = roomService;
         this.selection = selection;
         this.console = console;
     }
@@ -42,7 +43,7 @@ public class UnbanCommand : ICliCommand
         }
 
         var a = CliArgsBinder.Bind<UnbanArgs>(args);
-        var bans = await chatRoomService.GetBannedParticipantsAsync(roomId, ct);
+        var bans = await roomService.GetBannedParticipantsAsync(roomId, ct);
         var target = bans.FirstOrDefault(b => b.ParticipantId.ToString().Equals(a.Target, StringComparison.OrdinalIgnoreCase))
             ?? (Guid.TryParse(a.Target, out _)
                 ? null
@@ -53,7 +54,7 @@ public class UnbanCommand : ICliCommand
             throw new CliArgsException($"Бан не найден: {a.Target}. Смотрите `blacklist`.");
         }
 
-        await chatRoomService.UnbanParticipantAsync(roomId, target.ParticipantId, ct);
+        await roomService.UnbanParticipantAsync(roomId, target.ParticipantId, ct);
         console.WriteLine($"Участник \"{target.Name}\" разбанен");
     }
 

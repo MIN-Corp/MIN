@@ -70,7 +70,7 @@ public partial class BannedParticipantsViewModel : ModalViewModelBase
 
     private async Task ReloadAsync()
     {
-        var bans = await featureCollection.Chat.ChatRoomService.GetBannedParticipantsAsync(roomId, appCts.Token);
+        var bans = await featureCollection.Core.Room.GetBannedParticipantsAsync(roomId, appCts.Token);
 
         BannedParticipants.Clear();
 
@@ -97,7 +97,7 @@ public partial class BannedParticipantsViewModel : ModalViewModelBase
 
         try
         {
-            var updatedBan = await featureCollection.Chat.ChatRoomService.UpdateBanAsync(roomId,
+            var updatedBan = await featureCollection.Core.Room.UpdateBanAsync(roomId,
                 card.BanInfo.ParticipantId, banVm!.Reason, banVm.SelectedValue, banVm.BanByIp, appCts.Token);
 
             if (updatedBan != null)
@@ -115,7 +115,7 @@ public partial class BannedParticipantsViewModel : ModalViewModelBase
     {
         try
         {
-            await featureCollection.Chat.ChatRoomService.UnbanParticipantAsync(roomId, card.BanInfo.ParticipantId, appCts.Token);
+            await featureCollection.Core.Room.UnbanParticipantAsync(roomId, card.BanInfo.ParticipantId, appCts.Token);
             BannedParticipants.Remove(card);
             HasBannedParticipants = BannedParticipants.Count > 0;
         }

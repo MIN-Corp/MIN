@@ -6,6 +6,7 @@ using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Core.Entities;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using Moq;
 using Xunit;
 
@@ -17,7 +18,7 @@ namespace MIN.Cli.Tests.CommandTests.Moderation;
 public class KickCommandTests
 {
     private readonly CommandFixture fixture = new();
-    private readonly Mock<IChatRoomService> chatRoomService = new();
+    private readonly Mock<IRoomService> chatRoomService = new();
 
     private ICliCommand CreateCommand() =>
         new KickCommand(chatRoomService.Object, fixture.RoomStore.Object, fixture.Identity.Object, fixture.Selection, fixture.Console);

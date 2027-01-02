@@ -1,4 +1,4 @@
-﻿using MIN.Sessions.Core.Services.Contracts.Models;
+﻿using MIN.Sessions.Core.Messaging.Models;
 
 namespace MIN.Sessions.Core.Services.Contracts.Interfaces;
 

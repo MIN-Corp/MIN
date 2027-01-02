@@ -5,6 +5,7 @@ using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Core.Identity.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Stores.Contracts.Interfaces;
 
 namespace MIN.Cli.Commands.Chat;
@@ -18,7 +19,7 @@ public class DeleteCommand : ICliCommand
         [MessageTypeTag.ChatTextMessage, MessageTypeTag.FileMetadata, MessageTypeTag.SessionReady];
 
     private readonly static string usage = CliArgsBinder.BuildUsage(typeof(DeleteArgs));
-    private readonly IChatMessageService chatMessageService;
+    private readonly IMessageService messageService;
     private readonly IRoomFactory roomFactory;
     private readonly IIdentityService identityService;
     private readonly IRoomStore roomStore;
@@ -28,14 +29,14 @@ public class DeleteCommand : ICliCommand
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="DeleteCommand"/>
     /// </summary>
-    public DeleteCommand(IChatMessageService chatMessageService,
+    public DeleteCommand(IMessageService messageService,
         IRoomFactory roomFactory,
         IIdentityService identityService,
         IRoomStore roomStore,
         IRoomSelection selection,
         IConsole console)
     {
-        this.chatMessageService = chatMessageService;
+        this.messageService = messageService;
         this.roomFactory = roomFactory;
         this.identityService = identityService;
         this.roomStore = roomStore;
@@ -72,7 +73,7 @@ public class DeleteCommand : ICliCommand
             throw new CliArgsException("Сообщение можно удалить только отправителю или хосту комнаты");
         }
 
-        await chatMessageService.DeleteMessageAsync(roomId, message.Id, ct);
+        await messageService.DeleteMessageAsync(roomId, message.Id, ct);
         console.WriteLine("Сообщение удалено");
     }
 

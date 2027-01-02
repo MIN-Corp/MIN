@@ -1,4 +1,4 @@
-﻿using MIN.FileTransfer.Services.Contracts.Models.Enums;
+﻿using MIN.FileTransfer.Messaging.Enums;
 
 namespace MIN.FileTransfer.Services.Contracts.Models;
 
@@ -50,5 +50,5 @@ public sealed class TransferInfo
     /// <summary>
     /// Подписка на событие готовности файла; освобождается при удалении передачи
     /// </summary>
-    public IDisposable? SubscriptionToken { get; set; }
+    public IDisposable? SubscriptionToken { get; init; }
 }

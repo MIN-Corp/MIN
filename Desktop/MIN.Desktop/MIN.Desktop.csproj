@@ -20,7 +20,8 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Labs.Gif" />
-    <PackageReference Include="Avalonia.Themes.Simple" />
+      <PackageReference Include="Avalonia.Themes.Simple" />
+      <PackageReference Include="Markdown.Avalonia.Tight" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="ServiceScan.SourceGenerator">
@@ -154,6 +155,10 @@
     </Compile>
     <Compile Update="Views\Modals\UpdateModal.axaml.cs">
       <DependentUpon>UpdateModal.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Modals\HostConsoleModal.axaml.cs">
+      <DependentUpon>HostConsoleModal.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>

@@ -152,7 +152,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
     }
 
     private void ActionOnNavigatedTo(object? sender, EventArgs e)
-        => ParticipantName = featureCollection.Core.IdentityService.SelfParticipant.Name;
+        => ParticipantName = featureCollection.Core.Identity.SelfParticipant.Name;
 
     partial void OnLightThemeEnabledChanged(bool value)
         => Dispatcher.UIThread.Invoke(() => Application.Current!.RequestedThemeVariant = value ? ThemeVariant.Light : ThemeVariant.Dark);
@@ -167,7 +167,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
         {
             Settings.DiscoveryPort = DiscoveryPort;
             Settings.DiscoveryTimeout = DiscoveryTimeout;
-            var localParticipant = featureCollection.Core.IdentityService.SelfParticipant;
+            var localParticipant = featureCollection.Core.Identity.SelfParticipant;
             localParticipant.Name = ParticipantName;
         }
 
@@ -183,7 +183,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
 
         if (CanSave())
         {
-            await featureCollection.Core.IdentityService.SaveParticipant(featureCollection.Core.IdentityService.SelfParticipant);
+            await featureCollection.Core.Identity.SaveParticipant(featureCollection.Core.Identity.SelfParticipant);
         }
     }
 
@@ -224,7 +224,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
 
         if (result.IsUpdateAvailable)
         {
-            await dialogService.ShowAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
+            await dialogService.ShowSingleAsync<UpdateModalViewModel>(vm => vm.Initialize(result));
             return;
         }
 
@@ -267,7 +267,7 @@ public partial class SettingsSideBarViewModel : ValidatingRoutableViewModelBase
         DiscoveryPort = Settings.DiscoveryPort;
         ChosenNoiseReduction = (int)Settings.NoiseReduction;
 
-        ParticipantName = featureCollection.Core.IdentityService.SelfParticipant.Name;
+        ParticipantName = featureCollection.Core.Identity.SelfParticipant.Name;
     }
 
     private bool CanSave() => !HasErrors;

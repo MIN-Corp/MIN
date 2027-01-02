@@ -4,6 +4,7 @@ using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using Moq;
 using Xunit;
 
@@ -15,7 +16,7 @@ namespace MIN.Cli.Tests.CommandTests.Chat;
 public class ClearChatCommandTests
 {
     private readonly CommandFixture fixture = new();
-    private readonly Mock<IChatMessageService> chatMessageService = new();
+    private readonly Mock<IMessageService> chatMessageService = new();
 
     private ICliCommand CreateCommand() =>
         new ClearChatCommand(chatMessageService.Object, selection: fixture.Selection, console: fixture.Console);

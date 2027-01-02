@@ -114,7 +114,7 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
         RoomScope = roomScope;
         FileMetadataMessage = fileMetadataMessage;
 
-        CachedFormat = fileTransferFeatureCollection.FileHelperService
+        CachedFormat = fileTransferFeatureCollection.Helper
             .GetFileType(fileMetadataMessage.FileName);
 
         Downloaded = File.Exists(fileMetadataMessage.FilePath);
@@ -202,15 +202,15 @@ public abstract partial class ChatFileBaseMessageViewModel : BaseTextContentChat
             var progress = fileSize > 0 ? 100 * e.BytesReceived / fileSize : 100;
             DownloadProgress = (int)Math.Min(progress, 100);
             OnTransferProgressUpdated(
-                FileTransferFeatureCollection.FileHelperService.FormatFileSize(e.BytesReceived),
-                FileTransferFeatureCollection.FileHelperService.FormatFileSize(eventMessage.FileSize));
+                FileTransferFeatureCollection.Helper.FormatFileSize(e.BytesReceived),
+                FileTransferFeatureCollection.Helper.FormatFileSize(eventMessage.FileSize));
 
             return Task.CompletedTask;
         });
 
         UpdateDownloadState();
         OnTransferProgressUpdated("0",
-            FileTransferFeatureCollection.FileHelperService.FormatFileSize(eventMessage.FileSize));
+            FileTransferFeatureCollection.Helper.FormatFileSize(eventMessage.FileSize));
         return Task.CompletedTask;
     }
 

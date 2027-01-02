@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MIN.Desktop.ViewModels.Modals"
+        xmlns:controls="using:MIN.Desktop.TemplatedControls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="620"
+        MinWidth="520" MinHeight="380"
+        Width="640" Height="460"
+        CanResize="True"
+        x:Class="MIN.Desktop.Views.Modals.HostConsoleModal"
+        x:DataType="vm:HostConsoleViewModel"
+        Title="MIN - Команды хоста">
+
+    <Design.DataContext>
+        <vm:HostConsoleViewModel/>
+    </Design.DataContext>
+
+    <DockPanel>
+        <controls:CustomTitleBar CanMinimize="False" CanMaximize="False" />
+
+        <Grid RowDefinitions="*,Auto,Auto" Margin="12">
+            <TextBox Grid.Row="0"
+                     Text="{Binding ConsoleText}"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     FontFamily="Consolas,Courier New,Monospace"
+                     AcceptsReturn="True" />
+
+            <TextBox Grid.Row="1"
+                     Margin="0,8,0,0"
+                     Text="{Binding CommandInput}"
+                     PlaceholderText="Введите команду..."
+                     FontFamily="Consolas,Courier New,Monospace">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SendCommandCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+
+            <Button Grid.Row="2"
+                    Margin="0,8,0,0"
+                    HorizontalAlignment="Right"
+                    Content="Закрыть"
+                    Classes="secondary"
+                    Command="{Binding CloseCommand}"
+                    HotKey="Escape" />
+        </Grid>
+    </DockPanel>
+</Window>

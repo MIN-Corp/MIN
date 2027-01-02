@@ -6,6 +6,7 @@ using MIN.Cli.Tests.Fixtures;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using Moq;
 using Xunit;
 
@@ -16,7 +17,7 @@ namespace MIN.Cli.Tests.CommandTests.Moderation;
 /// </summary>
 public class UnbanCommandTests
 {
-    private readonly Mock<IChatRoomService> chatRoomService = new();
+    private readonly Mock<IRoomService> chatRoomService = new();
     private readonly RoomSelection selection = new();
     private readonly FakeConsole console = new();
 

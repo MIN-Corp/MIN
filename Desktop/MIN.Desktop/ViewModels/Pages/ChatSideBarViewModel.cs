@@ -12,6 +12,8 @@ using CommunityToolkit.Mvvm.Input;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Enums;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Events.Contracts.Interfaces;
+using MIN.Core.Events.Events;
 using MIN.Core.Transport.Contracts.Extensions;
 using MIN.Core.Transport.Contracts.Interfaces;
 using MIN.Desktop.Contracts.Enums;
@@ -39,6 +41,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
     private ParticipantInfo localParticipant = null!;
     private Guid roomId;
+    private IEventScope? roomScope;
 
     /// <inheritdoc />
     public override ViewLayoutType LayoutType => ViewLayoutType.RightSideBar;
@@ -248,6 +251,10 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         this.localParticipant = localParticipant;
         Room = room;
         roomId = room.Id;
+        roomScope?.Dispose();
+        roomScope = featureCollection.Core.EventBus.CreateScope(roomId);
+        roomScope.Subscribe<ParticipantUpdatedEvent>(OnSelfParticipantUpdated);
+        roomScope.Subscribe<ParticipantRoleChangedEvent>(OnParticipantRoleChanged);
         NotificationsEnabled = room.LocalRoomSettings.NotificationsEnabled;
 
         UpdateStats(room);
@@ -286,6 +293,54 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
         OnlineParticipantsCount = Room.OnlineParticipantsCount;
         TotalParticipantsCount = Room.ParticipantCount;
         MaxParticipantsCount = Room.MaximumParticipants;
+    }
+
+    private Task OnSelfParticipantUpdated(ParticipantUpdatedEvent eventMessage, CancellationToken cancellationToken)
+    {
+        if (eventMessage.NewParticipant.Id != localParticipant.Id)
+        {
+            return Task.CompletedTask;
+        }
+
+        UpdateSelfAdmin(eventMessage.NewParticipant.Role == ParticipantRole.Admin);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Обновить доступность меню команд хоста на карточке хоста
+    /// </summary>
+    private void UpdateSelfAdmin(bool selfIsAdmin)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => UpdateSelfAdmin(selfIsAdmin));
+            return;
+        }
+
+        foreach (var card in RoomParticipants.Where(c => c.IsHost))
+        {
+            card.SetSelfIsAdmin(selfIsAdmin);
+        }
+    }
+
+    private Task OnParticipantRoleChanged(ParticipantRoleChangedEvent eventMessage, CancellationToken cancellationToken)
+    {
+        UpdateCardAdminRole(eventMessage.ParticipantId, eventMessage.NewRole);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Обновить бейдж администратора на карточке участника (хост изменил роль)
+    /// </summary>
+    private void UpdateCardAdminRole(Guid participantId, ParticipantRole role)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => UpdateCardAdminRole(participantId, role));
+            return;
+        }
+
+        RoomParticipants.FirstOrDefault(c => c.ParticipantId == participantId)?.SetAdminRole(role);
     }
 
     #region ConnectionAddresses
@@ -491,7 +546,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
                 try
                 {
-                    await featureCollection.Chat.ChatRoomService.KickParticipantAsync(roomId,
+                    await featureCollection.Core.Room.KickParticipantAsync(roomId,
                         participant.Id, kickVm!.Reason, appCts.Token);
                 }
                 catch (Exception ex)
@@ -502,7 +557,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
             card.OnBanParticipantClicked += async void (_) =>
             {
-                var ipKnown = featureCollection.Chat.ChatRoomService.ParticipantIpAddressIsKnown(roomId, participant.Id);
+                var ipKnown = featureCollection.Core.Room.ParticipantIpAddressIsKnown(roomId, participant.Id);
                 var banVm = await dialogService.ShowDialogAsync<ParticipantBanViewModel>(x => x.InitializeForBan(participant.Name, ipKnown));
 
                 if (banVm! != true)
@@ -512,7 +567,7 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
 
                 try
                 {
-                    await featureCollection.Chat.ChatRoomService.BanParticipantAsync(roomId,
+                    await featureCollection.Core.Room.BanParticipantAsync(roomId,
                         participant.Id, participant.Name, banVm!.Reason, banVm.SelectedValue, banVm.BanByIp, appCts.Token);
                 }
                 catch (Exception ex)
@@ -522,6 +577,41 @@ public partial class ChatSideBarViewModel : RoutableViewModelBase
             };
 
             RoomParticipants.Add(card);
+
+            var selfIsAdmin = Room.CurrentParticipants
+                .FirstOrDefault(p => p.Id == localParticipant.Id)?.Role == ParticipantRole.Admin;
+            card.SetSelfIsAdmin(selfIsAdmin);
+
+            card.OnRunCommandsClicked += async void (_) =>
+                await dialogService.ShowSingleAsync<HostConsoleViewModel>(x =>
+                {
+                    x.Init(roomId);
+                    x.OnCommandSent = command => featureCollection.Core.Admin.SendCommandAsync(roomId, command, appCts.Token);
+                });
+
+            card.OnGrantAdminClicked += async void (_) =>
+            {
+                try
+                {
+                    await featureCollection.Core.Roles.SetRoleAsync(roomId, participant.Id, ParticipantRole.Admin, appCts.Token);
+                }
+                catch (Exception ex)
+                {
+                    InAppNotifier.Error(ex.Message);
+                }
+            };
+
+            card.OnRevokeAdminClicked += async void (_) =>
+            {
+                try
+                {
+                    await featureCollection.Core.Roles.SetRoleAsync(roomId, participant.Id, ParticipantRole.Member, appCts.Token);
+                }
+                catch (Exception ex)
+                {
+                    InAppNotifier.Error(ex.Message);
+                }
+            };
         }
 
         UpdateParticipantsInfo();

@@ -46,13 +46,18 @@ internal sealed class RoomSyncHandler : BaseHandler
 
                 var visible = context.RoomContext.Messages.GetHistory().SanitizeMessagesForParticipant(message.SenderId);
 
-                if (context.RoomContext.Participants.TryGetParticipantById(syncRequest.LocalParticipant.Id, out var storedParticipant)
-                    && !storedParticipant?.IsSameProfile(syncRequest.LocalParticipant) == true)
+                if (context.RoomContext.Participants.TryGetParticipantById(syncRequest.LocalParticipant.Id, out var storedParticipant))
                 {
-                    await messageRouter.RouteAsync(new ParticipantUpdatedMessage
+                    // Роль назначает только хост: подмешиваем авторитетную роль в данные клиента
+                    syncRequest.LocalParticipant.Role = storedParticipant!.Role;
+
+                    if (!storedParticipant.IsSameProfile(syncRequest.LocalParticipant))
                     {
-                        NewParticipant = syncRequest.LocalParticipant,
-                    }, roomId, context.SelfId, cancellationToken: context.CancellationToken);
+                        await messageRouter.RouteAsync(new ParticipantUpdatedMessage
+                        {
+                            NewParticipant = syncRequest.LocalParticipant,
+                        }, roomId, context.SelfId, cancellationToken: context.CancellationToken);
+                    }
                 }
 
                 var enumerableVisible = visible as IMessage[] ?? visible.ToArray();

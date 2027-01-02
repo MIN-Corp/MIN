@@ -117,9 +117,35 @@ internal sealed class ParticipantJoinHandler : BaseHandler
                 {
                     participant!.CurrentStatus = OnlineStatus.Online;
                     participant.Name = participantJoinedMessage.Participant.Name;
+
+                    // Роль назначает только хост: восстанавливаем её из сохранённых настроек
+                    if (context.Role == Role.Host)
+                    {
+                        var restoredRole = ParticipantRole.Member;
+
+                        if (roomStore.TryGetRoom(context.RoomContext.RoomId, out var hostedRoom)
+                            && hostedRoom.LocalRoomSettings.ParticipantRoles.TryGetValue(participant.Id, out var storedRole))
+                        {
+                            restoredRole = storedRole;
+                        }
+
+                        participant.Role = restoredRole;
+                        participantJoinedMessage.Participant.Role = restoredRole;
+                    }
+                    else
+                    {
+                        participant.Role = participantJoinedMessage.Participant.Role;
+                    }
                 }
                 else
                 {
+                    // Роль назначает только хост: обрезаем заявленную клиентом роль
+                    // до рассылки, чтобы все участники увидели корректное значение
+                    if (context.Role == Role.Host)
+                    {
+                        participantJoinedMessage.Participant.Role = ParticipantRole.Member;
+                    }
+
                     context.RoomContext.Participants.AddParticipant(participantJoinedMessage.Participant);
                     context.RoomContext.Messages.AddMessage(message);
                 }

@@ -3,8 +3,8 @@ using MIN.Cli.Commands.Files;
 using MIN.Cli.Contracts.Exceptions;
 using MIN.Cli.Infrastructure.Services;
 using MIN.Cli.Tests.Fixtures;
-using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
+using MIN.FileTransfer.Services.Contracts.Interfaces;
 using Moq;
 using Xunit;
 

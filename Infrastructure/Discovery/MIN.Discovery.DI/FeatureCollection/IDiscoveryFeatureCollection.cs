@@ -8,5 +8,5 @@ namespace MIN.Discovery.DI.FeatureCollection;
 public interface IDiscoveryFeatureCollection
 {
     /// <inheritdoc cref="IDiscoveryService"/>
-    IDiscoveryService DiscoveryService { get; }
+    IDiscoveryService Service { get; }
 }

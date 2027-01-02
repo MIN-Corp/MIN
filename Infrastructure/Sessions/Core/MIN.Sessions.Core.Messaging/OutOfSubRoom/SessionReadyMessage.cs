@@ -3,7 +3,7 @@ using MIN.Core.Entities.Contracts.Models;
 using MIN.Core.Messaging.Contracts;
 using MIN.Core.Messaging.Contracts.Interfaces;
 using MIN.Core.Messaging.Contracts.Messages;
-using MIN.Sessions.Core.Services.Contracts.Models;
+using MIN.Sessions.Core.Messaging.Models;
 
 namespace MIN.Sessions.Core.Messaging.OutOfSubRoom;
 

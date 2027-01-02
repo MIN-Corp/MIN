@@ -121,7 +121,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
 
     private async Task LoadRestoredRoomsAsync()
     {
-        var rooms = await featureCollection.Core.RoomPersistence.GetLoadedRoomsAsync();
+        var rooms = await featureCollection.Core.Persistence.GetLoadedRoomsAsync();
         Dispatcher.UIThread.Post(() =>
         {
             foreach (var room in rooms)
@@ -135,7 +135,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
 
     private void RegisterLoadedRoom(RoomInfo roomInfo)
     {
-        var context = featureCollection.Core.RoomFactory.GetOrCreateContext(roomInfo.Id);
+        var context = featureCollection.Core.Factory.GetOrCreateContext(roomInfo.Id);
         var card = new RecentRoomCardViewModel(featureCollection.Core.EventBus, context, roomInfo);
         card.Clicked += () => OpenLoadedRoom(roomInfo.Id);
         card.LastActivityChanged += () =>
@@ -169,7 +169,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
             return;
         }
 
-        if (!featureCollection.Core.RoomStore.TryGetRoom(roomId, out var room))
+        if (!featureCollection.Core.Store.TryGetRoom(roomId, out var room))
         {
             return;
         }
@@ -260,7 +260,7 @@ public partial class MainSideBarViewModel : RoutableViewModelBase
             return;
         }
 
-        var context = featureCollection.Core.RoomFactory.GetOrCreateContext(roomId);
+        var context = featureCollection.Core.Factory.GetOrCreateContext(roomId);
 
         chatViewsRegistry.Register(roomId, viewModel);
 

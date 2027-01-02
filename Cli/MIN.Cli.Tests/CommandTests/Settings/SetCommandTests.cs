@@ -7,6 +7,7 @@ using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Cli.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Stores.Contracts.Interfaces;
 using Moq;
@@ -19,7 +20,7 @@ namespace MIN.Cli.Tests.CommandTests.Settings;
 /// </summary>
 public class SetCommandTests
 {
-    private readonly Mock<IChatRoomService> chatRoomService = new();
+    private readonly Mock<IRoomService> chatRoomService = new();
     private readonly Mock<IRoomLifecycleManager> lifecycle = new();
     private readonly Mock<IRoomStore> roomStore = new();
     private readonly RoomSelection selection = new();

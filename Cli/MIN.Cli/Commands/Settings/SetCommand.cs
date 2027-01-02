@@ -3,6 +3,7 @@ using MIN.Cli.Contracts.Interfaces;
 using MIN.Chat.Services.Contracts.Interfaces;
 using MIN.Core.Entities;
 using MIN.Core.Entities.Contracts.Models;
+using MIN.Core.Services.Contracts.Interfaces.Helpers;
 using MIN.Core.Services.Contracts.Interfaces.Lifecycle;
 using MIN.Core.Stores.Contracts.Interfaces;
 
@@ -13,7 +14,7 @@ namespace MIN.Cli.Commands.Settings;
 /// </summary>
 public class SetCommand : ICliCommand
 {
-    private readonly IChatRoomService chatRoomService;
+    private readonly IRoomService roomService;
     private readonly IRoomLifecycleManager lifecycle;
     private readonly IRoomStore roomStore;
     private readonly IRoomSelection selection;
@@ -22,9 +23,9 @@ public class SetCommand : ICliCommand
     /// <summary>
     /// Инициализирует новый экземпляр <see cref="SetCommand"/>
     /// </summary>
-    public SetCommand(IChatRoomService chatRoomService, IRoomLifecycleManager lifecycle, IRoomStore roomStore, IRoomSelection selection, IConsole console)
+    public SetCommand(IRoomService roomService, IRoomLifecycleManager lifecycle, IRoomStore roomStore, IRoomSelection selection, IConsole console)
     {
-        this.chatRoomService = chatRoomService;
+        this.roomService = roomService;
         this.lifecycle = lifecycle;
         this.roomStore = roomStore;
         this.selection = selection;
@@ -250,6 +251,6 @@ public class SetCommand : ICliCommand
     {
         var roomInfo = new RoomInfo(room);
         mutate(roomInfo);
-        await chatRoomService.SendUpdatedRoomInfoAsync(roomInfo, room.ConnectionAddresses, ct);
+        await roomService.SendUpdatedRoomInfoAsync(roomInfo, room.ConnectionAddresses, ct);
     }
 }
